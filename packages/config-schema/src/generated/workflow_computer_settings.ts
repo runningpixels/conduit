@@ -20,4 +20,9 @@ browser?: string,
  * How fast the agents' browser goes: `fast` (machine speed) or `human`
  * (pauses and spacing like a careful person). Absent means Human.
  */
-pace?: string, };
+pace?: string, 
+/**
+ * Whether chats may run commands in their working folder (the `shell`
+ * tool); each chat then picks its own [`CommandLevel`].
+ */
+chatCommands?: boolean, };

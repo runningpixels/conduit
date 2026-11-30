@@ -98,6 +98,22 @@ pub fn update_settings(
             let _ = app.autolaunch().disable();
         }
     }
+    // With commands off for workflows and chats alike, no folder needs its
+    // sandbox label any more: take them off (it walks each tree, so not here).
+    #[cfg(windows)]
+    {
+        let computer = settings.workflow_computer.clone().unwrap_or_default();
+        if !computer.enabled
+            && !computer.chat_commands
+            && !crate::workflows::confine::labelled_folders().is_empty()
+        {
+            std::thread::spawn(|| {
+                if let Err(e) = crate::workflows::confine::release_all() {
+                    tracing::warn!(error = %e, "could not take every sandbox label off");
+                }
+            });
+        }
+    }
     Ok(settings)
 }
 

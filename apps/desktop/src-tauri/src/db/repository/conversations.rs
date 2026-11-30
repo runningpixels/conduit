@@ -381,6 +381,39 @@ pub async fn set_workspace_disabled(
     Ok(())
 }
 
+/// Key in `conversations.metadata` holding the chat's command level.
+pub const COMMANDS_KEY: &str = "commands";
+
+/// The chat's command level (`chat_shell`); Off when never set.
+pub fn chat_commands(conversation: &Conversation) -> provider_core::schema::CommandLevel {
+    conversation
+        .metadata
+        .as_ref()
+        .and_then(|m| m.get(COMMANDS_KEY))
+        .and_then(|v| v.get("level"))
+        .and_then(|v| serde_json::from_value(v.clone()).ok())
+        .unwrap_or_default()
+}
+
+/// Set the chat's command level, keeping the rest of its metadata.
+pub async fn set_chat_commands(
+    pool: &SqlitePool,
+    id: &str,
+    level: provider_core::schema::CommandLevel,
+) -> Result<(), DbError> {
+    let level = serde_json::to_string(&level).map_err(|e| DbError::Query(e.to_string()))?;
+    sqlx::query(
+        "UPDATE conversations SET metadata = json_set(COALESCE(metadata, '{}'), \
+         '$.commands', json_object('level', json(?))), updated_at = ? WHERE id = ?",
+    )
+    .bind(level)
+    .bind(now_iso8601())
+    .bind(id)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 /// Key in `conversations.metadata` holding the chat's browser switches.
 pub const BROWSER_KEY: &str = "browser";
 

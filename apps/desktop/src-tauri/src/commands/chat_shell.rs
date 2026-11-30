@@ -1,0 +1,97 @@
+//! Commands in chat (`chat_shell`): a chat's command level, the `shell` tool
+//! for its turns, and the answer to a command card.
+
+use provider_core::schema::{AppError, CommandLevel, ToolDefinition};
+use serde::Serialize;
+use tauri::State;
+
+use crate::chat_shell;
+use crate::db::repository::conversations;
+use crate::state::AppState;
+
+/// What the composer needs to show a chat's command switch.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatCommands {
+    /// The chat's own level.
+    pub level: CommandLevel,
+    /// Settings → Computer → "Let chats run commands".
+    pub allowed: bool,
+    /// The chat's working folder, if it has one.
+    pub folder: Option<String>,
+    /// The shell commands would run in ("PowerShell 7").
+    pub shell: Option<String>,
+    /// Whether commands run in the sandbox on this computer.
+    pub sandboxed: bool,
+}
+
+async fn load(state: &AppState, conversation_id: &str) -> Result<ChatCommands, AppError> {
+    let settings = state.settings()?;
+    let conversation = conversations::get(&state.db, conversation_id)
+        .await
+        .map_err(|e| AppError::from(e.to_string()))?;
+    let folder = crate::stream_manager::resolve_workspace_root(conversation.as_ref(), &settings);
+    Ok(ChatCommands {
+        level: conversation
+            .as_ref()
+            .map(conversations::chat_commands)
+            .unwrap_or_default(),
+        allowed: settings
+            .workflow_computer
+            .as_ref()
+            .is_some_and(|c| c.chat_commands),
+        folder,
+        shell: chat_shell::find_shell().map(|s| s.label()),
+        sandboxed: chat_shell::CAN_SANDBOX,
+    })
+}
+
+/// A chat's command level and what it depends on.
+#[tauri::command]
+pub async fn get_chat_commands(
+    state: State<'_, AppState>,
+    conversation_id: String,
+) -> Result<ChatCommands, AppError> {
+    load(&state, &conversation_id).await
+}
+
+/// Set a chat's command level.
+#[tauri::command]
+pub async fn set_chat_commands(
+    state: State<'_, AppState>,
+    conversation_id: String,
+    level: CommandLevel,
+) -> Result<ChatCommands, AppError> {
+    conversations::ensure_exists(&state.db, &conversation_id)
+        .await
+        .map_err(|e| AppError::from(e.to_string()))?;
+    conversations::set_chat_commands(&state.db, &conversation_id, level)
+        .await
+        .map_err(|e| AppError::from(e.to_string()))?;
+    load(&state, &conversation_id).await
+}
+
+/// The `shell` tool for a chat's next turn, or nothing when it can't run
+/// commands (turned off in Settings or for the chat, or no working folder).
+#[tauri::command]
+pub async fn chat_shell_tool(
+    state: State<'_, AppState>,
+    conversation_id: String,
+) -> Result<Option<ToolDefinition>, AppError> {
+    let commands = load(&state, &conversation_id).await?;
+    if !commands.allowed || commands.level == CommandLevel::Off || commands.folder.is_none() {
+        return Ok(None);
+    }
+    Ok(chat_shell::find_shell().map(|shell| chat_shell::tool_definition(&shell)))
+}
+
+/// Answer the command card waiting on `tool_call_id`: run it or not.
+/// `false` when no card waits there.
+#[tauri::command]
+pub fn answer_command(
+    stream_manager: State<'_, crate::stream_manager::StreamManager>,
+    tool_call_id: String,
+    run: bool,
+) -> bool {
+    stream_manager.answer_command(&tool_call_id, run)
+}

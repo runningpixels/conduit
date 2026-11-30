@@ -8497,6 +8497,7 @@ fn computer_on(h: &Harness, deny: &[&str]) {
         deny: deny.iter().map(|d| d.to_string()).collect(),
         browser: None,
         pace: None,
+        chat_commands: false,
     });
     h.state.update_settings(patch).unwrap();
 }

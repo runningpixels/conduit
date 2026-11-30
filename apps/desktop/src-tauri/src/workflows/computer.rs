@@ -578,7 +578,7 @@ impl Ran {
 }
 
 /// This process's environment minus what looks secret, bar `pass_env`.
-fn command_env(pass_env: &[String]) -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
+pub(crate) fn command_env(pass_env: &[String]) -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
     std::env::vars_os()
         .filter(|(name, _)| {
             let text = name.to_string_lossy();
@@ -728,7 +728,7 @@ async fn run_open(
 }
 
 /// Kill a process and everything it started.
-fn kill_tree(pid: Option<u32>) {
+pub(crate) fn kill_tree(pid: Option<u32>) {
     let Some(pid) = pid else { return };
     #[cfg(windows)]
     {
@@ -750,7 +750,7 @@ fn kill_tree(pid: Option<u32>) {
 }
 
 /// The start and end of a long output, with a note of what was left out.
-fn head_and_tail(text: &str) -> String {
+pub(crate) fn head_and_tail(text: &str) -> String {
     let chars = text.chars().count();
     if chars <= OUTPUT_HEAD_CHARS + OUTPUT_TAIL_CHARS {
         return text.to_string();

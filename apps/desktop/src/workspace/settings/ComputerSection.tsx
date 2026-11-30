@@ -39,6 +39,8 @@ export function ComputerSection({ settings, onUpdate }: ComputerSectionProps) {
   const enabled = settings.workflowComputer?.enabled ?? false;
   const deny = settings.workflowComputer?.deny ?? [];
   const browser = settings.workflowComputer?.browser;
+  /// Chats with a working folder may run commands; absent means off.
+  const chatCommands = settings.workflowComputer?.chatCommands;
   /// How fast the agents' browser goes; absent means Human.
   const pace = settings.workflowComputer?.pace === 'fast' ? 'fast' : 'human';
   const [saving, setSaving] = useState(false);
@@ -119,6 +121,7 @@ export function ComputerSection({ settings, onUpdate }: ComputerSectionProps) {
     deny: string[];
     browser?: string | null;
     pace?: 'fast' | 'human';
+    chatCommands?: boolean;
   }): Promise<boolean> {
     setSaving(true);
     setError(null);
@@ -129,6 +132,9 @@ export function ComputerSection({ settings, onUpdate }: ComputerSectionProps) {
         deny: next.deny,
         ...(chosen ? { browser: chosen } : {}),
         pace: next.pace ?? pace,
+        ...((next.chatCommands ?? chatCommands) === undefined
+          ? {}
+          : { chatCommands: next.chatCommands ?? chatCommands }),
       };
       onUpdate(await updateSettings({ workflowComputer }));
       return true;
@@ -176,6 +182,22 @@ export function ComputerSection({ settings, onUpdate }: ComputerSectionProps) {
         />
         <span>{t('settings.computer.enabled.label')}</span>
       </label>
+      <label
+        htmlFor="chat-commands-enabled"
+        style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-3xl)', marginBottom: 4 }}
+      >
+        <input
+          id="chat-commands-enabled"
+          type="checkbox"
+          checked={chatCommands ?? false}
+          disabled={saving}
+          onChange={(e) => void save({ enabled, deny, chatCommands: e.target.checked })}
+        />
+        <span>{t('settings.computer.chatCommands.label')}</span>
+      </label>
+      <p className="wf-muted" style={{ margin: '0 0 12px' }}>
+        {t('settings.computer.chatCommands.help')}
+      </p>
       {workflows ? (
         <div className="settings-computer-workflows" style={{ marginBottom: 12, fontSize: 'var(--fs-xl)', color: 'var(--ink-2)' }}>
           <p style={{ margin: '0 0 4px', color: 'var(--ink)' }}>{t('settings.computer.workflows.label')}</p>

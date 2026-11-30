@@ -7,7 +7,8 @@ import type {
   ProviderUsage,
   ToolCallStatus,
 } from '@conduit/config-schema';
-import type { BrowserRequest, BrowserStreamEvent, SavedFile } from '../ipc/contracts';
+import type { ChangedFile, CommandRequest, UndoUnavailable } from '@conduit/config-schema';
+import type { BrowserRequest, BrowserStreamEvent, CommandStreamEvent, SavedFile } from '../ipc/contracts';
 import { mergeProviderUsage } from '../lib/contextWindows';
 import {
   advanceDocumentWriteScan,
@@ -93,6 +94,15 @@ export interface ToolCallState {
   /** A human check or sign-in in a chat's browser waiting on Continue or the
    *  decline choice (`browserQuestionRequested`); cleared the same way. */
   browserQuestion?: { question: string; decline: string; code?: string; params?: Record<string, string> };
+  /** A command the chat wants to run, waiting on Run / Don't run
+   *  (`commandApprovalRequested`); cleared by `browserPromptResolved`. */
+  commandApproval?: CommandRequest;
+  /** The last output of a running command (`commandOutput`), at most the last 64 KB. */
+  commandOutput?: string;
+  /** Whether the command ran (or would run) in the sandbox. */
+  commandSandboxed?: boolean;
+  /** How the command ended (`commandFinished`, saved with the turn). */
+  commandResult?: { exitCode: number | null; timedOut: boolean; seconds: number };
   /** Files this call saved (a browser download the person allowed); each shows a file card. */
   files?: SavedFile[];
   /** The browser is waiting before it opens a page (`browserPausing`); cleared when the wait ends. */
@@ -103,7 +113,10 @@ export interface ToolCallState {
  *  approval or question shown on its row. */
 export function toolCallAwaitsReader(tc: ToolCallState): boolean {
   return Boolean(
-    (tc.sideEffecting && tc.consent === 'pending') || tc.browserApproval || tc.browserQuestion,
+    (tc.sideEffecting && tc.consent === 'pending') ||
+      tc.browserApproval ||
+      tc.browserQuestion ||
+      tc.commandApproval,
   );
 }
 
@@ -202,6 +215,8 @@ export interface AssistantStreamState {
   /// losing the user's intent.
   searchUnavailable?: { code: string; message: string };
   usage?: ProviderUsage;
+  /** The files the turn changed in the chat's folder (`filesChanged`, saved with the turn). */
+  filesChanged?: { files: ChangedFile[]; total: number; unavailable?: UndoUnavailable };
   /** A continued reply: what it had used before the continuation, which its
    *  new usage adds to. */
   usageBefore?: ProviderUsage;
@@ -282,7 +297,7 @@ export function createReattachedStreamState(
     toolCallId: string;
     toolName: string;
     arguments: Record<string, unknown>;
-    event: BrowserStreamEvent;
+    event: BrowserStreamEvent | CommandStreamEvent;
   } | null,
 ): AssistantStreamState {
   const base = createAssistantStreamState(requestId);
@@ -302,7 +317,9 @@ export function createReattachedStreamState(
       ],
       segments: [{ kind: 'tool', toolCallId: pendingBrowser.toolCallId }],
     };
-    return reduceBrowserEvent(withCall, pendingBrowser.event);
+    return isCommandStreamEvent(pendingBrowser.event)
+      ? reduceCommandEvent(withCall, pendingBrowser.event)
+      : reduceBrowserEvent(withCall, pendingBrowser.event);
   }
   if (!pendingAskUser) return base;
   return {
@@ -375,6 +392,7 @@ function settleUnfinishedToolCalls(
           // A turn that ended no longer waits on a browser card or question.
           browserApproval: undefined,
           browserQuestion: undefined,
+          commandApproval: undefined,
         }
       : tc,
   );
@@ -506,6 +524,7 @@ function reduceProviderEvent(
   now = Date.now(),
 ): AssistantStreamState {
   if (isBrowserStreamEvent(event)) return reduceBrowserEvent(state, event);
+  if (isCommandStreamEvent(event)) return reduceCommandEvent(state, event);
   if (
     event.kind === 'handoffStarted' ||
     event.kind === 'handoff' ||
@@ -801,6 +820,11 @@ function reduceProviderEvent(
         })),
       };
     }
+    case 'filesChanged':
+      return {
+        ...state,
+        filesChanged: { files: event.files, total: event.total, unavailable: event.unavailable },
+      };
     case 'searchCost':
       // Phase 7 / M-WebSearch: per-response tool-call count. Surface as a
       // scalar on the stream state; the UsageSummary picks it up.
@@ -891,6 +915,7 @@ function reduceProviderEvent(
                 endedAt: now,
                 browserApproval: undefined,
                 browserQuestion: undefined,
+                commandApproval: undefined,
                 browserPause: undefined,
               }
             : tc,
@@ -909,6 +934,44 @@ function isBrowserStreamEvent(event: { kind: string }): event is BrowserStreamEv
     event.kind === 'browserFileSaved' ||
     event.kind === 'browserPausing'
   );
+}
+
+function isCommandStreamEvent(event: { kind: string }): event is CommandStreamEvent {
+  return (
+    event.kind === 'commandApprovalRequested' ||
+    event.kind === 'commandOutput' ||
+    event.kind === 'commandFinished'
+  );
+}
+
+/** The most output of one command the row keeps (the tail). */
+export const COMMAND_OUTPUT_MAX_CHARS = 64 * 1024;
+
+/** A command's card, and the output pieces it prints while it runs, land on its
+ *  tool call's row. The card is taken off by `browserPromptResolved`. */
+function reduceCommandEvent(state: AssistantStreamState, event: CommandStreamEvent): AssistantStreamState {
+  const id = event.toolCallId;
+  if (!allToolCalls(state).some((tc) => tc.toolCallId === id)) return state;
+  return mapToolCallsDeep(state, (tc) => {
+    if (tc.toolCallId !== id) return tc;
+    if (event.kind === 'commandApprovalRequested') {
+      return { ...tc, commandApproval: event.request, commandSandboxed: event.request.sandboxed };
+    }
+    if (event.kind === 'commandFinished') {
+      return {
+        ...tc,
+        commandSandboxed: event.sandboxed,
+        commandResult: { exitCode: event.exitCode, timedOut: event.timedOut, seconds: event.seconds },
+        // A reloaded chat has no live output: the saved tail stands in.
+        commandOutput: tc.commandOutput || event.outputTail || undefined,
+      };
+    }
+    const joined = (tc.commandOutput ?? '') + event.text;
+    return {
+      ...tc,
+      commandOutput: joined.length > COMMAND_OUTPUT_MAX_CHARS ? joined.slice(-COMMAND_OUTPUT_MAX_CHARS) : joined,
+    };
+  });
 }
 
 /** A chat's browser approval or question lands on its tool call's row; the
@@ -933,7 +996,7 @@ function reduceBrowserEvent(state: AssistantStreamState, event: BrowserStreamEve
           },
         };
       case 'browserPromptResolved':
-        return { ...tc, browserApproval: undefined, browserQuestion: undefined };
+        return { ...tc, browserApproval: undefined, browserQuestion: undefined, commandApproval: undefined };
       case 'browserPausing':
         return {
           ...tc,

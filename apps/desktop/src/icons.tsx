@@ -583,3 +583,12 @@ export const CloseIcon = (p: IconProps) => (
     <path d="M6 6l12 12M18 6 6 18" />
   </Svg>
 );
+
+/** A terminal prompt: the chat's "Commands" picker. */
+export const TerminalIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="m7 9 3 3-3 3" />
+    <path d="M12.5 15H17" />
+  </Svg>
+);

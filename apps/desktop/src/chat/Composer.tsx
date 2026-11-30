@@ -10,7 +10,7 @@ import {
   saveAttachment,
   saveDroppedAttachment,
 } from '../ipc/client';
-import { AgentsIcon, AttachIcon, BrowserIcon, ChevronDown, ConnectorsIcon, FilePlainIcon, FilesIcon, FolderIcon, GlobeIcon, KnowledgeIcon, ProjectIcon, ResearchIcon, SearchIcon, SendIcon, SkillIcon, SlidersIcon, StopIcon } from '../icons';
+import { AgentsIcon, AttachIcon, BrowserIcon, ChevronDown, ConnectorsIcon, FilePlainIcon, FilesIcon, FolderIcon, GlobeIcon, KnowledgeIcon, ProjectIcon, ResearchIcon, SearchIcon, SendIcon, SkillIcon, SlidersIcon, StopIcon, TerminalIcon } from '../icons';
 import { researchUnavailableReasonId, webSearchUnavailableReasonId } from './researchAvailability';
 import { ComposerMcpPrompts } from './ComposerMcpPrompts';
 import { ComposerMcpResources } from './ComposerMcpResources';
@@ -38,12 +38,14 @@ import { localSearchBackendLabel, resolveSearchBackend } from './webSearchIntent
 import { ComposerChatSettings } from './ComposerChatSettings';
 import { ComposerSkills } from './ComposerSkills';
 import { ComposerBrowser } from './ComposerBrowser';
+import { ComposerCommands, commandsPickerAvailable } from './ComposerCommands';
+import type { CommandLevel } from '@conduit/config-schema';
 import { ComposerCollections } from './ComposerCollections';
 import { ComposerDocumentPicker, documentOptionId, type DocumentPickerOption } from './ComposerDocumentPicker';
 import { findHashTrigger, type HashTrigger } from './hashTrigger';
 import { findAtTrigger, type AtTrigger } from './atTrigger';
 import { ComposerAgentPicker, agentOptionId, type AgentPickerOption } from './ComposerAgentPicker';
-import type { BrowserPace, ConversationBrowser, ConversationProject, KnowledgeCollection, SkillSummary } from '../ipc/contracts';
+import type { BrowserPace, ChatCommands, ConversationBrowser, ConversationProject, KnowledgeCollection, SkillSummary } from '../ipc/contracts';
 import { projectHasSettings } from './projectSummary';
 import { previewText, type QueuedMessage } from './messageQueue';
 import { useT } from '../i18n';
@@ -71,7 +73,8 @@ type ComposerPopover =
   | 'collections'
   | 'mcpPrompts'
   | 'mcpResources'
-  | 'browser';
+  | 'browser'
+  | 'commands';
 
 export interface ComposerHandle {
   focusPrompt: () => void;
@@ -167,6 +170,13 @@ export interface ComposerProps {
   onBrowserPaceChange?: (pace: BrowserPace | null) => void;
   /** Forget the sites this chat may act on without asking. */
   onBrowserClearSites?: () => void;
+  /** This chat's command level; the picker shows only when Settings allows
+   *  commands and the chat has a working folder. */
+  commands?: ChatCommands | null;
+  onCommandsChange?: (level: CommandLevel) => void;
+  /** Add or remove one of the chat folder's "always allow" command rules. */
+  onCommandRuleChange?: (rule: string, add: boolean) => Promise<boolean>;
+  commandRuleError?: string | null;
   /// Accumulated usage for spend (turns + live stream).
   usage?: ProviderUsage | null;
   /// Estimated tokens for the next request (prompt fill).
@@ -256,6 +266,10 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   onBrowserChange,
   onBrowserPaceChange,
   onBrowserClearSites,
+  commands,
+  onCommandsChange,
+  onCommandRuleChange,
+  commandRuleError,
   usage,
   contextTokens = 0,
   compactThresholdPercent,
@@ -1070,6 +1084,10 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     if (browserActive) onBrowserChange!(false, false);
     else onBrowserChange!(true, true);
   }
+  // Commands: per chat, shown only when Settings allows them and the chat has a folder.
+  const commandsAvailable = Boolean(onCommandsChange) && commandsPickerAvailable(commands);
+  const commandsOn = commandsAvailable && commands!.level !== 'off';
+  const commandsToggleDisabled = streaming || !conversationId;
   // Narrow, the bar has no room for the Web, Research and Browser toggles:
   // they move into this menu as switches, right after Attach, and a switch
   // that is on shows as a chip above the input (below).
@@ -1116,6 +1134,16 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           onSelect: () => togglePop('browser'),
         },
       );
+    }
+    if (commandsAvailable) {
+      toggles.push({
+        id: 'commands',
+        label: t('chat.commands.chip'),
+        icon: <TerminalIcon />,
+        title: t('chat.commands.ariaLabel'),
+        disabled: commandsToggleDisabled,
+        onSelect: () => togglePop('commands'),
+      });
     }
     plusItems.splice(1, 0, ...toggles);
   }
@@ -1690,6 +1718,16 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                 onOpenComputerSettings={onOpenSettings ? () => onOpenSettings('computer') : undefined}
               />
             ) : null}
+            {commandsAvailable && !streaming ? (
+              <ComposerCommands
+                open={openPop === 'commands'}
+                commands={commands!}
+                onClose={closePop}
+                onChange={onCommandsChange!}
+                onRuleChange={onCommandRuleChange}
+                ruleError={commandRuleError}
+              />
+            ) : null}
             {onToggleSkill && !streaming ? (
               <ComposerSkills
                 open={openPop === 'skills'}
@@ -1801,6 +1839,22 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                 <ChevronDown />
               </button>
             </span>
+          ) : null}
+          {commandsAvailable && !narrow ? (
+            <button
+              className="composer-tool"
+              type="button"
+              aria-pressed={commandsOn}
+              aria-haspopup="dialog"
+              aria-expanded={openPop === 'commands'}
+              data-full-access={commands!.level === 'full' ? 'true' : undefined}
+              title={t('chat.commands.ariaLabel')}
+              disabled={commandsToggleDisabled}
+              onClick={() => togglePop('commands')}
+            >
+              <TerminalIcon />
+              <span>{t('chat.commands.chip')}</span>
+            </button>
           ) : null}
           {/* Everything before the spacer acts on the message; everything after
               it says who will answer, then dictates and sends. */}

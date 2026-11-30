@@ -8497,6 +8497,7 @@ fn computer_on(h: &Harness, deny: &[&str]) {
         deny: deny.iter().map(|d| d.to_string()).collect(),
         browser: None,
         pace: None,
+        chat_commands: false,
     });
     h.state.update_settings(patch).unwrap();
 }
@@ -8803,13 +8804,24 @@ async fn git_settings_and_the_computer_switch_are_never_bypassed() {
     assert!(told.contains("protected"), "{told}");
 }
 
-/// `rustc` building a one-line library in `dir`: kept in the folder on
-/// Windows it fails (it can't create its jobserver semaphore), outside it
-/// writes `libx.rlib`.
+/// `rustc` building a one-line library in `dir`, writing `libx.rlib` there.
 #[cfg(windows)]
 fn rustc_build(dir: &Path) -> Value {
     std::fs::write(dir.join("x.rs"), "pub fn x() {}\n").unwrap();
     json!({ "program": "rustc", "args": ["--crate-type", "lib", "x.rs"], "why": "Build the library" })
+}
+
+/// `rustc` building a one-line library from `dir` into `out`, a folder
+/// outside it: kept in `dir` it can't write there (access denied), outside
+/// it writes `out/libx.rlib`.
+#[cfg(windows)]
+fn rustc_build_to(dir: &Path, out: &Path) -> Value {
+    std::fs::write(dir.join("x.rs"), "pub fn x() {}\n").unwrap();
+    json!({
+        "program": "rustc",
+        "args": ["--crate-type", "lib", "x.rs", "--out-dir", out.to_string_lossy()],
+        "why": "Build the library"
+    })
 }
 
 /// Everything the model was told, as one text.
@@ -8831,9 +8843,10 @@ fn told_the_model(h: &Harness) -> String {
 #[tokio::test]
 async fn a_build_that_fails_kept_in_can_run_once_outside_the_folder() {
     let dir = tempfile::tempdir().unwrap();
+    let out = tempfile::tempdir().unwrap();
     let h = Harness::new(computer_model(vec![(
         "run_command",
-        rustc_build(dir.path()),
+        rustc_build_to(dir.path(), out.path()),
     )]))
     .await;
     computer_on(&h, &[]);
@@ -8855,9 +8868,13 @@ async fn a_build_that_fails_kept_in_can_run_once_outside_the_folder() {
         let offer = asked.outside.clone().expect("an offer to run it outside");
         assert_eq!(
             offer.cause,
-            conduit_desktop::workflows::computer::KeptInFailure::NamedObjects
+            conduit_desktop::workflows::computer::KeptInFailure::AccessDenied
         );
-        assert!(offer.output.contains("jobserver"), "{}", offer.output);
+        assert!(
+            offer.output.to_ascii_lowercase().contains("denied"),
+            "{}",
+            offer.output
+        );
         assert!(action.sensitive, "never allowed from now on");
         assert!(asked.suggested_rule.is_none());
         assert_eq!(asked.why.as_deref(), Some("Build the library"));
@@ -8875,13 +8892,22 @@ async fn a_build_that_fails_kept_in_can_run_once_outside_the_folder() {
     assert_eq!(detail.run.status, "completed", "{:?}", detail.run.error);
     let used = detail.steps[0].output.as_ref().unwrap()["computer"].clone();
     assert_eq!(used[0]["approvedBy"], "rule: rustc *", "{used}");
-    assert_eq!(used[0]["keptIn"], "namedObjects", "{used}");
+    assert_eq!(used[0]["keptIn"], "accessDenied", "{used}");
     assert_ne!(used[0]["exitCode"], 0, "{used}");
     assert_eq!(used[1]["approvedBy"], "you", "{used}");
     assert_eq!(used[1]["outside"], true, "{used}");
     assert_eq!(used[1]["exitCode"], 0, "{used}");
-    assert_eq!(used[1]["args"], json!(["--crate-type", "lib", "x.rs"]));
-    assert!(dir.path().join("libx.rlib").exists());
+    assert_eq!(
+        used[1]["args"],
+        json!([
+            "--crate-type",
+            "lib",
+            "x.rs",
+            "--out-dir",
+            out.path().to_string_lossy()
+        ])
+    );
+    assert!(out.path().join("libx.rlib").exists());
     assert!(told_the_model(&h).contains("ranOutsideTheFolder"));
     // Nothing was remembered.
     let rules = repo::get_action_rules(&h.state.db, &h.state.encryption, &id)
@@ -8902,9 +8928,10 @@ async fn a_build_that_fails_kept_in_can_run_once_outside_the_folder() {
 #[tokio::test]
 async fn declining_the_outside_run_tells_the_agent_why_it_failed() {
     let dir = tempfile::tempdir().unwrap();
+    let out = tempfile::tempdir().unwrap();
     let h = Harness::new(computer_model(vec![(
         "run_command",
-        rustc_build(dir.path()),
+        rustc_build_to(dir.path(), out.path()),
     )]))
     .await;
     computer_on(&h, &[]);
@@ -8935,7 +8962,7 @@ async fn declining_the_outside_run_tells_the_agent_why_it_failed() {
     let used = detail.steps[0].output.as_ref().unwrap()["computer"].clone();
     assert_eq!(used[1]["outcome"], "declined", "{used}");
     assert_eq!(used[1]["outside"], true, "{used}");
-    assert!(!dir.path().join("libx.rlib").exists());
+    assert!(!out.path().join("libx.rlib").exists());
     let told = told_the_model(&h);
     assert!(told.contains("kept in the workflow's folder"), "{told}");
     assert!(told.contains("chose not to run it outside"), "{told}");
@@ -8945,9 +8972,10 @@ async fn declining_the_outside_run_tells_the_agent_why_it_failed() {
 #[tokio::test]
 async fn a_run_nobody_watches_never_offers_to_run_outside_the_folder() {
     let dir = tempfile::tempdir().unwrap();
+    let out = tempfile::tempdir().unwrap();
     let h = Harness::new(computer_model(vec![(
         "run_command",
-        rustc_build(dir.path()),
+        rustc_build_to(dir.path(), out.path()),
     )]))
     .await;
     computer_on(&h, &[]);
@@ -8972,8 +9000,8 @@ async fn a_run_nobody_watches_never_offers_to_run_outside_the_folder() {
     assert!(actions.list().is_empty(), "nothing asked");
     let used = detail.steps[0].output.as_ref().unwrap()["computer"].clone();
     assert_eq!(used.as_array().unwrap().len(), 1, "{used}");
-    assert_eq!(used[0]["keptIn"], "namedObjects", "{used}");
-    assert!(!dir.path().join("libx.rlib").exists());
+    assert_eq!(used[0]["keptIn"], "accessDenied", "{used}");
+    assert!(!out.path().join("libx.rlib").exists());
     assert!(told_the_model(&h).contains("Nobody is watching this run"));
 }
 

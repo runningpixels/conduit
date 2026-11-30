@@ -232,3 +232,38 @@ describe('ComputerSection', () => {
     });
   });
 });
+
+describe('ComputerSection chat commands', () => {
+  it('turns chat commands on and keeps the other fields', async () => {
+    render(
+      <ComputerSection
+        settings={settings({ enabled: true, deny: ['git push *'], browser: 'edge', pace: 'fast' })}
+        onUpdate={vi.fn()}
+      />,
+    );
+    const box = screen.getByRole('checkbox', { name: 'Let chats run commands' });
+    expect(box).not.toBeChecked();
+    fireEvent.click(box);
+    await waitFor(() =>
+      expect(ipc.updateSettings).toHaveBeenCalledWith({
+        workflowComputer: { enabled: true, deny: ['git push *'], browser: 'edge', pace: 'fast', chatCommands: true },
+      }),
+    );
+  });
+
+  it('keeps chatCommands when another field is saved', async () => {
+    render(
+      <ComputerSection
+        settings={settings({ enabled: true, deny: [], chatCommands: true } as never)}
+        onUpdate={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('checkbox', { name: 'Let chats run commands' })).toBeChecked();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Let workflows use this computer' }));
+    await waitFor(() =>
+      expect(ipc.updateSettings).toHaveBeenCalledWith({
+        workflowComputer: { enabled: false, deny: [], pace: 'human', chatCommands: true },
+      }),
+    );
+  });
+});

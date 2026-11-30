@@ -288,6 +288,17 @@ fn main() {
             set_conversation_browser_pace,
             answer_browser_action,
             answer_browser_question,
+            get_chat_commands,
+            set_chat_commands,
+            chat_shell_tool,
+            chat_shell_tools,
+            list_chat_processes,
+            stop_chat_process,
+            answer_command,
+            change_chat_command_rule,
+            get_turn_changes,
+            undo_turn_changes,
+            get_turn_file_diff,
             dictation_status,
             dictation_start,
             dictation_stop,
@@ -528,6 +539,11 @@ fn main() {
             // WebView2 gets browser arguments computed from settings: WebRTC
             // egress closed, remote-allowlist origins exempt (see
             // `webview_args`). The config entry has `create: false`.
+            // Folders labelled for sandboxed commands, from earlier runs.
+            #[cfg(windows)]
+            conduit_desktop::workflows::confine::init(&app.state::<AppState>().paths.root);
+            conduit_desktop::checkpoints::init(&app.state::<AppState>().paths.root);
+            conduit_desktop::chat_shell::rules::init(&app.state::<AppState>().paths.root);
             let settings = app.state::<AppState>().settings().ok();
             let close_to_tray = settings.as_ref().is_some_and(|s| s.close_to_tray);
             let quick_ask_shortcut = settings.as_ref().and_then(|s| s.quick_ask_shortcut.clone());
@@ -699,6 +715,8 @@ fn main() {
             }
             // The agents' browser is a child process too.
             conduit_desktop::browser::launch::shutdown();
+            // And chats' background commands (dev servers, watchers).
+            conduit_desktop::chat_processes::stop_all();
             // Strictly last: on Windows this spawns the installer and calls
             // `std::process::exit(0)`, so nothing sequenced after it runs. It
             // must not pre-empt the connector shutdown above, or child

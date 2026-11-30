@@ -146,11 +146,17 @@ import type {
   AgentCallChange,
   DocumentReview,
   BrowserStreamEvent,
+  CommandStreamEvent,
+  ChatCommands,
   ConversationBrowser,
   BrowserRemember,
   BrowserPace,
+  TurnChangesState,
+  ChatProcess,
+  TurnFileSides,
+  UndoReport,
 } from './contracts';
-import type { ToolDefinition } from '@conduit/config-schema';
+import type { CommandLevel, ToolDefinition } from '@conduit/config-schema';
 
 export async function getAppPaths(): Promise<AppPaths> {
   return invokeCommand<AppPaths>('get_app_paths');
@@ -432,7 +438,8 @@ export interface PendingBrowserPrompt {
   toolCallId: string;
   toolName: string;
   arguments: Record<string, unknown>;
-  event: BrowserStreamEvent;
+  /** A browser card or question, or a command's card. */
+  event: BrowserStreamEvent | CommandStreamEvent;
 }
 
 /**
@@ -2661,6 +2668,62 @@ export async function answerBrowserAction(
     send,
     ...(remember ? { remember } : {}),
   });
+}
+
+/** A chat's command level and whether it can run commands here. */
+export async function getChatCommands(conversationId: string): Promise<ChatCommands> {
+  return invokeCommand<ChatCommands>('get_chat_commands', { conversationId });
+}
+
+/** Set a chat's command level. */
+export async function setChatCommands(conversationId: string, level: CommandLevel): Promise<ChatCommands> {
+  return invokeCommand<ChatCommands>('set_chat_commands', { conversationId, level });
+}
+
+/** The command tools (`shell`, `shell_process`) for the chat's next turn; empty when it can't run commands. */
+export async function chatShellTools(conversationId: string): Promise<ToolDefinition[]> {
+  return invokeCommand<ToolDefinition[]>('chat_shell_tools', { conversationId });
+}
+
+/** A chat's background commands, oldest first. */
+export async function listChatProcesses(conversationId: string): Promise<ChatProcess[]> {
+  return invokeCommand<ChatProcess[]>('list_chat_processes', { conversationId });
+}
+
+/** Stop a background command, or (`dismiss`) take a finished one off the list. */
+export async function stopChatProcess(id: string, dismiss = false): Promise<void> {
+  return invokeCommand<void>('stop_chat_process', { id, dismiss });
+}
+
+/** The `shell` tool for the chat's next turn; null when it can't run commands. */
+export async function chatShellTool(conversationId: string): Promise<ToolDefinition | null> {
+  return invokeCommand<ToolDefinition | null>('chat_shell_tool', { conversationId });
+}
+
+/** A turn's saved file changes: whether they're undone, and their folder. Null when not saved. */
+export async function getTurnChanges(conversationId: string, requestId: string): Promise<TurnChangesState | null> {
+  return invokeCommand<TurnChangesState | null>('get_turn_changes', { conversationId, requestId });
+}
+
+/** Undo (`undo` true) or redo a turn's file changes. */
+export async function undoTurnChanges(conversationId: string, requestId: string, undo: boolean): Promise<UndoReport> {
+  return invokeCommand<UndoReport>('undo_turn_changes', { conversationId, requestId, undo });
+}
+
+/** Both sides of one file a turn changed. */
+export async function getTurnFileDiff(conversationId: string, requestId: string, path: string): Promise<TurnFileSides> {
+  return invokeCommand<TurnFileSides>('get_turn_file_diff', { conversationId, requestId, path });
+}
+
+/** Answer a chat's command card: run it or not, and with `always` save its rule for the
+ *  folder; false when it was no longer waiting. */
+export async function answerCommand(toolCallId: string, run: boolean, always = false): Promise<boolean> {
+  return invokeCommand<boolean>('answer_command', { toolCallId, run, always });
+}
+
+/** Add or remove an "always allow" rule of a chat's folder. */
+export async function changeChatCommandRule(conversationId: string, rule: string, add: boolean): Promise<ChatCommands> {
+  return invokeCommand<ChatCommands>('change_chat_command_rule', { conversationId, rule, add });
 }
 
 /** Answer a chat's browser question (a human check or sign-in): go on, or decline. */

@@ -60,6 +60,17 @@ pub struct ProviderRoundBind<'a> {
     pub continuing: Option<&'a crate::continue_reply::Continuation>,
 }
 
+/// Whether a provider stream event shows the provider read the web itself:
+/// sources, citations or a search count from its hosted search. Our own
+/// `web_search` tool sends its sources while tools run, not in a round.
+fn is_hosted_web_read(event: &ProviderEvent) -> bool {
+    match event {
+        ProviderEvent::SearchSources { .. } | ProviderEvent::Citation { .. } => true,
+        ProviderEvent::SearchCost { tool_calls, .. } => *tool_calls > 0,
+        _ => false,
+    }
+}
+
 /// Outcome of a single provider streaming round.
 /// Used by the agent loop to decide whether to execute tools and continue.
 #[derive(Debug, Clone, Default)]
@@ -93,6 +104,9 @@ pub struct RoundOutcome {
     pub produced_text: bool,
     /// Provider usage (tokens, cost) reported for this round, if any.
     pub usage: Option<provider_core::schema::ProviderUsage>,
+    /// The provider searched the web itself this round (its hosted search
+    /// tool or web plugin): the reply may carry what a web page said.
+    pub hosted_web: bool,
     /// The round's `MessageComplete`, withheld from the channel under
     /// [`CompletionDelivery::Deferred`]. Always `None` for `Immediate`.
     pub completion_event: Option<ProviderEvent>,
@@ -1268,6 +1282,100 @@ pub(crate) struct ActiveStream {
     pub(crate) conversation_id: Option<String>,
 }
 
+/// Most live output a command sends to its row; the result has the rest.
+const LIVE_OUTPUT_MAX: usize = 256 * 1024;
+/// Live output is sent in pieces at most this often (or once 4 kB wait).
+const LIVE_OUTPUT_EVERY: std::time::Duration = std::time::Duration::from_millis(150);
+
+/// A running command's output on its way to the tool row, in pieces.
+struct LiveOutput {
+    channel: EventSink<ProviderEvent>,
+    request_id: String,
+    tool_call_id: String,
+    state: std::sync::Mutex<LiveOutputState>,
+}
+
+struct LiveOutputState {
+    /// Bytes not sent yet (may end inside a UTF-8 character).
+    waiting: Vec<u8>,
+    last_sent: std::time::Instant,
+    sent: usize,
+}
+
+/// Live output for `tool_call_id`, when there's somewhere to show it.
+fn live_output(
+    channel: Option<EventSink<ProviderEvent>>,
+    request_id: &str,
+    tool_call_id: &str,
+) -> Option<Arc<LiveOutput>> {
+    Some(Arc::new(LiveOutput {
+        channel: channel?,
+        request_id: request_id.to_string(),
+        tool_call_id: tool_call_id.to_string(),
+        state: std::sync::Mutex::new(LiveOutputState {
+            waiting: Vec::new(),
+            last_sent: std::time::Instant::now(),
+            sent: 0,
+        }),
+    }))
+}
+
+impl LiveOutput {
+    fn sink(self: &Arc<Self>) -> crate::chat_shell::OnOutput {
+        let this = self.clone();
+        Arc::new(move |bytes: &[u8]| this.push(bytes))
+    }
+
+    fn push(&self, bytes: &[u8]) {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        if state.sent >= LIVE_OUTPUT_MAX {
+            return;
+        }
+        state.waiting.extend_from_slice(bytes);
+        if state.waiting.len() >= 4096 || state.last_sent.elapsed() >= LIVE_OUTPUT_EVERY {
+            self.send(&mut state, false);
+        }
+    }
+
+    /// Send whatever is left (the command ended).
+    fn flush(&self) {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        self.send(&mut state, true);
+    }
+
+    fn send(&self, state: &mut LiveOutputState, all: bool) {
+        // Hold back a character cut in half, unless this is the end.
+        let complete = match std::str::from_utf8(&state.waiting) {
+            Ok(_) => state.waiting.len(),
+            Err(e) if e.error_len().is_none() && !all => e.valid_up_to(),
+            Err(_) => state.waiting.len(),
+        };
+        if complete == 0 {
+            return;
+        }
+        let rest = state.waiting.split_off(complete);
+        let piece = std::mem::replace(&mut state.waiting, rest);
+        let mut text = String::from_utf8_lossy(&piece).into_owned();
+        let room = LIVE_OUTPUT_MAX.saturating_sub(state.sent);
+        if text.len() > room {
+            let mut cut = room;
+            while !text.is_char_boundary(cut) {
+                cut -= 1;
+            }
+            text.truncate(cut);
+        }
+        state.sent += text.len();
+        state.last_sent = std::time::Instant::now();
+        if !text.is_empty() {
+            let _ = self.channel.send(ProviderEvent::CommandOutput {
+                request_id: self.request_id.clone(),
+                tool_call_id: self.tool_call_id.clone(),
+                text,
+            });
+        }
+    }
+}
+
 /// What a chat browser call needs to put a card or question to the user.
 struct BrowserPromptCtx<'a> {
     prompts: &'a crate::browser::chat::BrowserPrompts,
@@ -1424,6 +1532,9 @@ pub struct StreamManager {
     browsers: crate::browser::chat::ChatBrowsers,
     /// Browser approvals and questions chat turns wait on, by tool call id.
     browser_prompts: crate::browser::chat::BrowserPrompts,
+    /// Outside content each conversation's current turn has read (web
+    /// pages, connector results), so its commands ask first (`chat_shell`).
+    outside_reads: Mutex<HashMap<String, crate::chat_shell::OutsideReads>>,
 }
 
 /// A helper at work, as Stop and Redirect reach it.
@@ -1646,6 +1757,7 @@ impl StreamManager {
             helpers: Arc::new(Mutex::new(HashMap::new())),
             browsers: crate::browser::chat::ChatBrowsers::default(),
             browser_prompts: crate::browser::chat::BrowserPrompts::default(),
+            outside_reads: Mutex::new(HashMap::new()),
         }
     }
 
@@ -1658,6 +1770,40 @@ impl StreamManager {
     /// Answer the browser approval card on `tool_call_id`: Do it (`send`)
     /// or Don't; `remember` is `"site"` or `"all"`. `false` when no card
     /// waits there.
+    /// Answer the command card on `tool_call_id`: run it (`run`) or not.
+    /// `false` when no card waits there.
+    /// Answer a command card: run it or not, and with `always` save the
+    /// card's rule for the folder.
+    pub fn answer_command(&self, tool_call_id: &str, run: bool, always: bool) -> bool {
+        self.browser_prompts.answer(
+            tool_call_id,
+            crate::browser::chat::PromptAnswer::Action {
+                send: run,
+                remember: always.then(|| "always".to_string()),
+            },
+        )
+    }
+
+    /// Note that `conversation_id`'s turn read outside content.
+    fn note_outside(&self, conversation_id: &str, kind: crate::chat_shell::OutsideKind) {
+        self.outside_reads
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .entry(conversation_id.to_string())
+            .or_default()
+            .saw(kind);
+    }
+
+    /// The outside content `conversation_id`'s turn has read.
+    fn outside_read(&self, conversation_id: &str) -> crate::chat_shell::OutsideReads {
+        self.outside_reads
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(conversation_id)
+            .copied()
+            .unwrap_or_default()
+    }
+
     pub fn answer_browser_action(
         &self,
         tool_call_id: &str,
@@ -2430,6 +2576,7 @@ impl StreamManager {
         // Reasoning is deliberately not text: a round that thought and then said
         // nothing still answered nothing.
         let mut produced_text = false;
+        let mut hosted_web = false;
         let mut round_text = String::new();
         let mut round_reasoning = String::new();
         let mut withheld_error: Option<provider_core::schema::ProviderError> = None;
@@ -2499,6 +2646,8 @@ impl StreamManager {
                 );
                 error_message = Some(error.message.clone());
             }
+
+            hosted_web |= is_hosted_web_read(&event);
 
             // Capture usage event for the round outcome
             if let ProviderEvent::Usage { usage, .. } = &event {
@@ -2654,6 +2803,7 @@ impl StreamManager {
             completed_tool_calls,
             finished_normally,
             produced_text,
+            hosted_web,
             error_message,
             usage: round_usage,
             completion_event,
@@ -3060,10 +3210,79 @@ impl StreamManager {
                 }
             }
 
+            // Commands in the chat's working folder (`chat_shell`).
+            if step_tools.is_none()
+                && (tool_name == crate::chat_shell::SHELL_TOOL
+                    || tool_name == crate::chat_processes::PROCESS_TOOL)
+            {
+                let result = if tool_name == crate::chat_processes::PROCESS_TOOL {
+                    crate::chat_processes::execute(conversation_id, &call.arguments).await
+                } else {
+                    self.execute_shell_tool(
+                        state,
+                        conversation_id,
+                        request_id,
+                        &call.tool_call_id,
+                        &call.arguments,
+                        provider_channel,
+                        cancel,
+                        user_wait_ms,
+                    )
+                    .await
+                };
+                let (output, is_error) = match result {
+                    Ok(output) => (output, false),
+                    Err(error) => (serde_json::json!({ "ok": false, "error": error }), true),
+                };
+                let recorded = agent_tools::finalize_tool_call(
+                    &ctx,
+                    &call.tool_call_id,
+                    request_id,
+                    &tool_name,
+                    &call.arguments,
+                    output,
+                    is_error,
+                )
+                .await;
+                if let Err(error) = &recorded {
+                    warn!(
+                        request_id = %request_id,
+                        tool_call_id = %call.tool_call_id,
+                        error = %error,
+                        "failed to record a command's result"
+                    );
+                }
+                let (status, error) = match &recorded {
+                    Ok(exec) => (exec.record.status, exec.record.error.clone()),
+                    Err(error) => (ToolCallStatus::Failed, Some(error.clone())),
+                };
+                if let Some(channel) = runtime_channel {
+                    let _ = channel.send(ConnectorRuntimeEvent::ToolCallFinished {
+                        tool_call_id: call.tool_call_id.clone(),
+                        status,
+                        is_error: Some(is_error),
+                        size_bytes: 0,
+                        mime_hints: Vec::new(),
+                        error: error.clone(),
+                    });
+                }
+                if let Some(ch) = provider_channel {
+                    let _ = ch.send(ProviderEvent::ToolExecutionFinished {
+                        request_id: request_id.to_string(),
+                        tool_call_id: call.tool_call_id.clone(),
+                        tool_name: tool_name.clone(),
+                        is_error,
+                        error,
+                    });
+                }
+                continue;
+            }
+
             // The chat's browser. Only declared tools get this far (see
             // `partition_declared_tool_calls`); a workflow step's browser is
             // its own (`step_tools`).
             if step_tools.is_none() && crate::browser::tools::is_browser_tool(&tool_name) {
+                self.note_outside(conversation_id, crate::chat_shell::OutsideKind::Web);
                 let result = self
                     .execute_browser_tool(
                         state,
@@ -3209,8 +3428,17 @@ impl StreamManager {
                 // or the call fails — each attempt burns a slot so binge-retries stop.
                 if tool_name == agent_tools::WEB_SEARCH_TOOL {
                     *web_search_so_far = web_search_so_far.saturating_add(1);
+                    self.note_outside(conversation_id, crate::chat_shell::OutsideKind::Web);
                 } else if tool_name == agent_tools::WEB_FETCH_TOOL {
                     *web_fetch_so_far = web_fetch_so_far.saturating_add(1);
+                    self.note_outside(conversation_id, crate::chat_shell::OutsideKind::Web);
+                }
+                if tool_name == agent_tools::WORKSPACE_WRITE_TOOL
+                    || tool_name == agent_tools::WORKSPACE_EDIT_TOOL
+                {
+                    if let Some(ws) = workspace_config.as_ref() {
+                        checkpoint_before_write(conversation_id, request_id, &ws.root).await;
+                    }
                 }
                 let outcome = agent_tools::execute_builtin_tool(
                     &ctx,
@@ -3366,6 +3594,7 @@ impl StreamManager {
             let sink = sink
                 .clone()
                 .unwrap_or_else(|| std::sync::Arc::new(|_| {}) as _);
+            self.note_outside(conversation_id, crate::chat_shell::OutsideKind::Connector);
             let _ = crate::connector_runtime::execution::execute_tool_call_timed(
                 state,
                 runtime,
@@ -3633,6 +3862,244 @@ impl StreamManager {
             output: result_value,
             is_error,
         })
+    }
+
+    /// Run the `shell` tool in the chat's working folder (`chat_shell`).
+    ///
+    /// Needs Settings → Computer → "Let chats run commands", a working folder
+    /// and the chat's command level above Off. A command that must ask shows
+    /// a card ([`ProviderEvent::CommandApprovalRequested`]); the time spent
+    /// waiting is added to `user_wait_ms`. Output streams to the row as
+    /// [`ProviderEvent::CommandOutput`]. Stop (`cancel`) ends the command and
+    /// everything it started.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn execute_shell_tool(
+        &self,
+        state: &AppState,
+        conversation_id: &str,
+        request_id: &str,
+        tool_call_id: &str,
+        arguments: &serde_json::Value,
+        provider_channel: Option<&EventSink<ProviderEvent>>,
+        cancel: &CancellationToken,
+        user_wait_ms: &std::sync::atomic::AtomicU64,
+    ) -> Result<serde_json::Value, String> {
+        use crate::browser::chat::{PromptAnswer, PromptKind};
+        use crate::chat_shell::{self, CommandAskReason, CommandLevel, Decision};
+
+        let settings = state.settings()?;
+        if !settings
+            .workflow_computer
+            .as_ref()
+            .is_some_and(|c| c.chat_commands)
+        {
+            return Err(
+                "Commands are turned off. The user can turn them on in Settings, under Computer."
+                    .to_string(),
+            );
+        }
+        let conversation = conversations::get(&state.db, conversation_id)
+            .await
+            .map_err(|e| e.to_string())?;
+        let level = conversation
+            .as_ref()
+            .map(conversations::chat_commands)
+            .unwrap_or_default();
+        if level == CommandLevel::Off {
+            return Err("Commands are turned off for this chat.".to_string());
+        }
+        let Some(root) = resolve_workspace_root(conversation.as_ref(), &settings) else {
+            return Err("This chat has no working folder, so commands can't run.".to_string());
+        };
+        let input: chat_shell::ShellInput = serde_json::from_value(arguments.clone())
+            .map_err(|e| format!("The arguments don't fit the shell tool: {e}"))?;
+        if input.command.trim().is_empty() {
+            return Err("The command is empty.".to_string());
+        }
+        let root = std::path::PathBuf::from(root);
+        let cwd = chat_shell::command_folder(&root, input.cwd.as_deref())?;
+        let shell = chat_shell::find_shell()
+            .ok_or_else(|| "No shell was found on this computer.".to_string())?;
+
+        let prompt = BrowserPromptCtx {
+            prompts: &self.browser_prompts,
+            request_id,
+            tool_call_id,
+            call: Some((chat_shell::SHELL_TOOL, arguments)),
+            channel: provider_channel,
+            cancel,
+            user_wait_ms,
+        };
+        // "Always allow" saves a rule for the folder; offered only where the
+        // card asks because of the chat's level, internet or a missing sandbox.
+        let folder = root.to_string_lossy().to_string();
+        let rule_offer = chat_shell::suggested_rule(&input.command);
+        // Full access runs outside the sandbox until the turn reads outside
+        // content; checked once here so a card and its run agree.
+        let free = chat_shell::runs_free(level, self.outside_read(conversation_id));
+        let ask = |reason: CommandAskReason, internet: bool| {
+            let prompt = &prompt;
+            let offer = match reason {
+                CommandAskReason::EveryCommand
+                | CommandAskReason::NeedsInternet
+                | CommandAskReason::NotSandboxed => rule_offer.clone(),
+                _ => None,
+            };
+            let sandboxed = chat_shell::CAN_SANDBOX && !internet && !free;
+            let folder = &folder;
+            let event = ProviderEvent::CommandApprovalRequested {
+                request_id: request_id.to_string(),
+                tool_call_id: tool_call_id.to_string(),
+                request: Box::new(provider_core::schema::CommandRequest {
+                    command: input.command.clone(),
+                    why: input.why.clone(),
+                    cwd: cwd
+                        .to_string_lossy()
+                        .trim_start_matches(r"\\?\")
+                        .to_string(),
+                    shell: shell.label(),
+                    reason,
+                    sandboxed,
+                    internet,
+                    rule: offer.clone(),
+                }),
+            };
+            async move {
+                match prompt.wait(PromptKind::Action, event).await {
+                    PromptAnswer::Action {
+                        send: true,
+                        remember,
+                    } => {
+                        if let (Some(_), Some(rule)) = (remember, offer) {
+                            if let Err(e) = chat_shell::rules::change(folder, &rule, true) {
+                                warn!(error = %e, "could not save a command rule");
+                            }
+                        }
+                        true
+                    }
+                    _ => false,
+                }
+            }
+        };
+        const NOT_RUN: &str =
+            "Not run: the user didn't allow this command. Don't run it again unless they ask.";
+
+        let rules = chat_shell::rules::list(&folder);
+        let decide = |internet: bool| {
+            chat_shell::decide(chat_shell::Ask {
+                level,
+                command: &input.command,
+                internet,
+                outside: self.outside_read(conversation_id),
+                rules: &rules,
+            })
+        };
+        if let Decision::Ask(reason) = decide(input.internet) {
+            if !ask(reason, input.internet).await {
+                return Err(NOT_RUN.to_string());
+            }
+        }
+        let sandboxed = chat_shell::CAN_SANDBOX && !input.internet && !free;
+
+        let run = |sandboxed: bool| {
+            let output = live_output(provider_channel.cloned(), request_id, tool_call_id);
+            let shell = &shell;
+            let input = &input;
+            let (root, cwd) = (&root, &cwd);
+            async move {
+                let outcome = chat_shell::run(
+                    shell,
+                    &input.command,
+                    root,
+                    cwd,
+                    sandboxed,
+                    input.timeout(),
+                    cancel,
+                    output.as_ref().map(|o| o.sink()),
+                )
+                .await;
+                if let Some(output) = output {
+                    output.flush();
+                }
+                outcome
+            }
+        };
+        if !chat_shell::read_only(&input.command) {
+            checkpoint_before_write(conversation_id, request_id, &root).await;
+        }
+        if input.background {
+            let process = crate::chat_processes::start(crate::chat_processes::Start {
+                conversation_id,
+                shell: &shell,
+                command: &input.command,
+                folder: root.clone(),
+                cwd: cwd.clone(),
+                sandboxed,
+            })?;
+            process.settle(crate::chat_processes::FIRST_WAIT).await;
+            let mut result = process.for_model();
+            result["note"] = serde_json::Value::String(format!(
+                "Started in the background as {id}. Read new output or stop it with {tool} (id \"{id}\"). It stops when the user stops it or quits {app}.",
+                id = process.id,
+                tool = crate::chat_processes::PROCESS_TOOL,
+                app = crate::brand::app_name(),
+            ));
+            return Ok(result);
+        }
+        let mut outcome = run(sandboxed).await?;
+        // It couldn't reach the network: offer it again with internet (a
+        // rule may allow that without asking).
+        let offline = outcome.sandboxed
+            && outcome.exit_code != Some(0)
+            && !outcome.timed_out
+            && !outcome.stopped
+            && chat_shell::looks_offline(&outcome.output);
+        if offline && !cancel.is_cancelled() {
+            let again = match decide(true) {
+                Decision::Run { .. } => true,
+                Decision::Ask(_) => ask(CommandAskReason::NeedsInternet, true).await,
+            };
+            if again {
+                outcome = run(false).await?;
+            }
+        } else if outcome.failed_in_sandbox()
+            && !cancel.is_cancelled()
+            && ask(CommandAskReason::OutsideSandbox, false).await
+        {
+            outcome = run(false).await?;
+        }
+        {
+            const TAIL: usize = 4000;
+            let chars = outcome.output.chars().count();
+            let output_tail: String = outcome
+                .output
+                .chars()
+                .skip(chars.saturating_sub(TAIL))
+                .collect();
+            let event = ProviderEvent::CommandFinished {
+                request_id: request_id.to_string(),
+                tool_call_id: tool_call_id.to_string(),
+                exit_code: outcome.exit_code,
+                timed_out: outcome.timed_out,
+                sandboxed: outcome.sandboxed,
+                seconds: (outcome.duration.as_secs_f64() * 10.0).round() / 10.0,
+                output_tail,
+            };
+            // Saved to the turn's log as well as sent: a finished turn is
+            // drawn again from its log, and the row needs how it ended.
+            if let Err(e) =
+                event_log::append_and_apply(&state.db, conversation_id, request_id, &event).await
+            {
+                warn!(request_id = %request_id, error = %e, "failed to save how a command ended");
+            }
+            if let Some(channel) = provider_channel {
+                let _ = channel.send(event);
+            }
+        }
+        if outcome.stopped {
+            return Err("Stopped: the user stopped the command.".to_string());
+        }
+        Ok(outcome.for_model())
     }
 
     /// Run a browser tool (`open_page`, `read_page`, and with the chat's
@@ -4451,6 +4918,10 @@ impl StreamManager {
                     .map_err(|holder| holder.busy_message(&TurnOwner::Chat))?,
             ),
         };
+        self.outside_reads
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&conversation_id);
 
         // Refuse a cloud provider under `local_only` before anything is
         // persisted or sent — the same rule the single-round path applies.
@@ -4724,6 +5195,11 @@ impl StreamManager {
             };
             // The provider's next request may start (another helper's).
             drop(slot);
+            // Web content the provider fetched counts like our own web reads:
+            // commands after it ask, and Full access drops to the sandbox.
+            if outcome.hosted_web {
+                self.note_outside(&conversation_id, crate::chat_shell::OutsideKind::Web);
+            }
             // Once a continued reply's round has written or called anything,
             // later rounds are rounds of their own.
             if outcome.produced_text || !outcome.completed_tool_calls.is_empty() {
@@ -5404,6 +5880,9 @@ impl StreamManager {
             }
         }
 
+        // What the turn changed in the chat's folder, with Undo.
+        finish_checkpoint(&pool, &conversation_id, &request_id, &channel).await;
+
         // Close the turn — last, so every content, tool and usage event has
         // already reached the UI. The UI settles the stream here and ignores
         // anything that follows, which is precisely why nothing may be emitted
@@ -5520,6 +5999,49 @@ impl Default for StreamManager {
 /// and acknowledged — unless the user turned folder access off for this chat,
 /// in which case no folder applies at all. Mirrors `resolveActiveWorkspaceRoot`
 /// in `chat/agentTools.ts`.
+/// Snapshot the chat's folder before `request_id` first writes to it, so
+/// the turn's changes can be undone (see [`crate::checkpoints`]).
+async fn checkpoint_before_write(conversation_id: &str, request_id: &str, root: &std::path::Path) {
+    let Some(store) = crate::checkpoints::store() else {
+        return;
+    };
+    let (conversation, turn, root) = (
+        conversation_id.to_string(),
+        request_id.to_string(),
+        root.to_path_buf(),
+    );
+    let _ = tokio::task::spawn_blocking(move || store.begin(&conversation, &turn, &root)).await;
+}
+
+/// End the turn's snapshot and, when it changed files, save and send
+/// [`ProviderEvent::FilesChanged`].
+async fn finish_checkpoint(
+    pool: &sqlx::SqlitePool,
+    conversation_id: &str,
+    request_id: &str,
+    channel: &EventSink<ProviderEvent>,
+) {
+    let Some(store) = crate::checkpoints::store() else {
+        return;
+    };
+    let (conversation, turn) = (conversation_id.to_string(), request_id.to_string());
+    let Ok(Some(changes)) =
+        tokio::task::spawn_blocking(move || store.finish(&conversation, &turn)).await
+    else {
+        return;
+    };
+    let event = ProviderEvent::FilesChanged {
+        request_id: request_id.to_string(),
+        files: changes.files,
+        total: changes.total,
+        unavailable: changes.unavailable,
+    };
+    if let Err(e) = event_log::append_and_apply(pool, conversation_id, request_id, &event).await {
+        warn!(request_id = %request_id, error = %e, "failed to save a turn's file changes");
+    }
+    let _ = channel.send(event);
+}
+
 pub(crate) fn resolve_workspace_root(
     conversation: Option<&provider_core::schema::Conversation>,
     settings: &provider_core::schema::AppSettings,
@@ -5608,6 +6130,49 @@ mod workspace_root_tests {
             resolve_workspace_root(Some(&other), &default_on()).as_deref(),
             Some("D:\\Downloads")
         );
+    }
+}
+
+#[cfg(test)]
+mod hosted_web_tests {
+    use super::is_hosted_web_read;
+    use provider_core::schema::{ContentAnnotation, ProviderEvent};
+
+    #[test]
+    fn the_providers_own_web_search_counts_as_a_web_read() {
+        let sources = ProviderEvent::SearchSources {
+            request_id: "r".into(),
+            index: 0,
+            sources: serde_json::json!([{ "url": "https://example.com" }]),
+            tool_call_id: None,
+        };
+        let citation = ProviderEvent::Citation {
+            request_id: "r".into(),
+            block_id: "b".into(),
+            index: 0,
+            annotation: ContentAnnotation::UrlCitation {
+                url: "https://example.com".into(),
+                title: "Example".into(),
+                start_index: 0,
+                end_index: 4,
+            },
+        };
+        let searched = |tool_calls| ProviderEvent::SearchCost {
+            request_id: "r".into(),
+            index: 0,
+            tool_calls,
+        };
+        assert!(is_hosted_web_read(&sources));
+        assert!(is_hosted_web_read(&citation));
+        assert!(is_hosted_web_read(&searched(1)));
+        assert!(!is_hosted_web_read(&searched(0)));
+        let text = ProviderEvent::ContentDelta {
+            request_id: "r".into(),
+            block_id: "b".into(),
+            index: 0,
+            content: "hi".into(),
+        };
+        assert!(!is_hosted_web_read(&text));
     }
 }
 

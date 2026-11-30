@@ -1392,6 +1392,79 @@ export interface ConversationBrowser {
   pace?: BrowserPace | null;
 }
 
+/** A chat's command setting with what decides whether it applies (Rust `ChatCommands`). */
+export interface ChatCommands {
+  level: import('@conduit/config-schema').CommandLevel;
+  /** Settings → Computer → "Let chats run commands" is on. */
+  allowed: boolean;
+  /** The chat's working folder, when it has one. */
+  folder: string | null;
+  shell: string | null;
+  /** Commands run in a sandbox on this computer. */
+  sandboxed: boolean;
+  /** The folder's "always allow" rules (`pnpm install *`). */
+  rules?: string[];
+}
+
+/** The chat stream events a command's tool row shows (Rust `ProviderEvent` variants). */
+export type CommandStreamEvent =
+  | {
+      kind: 'commandApprovalRequested';
+      requestId: string;
+      toolCallId: string;
+      request: import('@conduit/config-schema').CommandRequest;
+    }
+  | { kind: 'commandOutput'; requestId: string; toolCallId: string; text: string }
+  | {
+      kind: 'commandFinished';
+      requestId: string;
+      toolCallId: string;
+      exitCode: number | null;
+      timedOut: boolean;
+      sandboxed: boolean;
+      seconds: number;
+      outputTail: string;
+    };
+
+/** A chat's background command (Rust `chat_processes::ProcessView`). */
+export interface ChatProcess {
+  id: string;
+  command: string;
+  cwd: string;
+  sandboxed: boolean;
+  state: 'running' | 'exited' | 'stopped';
+  exitCode: number | null;
+  /** Seconds since the Unix epoch. */
+  startedAt: number;
+  /** The end of its output. */
+  output: string;
+}
+
+/** A turn's saved file changes (Rust `TurnChangesState`). */
+export interface TurnChangesState {
+  undone: boolean;
+  folder: string;
+}
+
+/** What an undo or redo did (Rust `ApplyReport`). */
+export interface UndoReport {
+  /** Files put back. */
+  applied: number;
+  /** Files changed since the turn, left as they are. */
+  kept: string[];
+  /** Files that couldn't be written: [path, reason]. */
+  failed: [string, string][];
+  undone: boolean;
+}
+
+/** Both sides of a changed file (Rust `FileSides`); null where the file didn't exist. */
+export interface TurnFileSides {
+  before: string | null;
+  after: string | null;
+  /** Not text, or too large to show. */
+  binary: boolean;
+}
+
 /** How fast the agents' browser goes. */
 export type BrowserPace = 'fast' | 'human';
 

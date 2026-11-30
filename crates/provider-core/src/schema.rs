@@ -544,6 +544,135 @@ pub struct WorkflowComputerSettings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub pace: Option<String>,
+    /// Whether chats may run commands in their working folder (the `shell`
+    /// tool); each chat then picks its own [`CommandLevel`].
+    #[serde(default)]
+    #[ts(as = "Option<bool>", optional)]
+    pub chat_commands: bool,
+}
+
+/// How a chat may run commands (`chat_shell`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/command_level.ts"
+)]
+pub enum CommandLevel {
+    /// No `shell` tool.
+    #[default]
+    Off,
+    /// Every command asks.
+    Ask,
+    /// Sandboxed commands run without asking.
+    Folder,
+    /// No sandbox and no asks, with internet. Risky commands still ask, and
+    /// after outside content the turn drops back to sandboxed asks.
+    Full,
+}
+
+/// Why a chat command asks first. The UI translates it by `code`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "code",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/command_ask_reason.ts"
+)]
+pub enum CommandAskReason {
+    /// The chat is set to ask before every command.
+    EveryCommand,
+    /// The command contains `word`, which deletes, resets or ends programs.
+    Risky { word: String },
+    /// The turn read outside content first (`what`, e.g. "2 web pages").
+    ReadOutside {
+        /// Web searches, pages and browser reads.
+        web: u32,
+        /// Connector tool results.
+        connector: u32,
+    },
+    /// This computer can't sandbox commands yet.
+    NotSandboxed,
+    /// It failed in the sandbox; running it outside is offered.
+    OutsideSandbox,
+    /// It needs the internet, which the sandbox blocks, so it would run
+    /// outside the sandbox.
+    NeedsInternet,
+}
+
+/// A chat command waiting for the user, as the card shows it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/command_request.ts"
+)]
+pub struct CommandRequest {
+    pub command: String,
+    /// What the command is for, in the model's words.
+    pub why: String,
+    /// The folder it runs in.
+    pub cwd: String,
+    /// The shell, as named to the model ("PowerShell 7").
+    pub shell: String,
+    pub reason: CommandAskReason,
+    /// Whether it would run in the sandbox.
+    pub sandboxed: bool,
+    /// Whether it would run with internet (outside the sandbox).
+    #[serde(default)]
+    #[ts(as = "Option<bool>", optional)]
+    pub internet: bool,
+    /// The rule "Always allow" would save for the folder (`pnpm install *`);
+    /// absent when the command isn't one plain command, or the card is for a
+    /// risky command or one after outside content.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub rule: Option<String>,
+}
+
+/// How a turn changed a file in the chat's folder.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/file_change_kind.ts"
+)]
+pub enum FileChangeKind {
+    Added,
+    Modified,
+    Deleted,
+}
+
+/// A file a turn changed, as the "Changed N files" list shows it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/changed_file.ts"
+)]
+pub struct ChangedFile {
+    /// Relative to the chat's folder, with `/`.
+    pub path: String,
+    pub change: FileChangeKind,
+}
+
+/// Why a turn's file changes can't be undone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/undo_unavailable.ts"
+)]
+pub enum UndoUnavailable {
+    /// The folder has more files than a snapshot takes.
+    TooManyFiles,
+    /// The folder's files are too large to copy.
+    TooLarge,
+    /// The snapshot could not be read or saved.
+    Failed,
 }
 
 /// Agent loop guardrails stored on `AppSettings`. Enforced by
@@ -1143,6 +1272,49 @@ pub enum ProviderEvent {
         #[ts(type = "number")]
         seconds: u64,
         slow_down: bool,
+    },
+    // ---------------------------------------------------------------------
+    // Commands in chat (`chat_shell`). `tool_call_id` is the `shell` call.
+    // Adapters never produce these. A card is resolved with
+    // `BrowserPromptResolved`, like the browser's.
+    // ---------------------------------------------------------------------
+    /// A command must be allowed first: the card on the tool row. Answered
+    /// with `answer_command`.
+    CommandApprovalRequested {
+        request_id: String,
+        tool_call_id: String,
+        request: Box<CommandRequest>,
+    },
+    /// Output from the running command on `tool_call_id`, as it arrives. Not
+    /// saved to the turn's log ([`ProviderEvent::CommandFinished`] is).
+    CommandOutput {
+        request_id: String,
+        tool_call_id: String,
+        text: String,
+    },
+    /// The command on `tool_call_id` ended. Saved, so a reloaded chat shows
+    /// how it ended and the end of its output.
+    CommandFinished {
+        request_id: String,
+        tool_call_id: String,
+        exit_code: Option<i32>,
+        timed_out: bool,
+        sandboxed: bool,
+        seconds: f64,
+        /// The last part of the output (a few thousand characters).
+        output_tail: String,
+    },
+    /// The turn changed files in the chat's folder, and they can be undone
+    /// (`unavailable` says why not). Sent once, as the turn ends, and saved.
+    FilesChanged {
+        request_id: String,
+        /// The first changed files, by path.
+        files: Vec<ChangedFile>,
+        /// How many files changed in all.
+        total: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        unavailable: Option<UndoUnavailable>,
     },
     /// The browser call on `tool_call_id` downloaded a file the person
     /// allowed; it is saved as an attachment of the conversation.

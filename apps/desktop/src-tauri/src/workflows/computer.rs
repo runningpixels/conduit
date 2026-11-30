@@ -578,7 +578,7 @@ impl Ran {
 }
 
 /// This process's environment minus what looks secret, bar `pass_env`.
-fn command_env(pass_env: &[String]) -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
+pub(crate) fn command_env(pass_env: &[String]) -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
     std::env::vars_os()
         .filter(|(name, _)| {
             let text = name.to_string_lossy();
@@ -625,6 +625,7 @@ pub async fn run(
                 timeout,
                 MAX_OUTPUT_BYTES,
                 &stop,
+                None,
             )
         })
         .await
@@ -726,20 +727,96 @@ async fn run_open(
     })
 }
 
-/// Kill a process and everything it started.
-fn kill_tree(pid: Option<u32>) {
-    let Some(pid) = pid else { return };
-    #[cfg(windows)]
-    {
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        use std::os::windows::process::CommandExt;
-        let _ = std::process::Command::new("taskkill")
-            .args(["/T", "/F", "/PID", &pid.to_string()])
-            .creation_flags(CREATE_NO_WINDOW)
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .status();
+/// Terminate `root` and its descendants. A process counts as a child only
+/// when it started after its parent, so a parent id reused by an unrelated
+/// program never pulls that program's children in.
+#[cfg(windows)]
+fn kill_tree_windows(root: u32) {
+    use std::collections::{HashMap, HashSet};
+    use windows::Win32::Foundation::{CloseHandle, FILETIME};
+    use windows::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+        TH32CS_SNAPPROCESS,
+    };
+    use windows::Win32::System::Threading::{
+        GetProcessTimes, OpenProcess, TerminateProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+        PROCESS_TERMINATE,
+    };
+
+    let started = |pid: u32| -> Option<u64> {
+        unsafe {
+            let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+            let (mut c, mut e, mut k, mut u) = (
+                FILETIME::default(),
+                FILETIME::default(),
+                FILETIME::default(),
+                FILETIME::default(),
+            );
+            let ok = GetProcessTimes(h, &mut c, &mut e, &mut k, &mut u).is_ok();
+            let _ = CloseHandle(h);
+            ok.then(|| (u64::from(c.dwHighDateTime) << 32) | u64::from(c.dwLowDateTime))
+        }
+    };
+
+    let mut children: HashMap<u32, Vec<u32>> = HashMap::new();
+    unsafe {
+        if let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) {
+            let mut entry = PROCESSENTRY32W {
+                dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+                ..Default::default()
+            };
+            if Process32FirstW(snap, &mut entry).is_ok() {
+                loop {
+                    if entry.th32ProcessID != entry.th32ParentProcessID {
+                        children
+                            .entry(entry.th32ParentProcessID)
+                            .or_default()
+                            .push(entry.th32ProcessID);
+                    }
+                    if Process32NextW(snap, &mut entry).is_err() {
+                        break;
+                    }
+                }
+            }
+            let _ = CloseHandle(snap);
+        }
     }
+
+    // Root first, so it starts nothing new, then down the tree.
+    let mut order = vec![root];
+    let mut seen = HashSet::from([root]);
+    let mut i = 0;
+    while i < order.len() {
+        let parent = order[i];
+        let parent_started = started(parent);
+        for &child in children.get(&parent).into_iter().flatten() {
+            let newer = match (parent_started, started(child)) {
+                (Some(p), Some(c)) => c >= p,
+                _ => false,
+            };
+            if newer && seen.insert(child) {
+                order.push(child);
+            }
+        }
+        i += 1;
+    }
+    for pid in order {
+        unsafe {
+            if let Ok(h) = OpenProcess(PROCESS_TERMINATE, false, pid) {
+                let _ = TerminateProcess(h, 1);
+                let _ = CloseHandle(h);
+            }
+        }
+    }
+}
+
+/// Kill a process and everything it started.
+pub(crate) fn kill_tree(pid: Option<u32>) {
+    let Some(pid) = pid else { return };
+    // `taskkill /T` took ~9.5 s here (it walks the tree through WMI); the
+    // Toolhelp snapshot does the same walk in milliseconds.
+    #[cfg(windows)]
+    kill_tree_windows(pid);
     #[cfg(not(windows))]
     {
         let _ = std::process::Command::new("kill")
@@ -749,7 +826,7 @@ fn kill_tree(pid: Option<u32>) {
 }
 
 /// The start and end of a long output, with a note of what was left out.
-fn head_and_tail(text: &str) -> String {
+pub(crate) fn head_and_tail(text: &str) -> String {
     let chars = text.chars().count();
     if chars <= OUTPUT_HEAD_CHARS + OUTPUT_TAIL_CHARS {
         return text.to_string();

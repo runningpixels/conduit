@@ -734,6 +734,21 @@ describe('AssistantMessage compact step line', () => {
     expect(document.querySelector('.turn-steps')?.textContent).toContain('5 steps');
   });
 
+  it('keeps each command as its own row in the reply, outside the step line', () => {
+    const calls = finished({
+      toolCalls: [
+        done('c1', 'current_time'),
+        { ...done('s1', 'shell'), arguments: { command: 'pnpm test', why: 'Run the tests' } },
+        { ...done('s2', 'shell'), arguments: { command: 'pnpm test', why: 'Run them again' } },
+      ],
+      segments: ['c1', 's1', 's2'].map((id) => ({ kind: 'tool' as const, toolCallId: id })),
+    });
+    render(<AssistantMessage state={calls} provider="openai" onOpenActivity={() => {}} />);
+    // Two command rows (never grouped), and only the clock call as a step.
+    expect(document.querySelectorAll('.tool')).toHaveLength(2);
+    expect(document.querySelectorAll('.turn-step-row')).toHaveLength(1);
+  });
+
   it('opens the activity for this turn when the host handles it', () => {
     const onOpenActivity = vi.fn();
     render(

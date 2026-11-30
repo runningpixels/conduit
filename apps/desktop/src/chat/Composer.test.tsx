@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { createRef, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import type { AppSettings } from '@conduit/config-schema';
@@ -1590,5 +1590,42 @@ describe('Composer browser ticks', () => {
     expect(screen.getByText('Clicks and types on any site without asking first.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Ask again' }));
     expect(onBrowserClearSites).toHaveBeenCalled();
+  });
+});
+
+describe('Composer commands picker', () => {
+  const commands = { level: 'ask' as const, allowed: true, folder: 'C:/work/app', shell: 'pwsh', sandboxed: true };
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it('is hidden without the handler, when Settings does not allow it, or without a folder', () => {
+    renderComposer({ commands });
+    expect(screen.queryByRole('button', { name: 'Commands' })).toBeNull();
+    cleanup();
+    renderComposer({ commands: { ...commands, allowed: false }, onCommandsChange: vi.fn() });
+    expect(screen.queryByRole('button', { name: 'Commands' })).toBeNull();
+    cleanup();
+    renderComposer({ commands: { ...commands, folder: null }, onCommandsChange: vi.fn() });
+    expect(screen.queryByRole('button', { name: 'Commands' })).toBeNull();
+    cleanup();
+    renderComposer({ commands: null, onCommandsChange: vi.fn() });
+    expect(screen.queryByRole('button', { name: 'Commands' })).toBeNull();
+  });
+
+  it('offers Off, Ask first and Work in this folder, and saves the choice', () => {
+    const onCommandsChange = vi.fn();
+    renderComposer({ commands, onCommandsChange });
+    fireEvent.click(screen.getByRole('button', { name: 'Commands' }));
+    const dialog = screen.getByRole('dialog', { name: 'Commands for this chat' });
+    expect(within(dialog).getByRole('radio', { name: /Ask first/ })).toBeChecked();
+    fireEvent.click(within(dialog).getByRole('radio', { name: /Work in this folder/ }));
+    expect(onCommandsChange).toHaveBeenCalledWith('folder');
+    fireEvent.click(within(dialog).getByRole('radio', { name: /Full access/ }));
+    expect(onCommandsChange).toHaveBeenCalledWith('full');
+  });
+
+  it('marks the chip when the chat has Full access', () => {
+    renderComposer({ commands: { ...commands, level: 'full' as const }, onCommandsChange: vi.fn() });
+    expect(screen.getByRole('button', { name: 'Commands' })).toHaveAttribute('data-full-access', 'true');
   });
 });

@@ -35,11 +35,13 @@ const INLINE_STEP_ROWS = 3;
 const NO_SLIDE_IDS: readonly string[] = [];
 
 /** Tool calls that need the reader (an approval gate) or show live progress
- *  the reader watches (a document still being written) stay inline; every
- *  other call folds into the turn's compact step line. */
+ *  the reader watches (a document still being written, a command's output)
+ *  stay inline; every other call folds into the turn's compact step line. */
 export function toolCallStaysInline(tc: ToolCallState, streaming: boolean): boolean {
   if (tc.handoff) return true;
   if (toolCallAwaitsReader(tc)) return true;
+  // A command shows what ran and how it ended: the reader checks those.
+  if (tc.name === 'shell') return true;
   return (
     streaming &&
     tc.documentWrite !== undefined &&
@@ -62,7 +64,8 @@ export function groupToolCalls(calls: ToolCallState[]): (ToolCallState | { group
   let run: ToolCallState[] = [];
   let runName = '';
   for (const call of calls) {
-    if (run.length === 0 || call.name === runName) {
+    // Each command keeps its own row: its command line and output differ.
+    if (run.length === 0 || (call.name === runName && call.name !== 'shell')) {
       run.push(call);
       runName = call.name;
     } else {
@@ -287,10 +290,12 @@ export function TurnBody({
   const fmt = useFormatters();
   const [stepsOpen, setStepsOpen] = useState(false);
   const [compactOpen, setCompactOpen] = useState(false);
-  // Hand-offs have their own lines, so the step line leaves them out: its
-  // rows and its count are the turn's other steps.
+  // Hand-offs and commands have their own lines, so the step line leaves
+  // them out: its rows and its count are the turn's other steps.
   const ownSteps = useMemo(() => {
-    const handedOff = new Set(state.toolCalls.filter((tc) => tc.handoff).map((tc) => tc.toolCallId));
+    const handedOff = new Set(
+      state.toolCalls.filter((tc) => tc.handoff || tc.name === 'shell').map((tc) => tc.toolCallId),
+    );
     return deriveActivitySteps(state).filter((step) => step.kind !== 'error' && !handedOff.has(step.id));
   }, [state]);
   const activity = useMemo(() => {

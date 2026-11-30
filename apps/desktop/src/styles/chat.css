@@ -2696,6 +2696,75 @@ html[data-reduce-motion="on"] .turn-doc-line.live .live-dot { animation: none; }
   background: color-mix(in srgb, var(--err) 6%, var(--card));
 }
 
+/* A chat's shell command on its tool row: the command, then its live output. */
+.tool-command { margin: 0 0 6px; font-family: var(--font-mono); font-size: var(--fs-2xl); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tool-command-output {
+  margin: 0;
+  padding: var(--sp-2);
+  max-height: 22.4em;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--fs-2xl);
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.tool-command-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  font-family: var(--font-ui);
+  font-size: var(--fs-5xl);
+  color: var(--ink-2);
+}
+.tool-command-exit { margin: 6px 0 0; font-size: var(--fs-5xl); color: var(--ink-2); }
+.tool-command-exit.failed { color: var(--err); }
+/* Full access: commands run outside the sandbox. A red strip above the composer and a red chip. */
+.composer-full-access { margin: 0 auto 8px; width: calc(100% - 2 * var(--sp-5)); max-width: var(--measure); box-sizing: border-box; padding: 6px var(--sp-3); border: 1px solid color-mix(in srgb, var(--err) 45%, var(--line)); border-radius: var(--r-sm); background: var(--err-soft); color: var(--err); font-size: var(--fs-2xl); }
+.composer-tool[data-full-access="true"],
+.composer-tool[data-full-access="true"]:not(:disabled):hover { background: var(--err-soft); color: var(--err); }
+
+/* The chat's background commands, above the composer. */
+.running-processes { margin: 0 auto 8px; width: calc(100% - 2 * var(--sp-5)); max-width: var(--measure); box-sizing: border-box; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); }
+.running-processes-head { margin: 0 0 4px; font-size: var(--fs-5xl); color: var(--ink-2); }
+.running-processes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.running-process { display: grid; gap: 4px; }
+.running-process-row { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.running-process-dot { flex: none; width: 8px; height: 8px; border-radius: var(--r-round); background: var(--ink-2); }
+.running-process.running .running-process-dot { background: var(--ok); }
+.running-process.exited .running-process-dot { background: var(--err); }
+.running-process-command { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: var(--fs-2xl); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.running-process-status { flex: none; font-size: var(--fs-5xl); color: var(--ink-2); }
+.running-process .btn { flex: none; }
+
+/* Under a turn that changed files in the chat's folder: the list, diffs, Undo. */
+.turn-changes { margin: 8px 0 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.turn-changes.undone { border-style: dashed; }
+.turn-changes-row { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.turn-changes-summary { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--fs-xl); cursor: pointer; }
+.turn-changes-caret { width: 1em; color: var(--ink-2); }
+.turn-changes-badge { padding: 0 var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-pill); font-size: var(--fs-5xl); color: var(--ink-2); }
+.turn-changes-undo { margin-left: auto; }
+.turn-changes-body { margin-top: var(--sp-2); display: grid; gap: var(--sp-2); }
+.turn-changes-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.turn-changes-file { display: grid; gap: 4px; }
+.turn-changes-file-head { display: flex; align-items: baseline; gap: var(--sp-2); padding: 2px 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.turn-changes-file-head code { font-family: var(--font-mono); font-size: var(--fs-2xl); overflow-wrap: anywhere; }
+.turn-changes-kind { flex: none; min-width: 5.5em; font-size: var(--fs-5xl); color: var(--ink-2); }
+.turn-changes-kind.added { color: var(--ok); }
+.turn-changes-kind.deleted { color: var(--err); }
+.turn-changes-note { margin: 4px 0 0; font-size: var(--fs-5xl); color: var(--ink-2); }
+.turn-changes-note.warn { color: var(--warn); }
+.turn-changes-note.err { color: var(--err); }
+.composer-commands-list .composer-commands-option { align-items: flex-start; cursor: pointer; }
+.composer-commands-list input[type='radio'] { accent-color: var(--hue); margin-top: 3px; }
+
 /* t1-8 M2: an attached collection's row expands into its documents. The list
  * item stacks the row and (when expanded) the document list, so it opts out
  * of the plain skill list's side-by-side grid above. */

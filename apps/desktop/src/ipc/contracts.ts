@@ -1424,6 +1424,31 @@ export type CommandStreamEvent =
       outputTail: string;
     };
 
+/** A turn's saved file changes (Rust `TurnChangesState`). */
+export interface TurnChangesState {
+  undone: boolean;
+  folder: string;
+}
+
+/** What an undo or redo did (Rust `ApplyReport`). */
+export interface UndoReport {
+  /** Files put back. */
+  applied: number;
+  /** Files changed since the turn, left as they are. */
+  kept: string[];
+  /** Files that couldn't be written: [path, reason]. */
+  failed: [string, string][];
+  undone: boolean;
+}
+
+/** Both sides of a changed file (Rust `FileSides`); null where the file didn't exist. */
+export interface TurnFileSides {
+  before: string | null;
+  after: string | null;
+  /** Not text, or too large to show. */
+  binary: boolean;
+}
+
 /** How fast the agents' browser goes. */
 export type BrowserPace = 'fast' | 'human';
 

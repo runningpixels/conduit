@@ -131,3 +131,15 @@ describe('streamState command events', () => {
     expect(toolCallAwaitsReader(shellCall(state))).toBe(true);
   });
 });
+
+describe('streamState file changes', () => {
+  it('records what the turn changed', () => {
+    const state = applyProviderEvent(withShell(), {
+      kind: 'filesChanged',
+      requestId: 'req-c',
+      files: [{ path: 'a.txt', change: 'modified' }],
+      total: 1,
+    });
+    expect(state.filesChanged).toEqual({ files: [{ path: 'a.txt', change: 'modified' }], total: 1, unavailable: undefined });
+  });
+});

@@ -3407,6 +3407,13 @@ impl StreamManager {
                     *web_fetch_so_far = web_fetch_so_far.saturating_add(1);
                     self.note_outside(conversation_id, crate::chat_shell::OutsideKind::Web);
                 }
+                if tool_name == agent_tools::WORKSPACE_WRITE_TOOL
+                    || tool_name == agent_tools::WORKSPACE_EDIT_TOOL
+                {
+                    if let Some(ws) = workspace_config.as_ref() {
+                        checkpoint_before_write(conversation_id, request_id, &ws.root).await;
+                    }
+                }
                 let outcome = agent_tools::execute_builtin_tool(
                     &ctx,
                     &call.tool_call_id,
@@ -3956,6 +3963,9 @@ impl StreamManager {
                 outcome
             }
         };
+        if !chat_shell::read_only(&input.command) {
+            checkpoint_before_write(conversation_id, request_id, &root).await;
+        }
         let mut outcome = run(sandboxed).await?;
         if outcome.failed_in_sandbox()
             && !cancel.is_cancelled()
@@ -5770,6 +5780,9 @@ impl StreamManager {
             }
         }
 
+        // What the turn changed in the chat's folder, with Undo.
+        finish_checkpoint(&pool, &conversation_id, &request_id, &channel).await;
+
         // Close the turn — last, so every content, tool and usage event has
         // already reached the UI. The UI settles the stream here and ignores
         // anything that follows, which is precisely why nothing may be emitted
@@ -5886,6 +5899,49 @@ impl Default for StreamManager {
 /// and acknowledged — unless the user turned folder access off for this chat,
 /// in which case no folder applies at all. Mirrors `resolveActiveWorkspaceRoot`
 /// in `chat/agentTools.ts`.
+/// Snapshot the chat's folder before `request_id` first writes to it, so
+/// the turn's changes can be undone (see [`crate::checkpoints`]).
+async fn checkpoint_before_write(conversation_id: &str, request_id: &str, root: &std::path::Path) {
+    let Some(store) = crate::checkpoints::store() else {
+        return;
+    };
+    let (conversation, turn, root) = (
+        conversation_id.to_string(),
+        request_id.to_string(),
+        root.to_path_buf(),
+    );
+    let _ = tokio::task::spawn_blocking(move || store.begin(&conversation, &turn, &root)).await;
+}
+
+/// End the turn's snapshot and, when it changed files, save and send
+/// [`ProviderEvent::FilesChanged`].
+async fn finish_checkpoint(
+    pool: &sqlx::SqlitePool,
+    conversation_id: &str,
+    request_id: &str,
+    channel: &EventSink<ProviderEvent>,
+) {
+    let Some(store) = crate::checkpoints::store() else {
+        return;
+    };
+    let (conversation, turn) = (conversation_id.to_string(), request_id.to_string());
+    let Ok(Some(changes)) =
+        tokio::task::spawn_blocking(move || store.finish(&conversation, &turn)).await
+    else {
+        return;
+    };
+    let event = ProviderEvent::FilesChanged {
+        request_id: request_id.to_string(),
+        files: changes.files,
+        total: changes.total,
+        unavailable: changes.unavailable,
+    };
+    if let Err(e) = event_log::append_and_apply(pool, conversation_id, request_id, &event).await {
+        warn!(request_id = %request_id, error = %e, "failed to save a turn's file changes");
+    }
+    let _ = channel.send(event);
+}
+
 pub(crate) fn resolve_workspace_root(
     conversation: Option<&provider_core::schema::Conversation>,
     settings: &provider_core::schema::AppSettings,

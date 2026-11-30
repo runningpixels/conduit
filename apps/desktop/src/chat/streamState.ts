@@ -7,7 +7,7 @@ import type {
   ProviderUsage,
   ToolCallStatus,
 } from '@conduit/config-schema';
-import type { CommandRequest } from '@conduit/config-schema';
+import type { ChangedFile, CommandRequest, UndoUnavailable } from '@conduit/config-schema';
 import type { BrowserRequest, BrowserStreamEvent, CommandStreamEvent, SavedFile } from '../ipc/contracts';
 import { mergeProviderUsage } from '../lib/contextWindows';
 import {
@@ -215,6 +215,8 @@ export interface AssistantStreamState {
   /// losing the user's intent.
   searchUnavailable?: { code: string; message: string };
   usage?: ProviderUsage;
+  /** The files the turn changed in the chat's folder (`filesChanged`, saved with the turn). */
+  filesChanged?: { files: ChangedFile[]; total: number; unavailable?: UndoUnavailable };
   /** A continued reply: what it had used before the continuation, which its
    *  new usage adds to. */
   usageBefore?: ProviderUsage;
@@ -818,6 +820,11 @@ function reduceProviderEvent(
         })),
       };
     }
+    case 'filesChanged':
+      return {
+        ...state,
+        filesChanged: { files: event.files, total: event.total, unavailable: event.unavailable },
+      };
     case 'searchCost':
       // Phase 7 / M-WebSearch: per-response tool-call count. Surface as a
       // scalar on the stream state; the UsageSummary picks it up.

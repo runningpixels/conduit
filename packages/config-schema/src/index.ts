@@ -37,6 +37,9 @@ export type { BrowserRequest } from './generated/browser_request';
 export type { CommandAskReason } from './generated/command_ask_reason';
 export type { CommandLevel } from './generated/command_level';
 export type { CommandRequest } from './generated/command_request';
+export type { ChangedFile } from './generated/changed_file';
+export type { FileChangeKind } from './generated/file_change_kind';
+export type { UndoUnavailable } from './generated/undo_unavailable';
 export type { SavedFile } from './generated/saved_file';
 
 // Image generation (t0-8).

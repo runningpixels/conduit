@@ -17,6 +17,7 @@ import { TurnBody, proseCarriesCaret } from './TurnBody';
 import { ScheduleThisButton } from './ScheduleThisButton';
 import { ReadAloudButton } from './ReadAloudButton';
 import { TurnMoreMenu } from './TurnMoreMenu';
+import { TurnChanges } from './TurnChanges';
 import { turnDocumentInProgress, turnDocumentOutcomes } from './turnDocumentOutcome';
 
 export { groupToolCalls, synthesizeSegments, toolCallStaysInline } from './TurnBody';
@@ -411,6 +412,18 @@ export function AssistantMessage({
             {t('chat.assistant.continueReply')}
           </button>
         )}
+      {/* The files the turn changed in the chat's folder, with Undo. Shown once
+          the turn is over: the list is final then, and undoing mid-turn would
+          pull files out from under the running agent. */}
+      {state.filesChanged && conversationId && !state.streaming ? (
+        <TurnChanges
+          conversationId={conversationId}
+          requestId={state.requestId}
+          files={state.filesChanged.files}
+          total={state.filesChanged.total}
+          unavailable={state.filesChanged.unavailable}
+        />
+      ) : null}
       <TurnDocumentLine
         state={state}
         artifacts={artifacts ?? documentTitles}

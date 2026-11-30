@@ -2725,6 +2725,25 @@ html[data-reduce-motion="on"] .turn-doc-line.live .live-dot { animation: none; }
 }
 .tool-command-exit { margin: 6px 0 0; font-size: var(--fs-5xl); color: var(--ink-2); }
 .tool-command-exit.failed { color: var(--err); }
+/* Under a turn that changed files in the chat's folder: the list, diffs, Undo. */
+.turn-changes { margin: 8px 0 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.turn-changes.undone { border-style: dashed; }
+.turn-changes-row { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.turn-changes-summary { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--fs-xl); cursor: pointer; }
+.turn-changes-caret { width: 1em; color: var(--ink-2); }
+.turn-changes-badge { padding: 0 var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-pill); font-size: var(--fs-5xl); color: var(--ink-2); }
+.turn-changes-undo { margin-left: auto; }
+.turn-changes-body { margin-top: var(--sp-2); display: grid; gap: var(--sp-2); }
+.turn-changes-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.turn-changes-file { display: grid; gap: 4px; }
+.turn-changes-file-head { display: flex; align-items: baseline; gap: var(--sp-2); padding: 2px 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.turn-changes-file-head code { font-family: var(--font-mono); font-size: var(--fs-2xl); overflow-wrap: anywhere; }
+.turn-changes-kind { flex: none; min-width: 5.5em; font-size: var(--fs-5xl); color: var(--ink-2); }
+.turn-changes-kind.added { color: var(--ok); }
+.turn-changes-kind.deleted { color: var(--err); }
+.turn-changes-note { margin: 4px 0 0; font-size: var(--fs-5xl); color: var(--ink-2); }
+.turn-changes-note.warn { color: var(--warn); }
+.turn-changes-note.err { color: var(--err); }
 .composer-commands-list .composer-commands-option { align-items: flex-start; cursor: pointer; }
 .composer-commands-list input[type='radio'] { accent-color: var(--hue); margin-top: 3px; }
 

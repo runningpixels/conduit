@@ -292,6 +292,9 @@ fn main() {
             set_chat_commands,
             chat_shell_tool,
             answer_command,
+            get_turn_changes,
+            undo_turn_changes,
+            get_turn_file_diff,
             dictation_status,
             dictation_start,
             dictation_stop,
@@ -535,6 +538,7 @@ fn main() {
             // Folders labelled for sandboxed commands, from earlier runs.
             #[cfg(windows)]
             conduit_desktop::workflows::confine::init(&app.state::<AppState>().paths.root);
+            conduit_desktop::checkpoints::init(&app.state::<AppState>().paths.root);
             let settings = app.state::<AppState>().settings().ok();
             let close_to_tray = settings.as_ref().is_some_and(|s| s.close_to_tray);
             let quick_ask_shortcut = settings.as_ref().and_then(|s| s.quick_ask_shortcut.clone());

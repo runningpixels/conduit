@@ -151,6 +151,9 @@ import type {
   ConversationBrowser,
   BrowserRemember,
   BrowserPace,
+  TurnChangesState,
+  TurnFileSides,
+  UndoReport,
 } from './contracts';
 import type { CommandLevel, ToolDefinition } from '@conduit/config-schema';
 
@@ -2679,6 +2682,21 @@ export async function setChatCommands(conversationId: string, level: CommandLeve
 /** The `shell` tool for the chat's next turn; null when it can't run commands. */
 export async function chatShellTool(conversationId: string): Promise<ToolDefinition | null> {
   return invokeCommand<ToolDefinition | null>('chat_shell_tool', { conversationId });
+}
+
+/** A turn's saved file changes: whether they're undone, and their folder. Null when not saved. */
+export async function getTurnChanges(conversationId: string, requestId: string): Promise<TurnChangesState | null> {
+  return invokeCommand<TurnChangesState | null>('get_turn_changes', { conversationId, requestId });
+}
+
+/** Undo (`undo` true) or redo a turn's file changes. */
+export async function undoTurnChanges(conversationId: string, requestId: string, undo: boolean): Promise<UndoReport> {
+  return invokeCommand<UndoReport>('undo_turn_changes', { conversationId, requestId, undo });
+}
+
+/** Both sides of one file a turn changed. */
+export async function getTurnFileDiff(conversationId: string, requestId: string, path: string): Promise<TurnFileSides> {
+  return invokeCommand<TurnFileSides>('get_turn_file_diff', { conversationId, requestId, path });
 }
 
 /** Answer a chat's command card: run it or not; false when it was no longer waiting. */

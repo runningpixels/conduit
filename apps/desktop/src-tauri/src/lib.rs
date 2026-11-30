@@ -21,6 +21,7 @@ pub mod brand;
 pub mod branding;
 pub mod browser;
 pub mod chat_shell;
+pub mod checkpoints;
 pub mod commands;
 pub mod connector_runtime;
 pub mod context_compact;

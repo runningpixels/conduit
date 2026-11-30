@@ -376,6 +376,10 @@ pub async fn delete_conversation(
 ) -> Result<(), String> {
     // Its browser tab goes with it.
     stream_manager.chat_browsers().close(&conversation_id);
+    // And its saved file changes (undo).
+    if let Some(store) = crate::checkpoints::store() {
+        store.forget(&conversation_id);
+    }
     conversations::delete_with_files(
         &state.db,
         &state.paths.artifacts,

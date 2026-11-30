@@ -617,6 +617,48 @@ pub struct CommandRequest {
     pub sandboxed: bool,
 }
 
+/// How a turn changed a file in the chat's folder.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/file_change_kind.ts"
+)]
+pub enum FileChangeKind {
+    Added,
+    Modified,
+    Deleted,
+}
+
+/// A file a turn changed, as the "Changed N files" list shows it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/changed_file.ts"
+)]
+pub struct ChangedFile {
+    /// Relative to the chat's folder, with `/`.
+    pub path: String,
+    pub change: FileChangeKind,
+}
+
+/// Why a turn's file changes can't be undone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/undo_unavailable.ts"
+)]
+pub enum UndoUnavailable {
+    /// The folder has more files than a snapshot takes.
+    TooManyFiles,
+    /// The folder's files are too large to copy.
+    TooLarge,
+    /// The snapshot could not be read or saved.
+    Failed,
+}
+
 /// Agent loop guardrails stored on `AppSettings`. Enforced by
 /// `run_agent_turn` in the desktop stream manager.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -1245,6 +1287,18 @@ pub enum ProviderEvent {
         seconds: f64,
         /// The last part of the output (a few thousand characters).
         output_tail: String,
+    },
+    /// The turn changed files in the chat's folder, and they can be undone
+    /// (`unavailable` says why not). Sent once, as the turn ends, and saved.
+    FilesChanged {
+        request_id: String,
+        /// The first changed files, by path.
+        files: Vec<ChangedFile>,
+        /// How many files changed in all.
+        total: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        unavailable: Option<UndoUnavailable>,
     },
     /// The browser call on `tool_call_id` downloaded a file the person
     /// allowed; it is saved as an attachment of the conversation.

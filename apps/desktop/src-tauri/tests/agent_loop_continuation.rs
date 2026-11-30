@@ -760,6 +760,7 @@ async fn round_outcome_usage_defaults_to_none() {
         completed_tool_calls: Vec::new(),
         finished_normally: false,
         produced_text: false,
+        hosted_web: false,
         error_message: None,
         error_forwarded: false,
         usage: None,

@@ -60,6 +60,17 @@ pub struct ProviderRoundBind<'a> {
     pub continuing: Option<&'a crate::continue_reply::Continuation>,
 }
 
+/// Whether a provider stream event shows the provider read the web itself:
+/// sources, citations or a search count from its hosted search. Our own
+/// `web_search` tool sends its sources while tools run, not in a round.
+fn is_hosted_web_read(event: &ProviderEvent) -> bool {
+    match event {
+        ProviderEvent::SearchSources { .. } | ProviderEvent::Citation { .. } => true,
+        ProviderEvent::SearchCost { tool_calls, .. } => *tool_calls > 0,
+        _ => false,
+    }
+}
+
 /// Outcome of a single provider streaming round.
 /// Used by the agent loop to decide whether to execute tools and continue.
 #[derive(Debug, Clone, Default)]
@@ -93,6 +104,9 @@ pub struct RoundOutcome {
     pub produced_text: bool,
     /// Provider usage (tokens, cost) reported for this round, if any.
     pub usage: Option<provider_core::schema::ProviderUsage>,
+    /// The provider searched the web itself this round (its hosted search
+    /// tool or web plugin): the reply may carry what a web page said.
+    pub hosted_web: bool,
     /// The round's `MessageComplete`, withheld from the channel under
     /// [`CompletionDelivery::Deferred`]. Always `None` for `Immediate`.
     pub completion_event: Option<ProviderEvent>,
@@ -2562,6 +2576,7 @@ impl StreamManager {
         // Reasoning is deliberately not text: a round that thought and then said
         // nothing still answered nothing.
         let mut produced_text = false;
+        let mut hosted_web = false;
         let mut round_text = String::new();
         let mut round_reasoning = String::new();
         let mut withheld_error: Option<provider_core::schema::ProviderError> = None;
@@ -2631,6 +2646,8 @@ impl StreamManager {
                 );
                 error_message = Some(error.message.clone());
             }
+
+            hosted_web |= is_hosted_web_read(&event);
 
             // Capture usage event for the round outcome
             if let ProviderEvent::Usage { usage, .. } = &event {
@@ -2786,6 +2803,7 @@ impl StreamManager {
             completed_tool_calls,
             finished_normally,
             produced_text,
+            hosted_web,
             error_message,
             usage: round_usage,
             completion_event,
@@ -5176,6 +5194,11 @@ impl StreamManager {
             };
             // The provider's next request may start (another helper's).
             drop(slot);
+            // Web content the provider fetched counts like our own web reads:
+            // commands after it ask, and Full access drops to the sandbox.
+            if outcome.hosted_web {
+                self.note_outside(&conversation_id, crate::chat_shell::OutsideKind::Web);
+            }
             // Once a continued reply's round has written or called anything,
             // later rounds are rounds of their own.
             if outcome.produced_text || !outcome.completed_tool_calls.is_empty() {
@@ -6106,6 +6129,49 @@ mod workspace_root_tests {
             resolve_workspace_root(Some(&other), &default_on()).as_deref(),
             Some("D:\\Downloads")
         );
+    }
+}
+
+#[cfg(test)]
+mod hosted_web_tests {
+    use super::is_hosted_web_read;
+    use provider_core::schema::{ContentAnnotation, ProviderEvent};
+
+    #[test]
+    fn the_providers_own_web_search_counts_as_a_web_read() {
+        let sources = ProviderEvent::SearchSources {
+            request_id: "r".into(),
+            index: 0,
+            sources: serde_json::json!([{ "url": "https://example.com" }]),
+            tool_call_id: None,
+        };
+        let citation = ProviderEvent::Citation {
+            request_id: "r".into(),
+            block_id: "b".into(),
+            index: 0,
+            annotation: ContentAnnotation::UrlCitation {
+                url: "https://example.com".into(),
+                title: "Example".into(),
+                start_index: 0,
+                end_index: 4,
+            },
+        };
+        let searched = |tool_calls| ProviderEvent::SearchCost {
+            request_id: "r".into(),
+            index: 0,
+            tool_calls,
+        };
+        assert!(is_hosted_web_read(&sources));
+        assert!(is_hosted_web_read(&citation));
+        assert!(is_hosted_web_read(&searched(1)));
+        assert!(!is_hosted_web_read(&searched(0)));
+        let text = ProviderEvent::ContentDelta {
+            request_id: "r".into(),
+            block_id: "b".into(),
+            index: 0,
+            content: "hi".into(),
+        };
+        assert!(!is_hosted_web_read(&text));
     }
 }
 

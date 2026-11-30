@@ -4165,6 +4165,7 @@
   "chat.commands.saveFailed": "Impossible d’enregistrer le réglage des commandes.",
   "chat.commands.toolName": "Commande",
   "chat.commands.sandboxed": "bac à sable",
+  "chat.commands.internetBadge": "internet",
   "chat.commands.outputLabel": "Sortie de la commande",
   "chat.commands.exited": "Terminé avec le code {code} après {seconds} s",
   "chat.commands.timedOut": "Arrêté après {seconds} s (temps écoulé)",

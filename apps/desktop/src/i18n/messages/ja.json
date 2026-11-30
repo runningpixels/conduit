@@ -4165,6 +4165,7 @@
   "chat.commands.saveFailed": "コマンドの設定を保存できませんでした。",
   "chat.commands.toolName": "コマンド",
   "chat.commands.sandboxed": "サンドボックス",
+  "chat.commands.internetBadge": "インターネット",
   "chat.commands.outputLabel": "コマンドの出力",
   "chat.commands.exited": "{seconds} 秒後にコード {code} で終了",
   "chat.commands.timedOut": "{seconds} 秒後に停止（時間切れ）",

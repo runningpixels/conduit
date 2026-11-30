@@ -4165,6 +4165,7 @@
   "chat.commands.saveFailed": "无法保存命令设置。",
   "chat.commands.toolName": "命令",
   "chat.commands.sandboxed": "沙盒",
+  "chat.commands.internetBadge": "联网",
   "chat.commands.outputLabel": "命令输出",
   "chat.commands.exited": "{seconds} 秒后结束，退出代码 {code}",
   "chat.commands.timedOut": "{seconds} 秒后停止（超时）",

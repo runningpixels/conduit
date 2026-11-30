@@ -4165,6 +4165,7 @@
   "chat.commands.saveFailed": "No se pudo guardar el ajuste de comandos.",
   "chat.commands.toolName": "Comando",
   "chat.commands.sandboxed": "entorno aislado",
+  "chat.commands.internetBadge": "internet",
   "chat.commands.outputLabel": "Salida del comando",
   "chat.commands.exited": "Terminó con el código {code} tras {seconds} s",
   "chat.commands.timedOut": "Detenido tras {seconds} s (se agotó el tiempo)",

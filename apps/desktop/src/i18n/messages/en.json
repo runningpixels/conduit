@@ -4165,6 +4165,7 @@
   "chat.commands.saveFailed": "Couldn’t save the commands setting.",
   "chat.commands.toolName": "Command",
   "chat.commands.sandboxed": "sandbox",
+  "chat.commands.internetBadge": "internet",
   "chat.commands.outputLabel": "Command output",
   "chat.commands.exited": "Exited with code {code} after {seconds} s",
   "chat.commands.timedOut": "Stopped after {seconds} s (it ran out of time)",

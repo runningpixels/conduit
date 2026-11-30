@@ -335,7 +335,7 @@ export function ToolCallBlock({
     if (isShell) name = t('chat.commands.toolName');
     const rows: [string, string][] = Object.entries(toolCall.arguments ?? {})
       .filter(([k]) => !browserAction || (k !== 'ref' && k !== 'why'))
-      .filter(([k]) => !isShell || (k !== 'command' && k !== 'why'))
+      .filter(([k]) => !isShell || (k !== 'command' && k !== 'why' && k !== 'internet'))
       .slice(0, 6)
       .map(([k, v]) => [k, toolArgumentDisplay(toolCall.name, k, v, (bytes) => fmt.size(bytes))]);
     summary = rows.length > 0 ? rows[0][1] : undefined;
@@ -357,6 +357,8 @@ export function ToolCallBlock({
             {shellCommand}
             {toolCall.commandSandboxed ? (
               <span className="tool-command-badge">{t('chat.commands.sandboxed')}</span>
+            ) : toolCall.commandResult && toolCall.arguments?.internet === true ? (
+              <span className="tool-command-badge">{t('chat.commands.internetBadge')}</span>
             ) : null}
           </p>
         ) : null}

@@ -4165,6 +4165,7 @@
   "chat.commands.saveFailed": "명령 설정을 저장하지 못했습니다.",
   "chat.commands.toolName": "명령",
   "chat.commands.sandboxed": "샌드박스",
+  "chat.commands.internetBadge": "인터넷",
   "chat.commands.outputLabel": "명령 출력",
   "chat.commands.exited": "{seconds}초 후 코드 {code}로 종료",
   "chat.commands.timedOut": "{seconds}초 후 중지됨(시간 초과)",

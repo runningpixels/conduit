@@ -78,10 +78,12 @@ impl Shell {
         match self.kind {
             ShellKind::Pwsh | ShellKind::WindowsPowerShell => {
                 use base64::Engine;
-                // UTF-8 output, no progress bars, and the exit code of the
-                // last program (or 1 when the last cmdlet failed).
+                // UTF-8 output, no progress bars, no colour codes (PowerShell
+                // 7.2+ colours table headers even into a pipe), and the exit
+                // code of the last program (or 1 when the last cmdlet failed).
                 let script = format!(
                     "$ProgressPreference = 'SilentlyContinue'\n\
+                     if ($PSStyle) {{ $PSStyle.OutputRendering = 'PlainText' }}\n\
                      [Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n\
                      $OutputEncoding = [System.Text.Encoding]::UTF8\n\
                      $global:LASTEXITCODE = $null\n\
@@ -337,14 +339,44 @@ const NOT_SIMPLE: &[char] = &[
     ';', '&', '|', '>', '<', '`', '$', '\n', '\r', '(', ')', '{', '}', '"', '\'', '@', '%', '^',
 ];
 
-/// `command` as a program and its arguments, when it is one plain command.
+/// `command` as a program and its arguments, when it is one plain command,
+/// optionally followed by output trimming ([`trims_output`]) and `2>&1`.
 pub fn simple_command(command: &str) -> Option<(String, Vec<String>)> {
+    let mut segments = command.split('|');
+    let first = segments.next()?;
+    if !segments.all(trims_output) {
+        return None;
+    }
+    let first = first.trim();
+    let command = first.strip_suffix("2>&1").unwrap_or(first);
     if command.contains(NOT_SIMPLE) {
         return None;
     }
     let mut words = command.split_whitespace().map(str::to_string);
     let program = words.next()?;
     Some((program, words.collect()))
+}
+
+/// A pipeline stage that only keeps part of the output: `Select-Object
+/// -First 20`, `head -n 20`, `tail -5`, `Out-String`. The tool description
+/// asks models to trim output, so a rule must still match with one.
+fn trims_output(segment: &str) -> bool {
+    let words: Vec<String> = segment
+        .split_whitespace()
+        .map(str::to_ascii_lowercase)
+        .collect();
+    let number = |w: &String| !w.is_empty() && w.chars().all(|c| c.is_ascii_digit());
+    match words.as_slice() {
+        [cmd] => matches!(cmd.as_str(), "out-string" | "head" | "tail"),
+        [cmd, flag, n] if matches!(cmd.as_str(), "select-object" | "select") => {
+            matches!(flag.as_str(), "-first" | "-last" | "-skip") && number(n)
+        }
+        [cmd, flag, n] if matches!(cmd.as_str(), "head" | "tail") => flag == "-n" && number(n),
+        [cmd, flag] if matches!(cmd.as_str(), "head" | "tail") => flag
+            .strip_prefix('-')
+            .is_some_and(|n| number(&n.to_string())),
+        _ => false,
+    }
 }
 
 /// The first of `rules` that covers `command`.
@@ -599,6 +631,25 @@ impl Outcome {
     }
 }
 
+/// The environment a chat command gets: the user's minus secrets, plus
+/// settings that keep tools from waiting for input, paging or colouring.
+fn shell_env() -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
+    let mut env = computer::command_env(&[]);
+    let set = [
+        ("CI", "1"),
+        ("NO_COLOR", "1"),
+        ("GIT_TERMINAL_PROMPT", "0"),
+        ("GIT_PAGER", "cat"),
+        ("PAGER", "cat"),
+    ];
+    env.retain(|(name, _)| {
+        !set.iter()
+            .any(|(n, _)| name.to_string_lossy().eq_ignore_ascii_case(n))
+    });
+    env.extend(set.iter().map(|(n, v)| (n.into(), v.into())));
+    env
+}
+
 /// Called with output as it arrives.
 pub type OnOutput = Arc<dyn Fn(&[u8]) + Send + Sync>;
 
@@ -625,7 +676,7 @@ pub async fn run(
             cwd.to_path_buf(),
             folder.to_path_buf(),
         );
-        let env = computer::command_env(&[]);
+        let env = shell_env();
         let stop = stop.clone();
         let ran = tokio::task::spawn_blocking(move || {
             crate::workflows::confine::run(
@@ -685,7 +736,7 @@ async fn run_open(
         .stderr(std::process::Stdio::piped())
         .kill_on_drop(true)
         .env_clear()
-        .envs(computer::command_env(&[]));
+        .envs(shell_env());
     #[cfg(windows)]
     {
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -928,6 +979,26 @@ mod tests {
         assert_eq!(suggested_rule("pnpm install && pnpm test"), None);
         assert_eq!(suggested_rule("echo \"hi\""), None);
         assert_eq!(suggested_rule("npm i $(cat list)"), None);
+        // Trimming the output is fine; anything else after a pipe is not.
+        assert_eq!(
+            suggested_rule("npm install 2>&1 | Select-Object -Last 10").as_deref(),
+            Some("npm install *")
+        );
+        assert_eq!(
+            suggested_rule("cargo test | tail -n 40").as_deref(),
+            Some("cargo test *")
+        );
+        assert_eq!(suggested_rule("npm install | Remove-Item x"), None);
+        assert_eq!(suggested_rule("npm install || echo no"), None);
+        assert_eq!(suggested_rule("npm install 2>&1 > out.txt"), None);
+        assert_eq!(
+            matching_rule(
+                &["npm install *".to_string()],
+                "npm install 2>&1 | Select-Object -Last 10"
+            )
+            .as_deref(),
+            Some("npm install *")
+        );
     }
 
     #[test]

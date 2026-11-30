@@ -4165,6 +4165,7 @@
   "chat.commands.saveFailed": "Die Befehlseinstellung konnte nicht gespeichert werden.",
   "chat.commands.toolName": "Befehl",
   "chat.commands.sandboxed": "Sandbox",
+  "chat.commands.internetBadge": "Internet",
   "chat.commands.outputLabel": "Ausgabe des Befehls",
   "chat.commands.exited": "Beendet mit Code {code} nach {seconds} s",
   "chat.commands.timedOut": "Nach {seconds} s abgebrochen (Zeit abgelaufen)",

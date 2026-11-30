@@ -4039,9 +4039,10 @@ impl StreamManager {
             process.settle(crate::chat_processes::FIRST_WAIT).await;
             let mut result = process.for_model();
             result["note"] = serde_json::Value::String(format!(
-                "Started in the background as {id}. Read new output or stop it with {tool} (id \"{id}\"). It stops when the user stops it or quits Conduit.",
+                "Started in the background as {id}. Read new output or stop it with {tool} (id \"{id}\"). It stops when the user stops it or quits {app}.",
                 id = process.id,
                 tool = crate::chat_processes::PROCESS_TOOL,
+                app = crate::brand::app_name(),
             ));
             return Ok(result);
         }

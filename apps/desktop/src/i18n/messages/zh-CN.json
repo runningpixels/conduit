@@ -4223,5 +4223,5 @@
   "chat.changes.diffFailed": "无法加载此文件的更改。",
   "chat.changes.listLabel": "已更改的文件",
   "settings.computer.chatCommands.label": "允许聊天运行命令",
-  "settings.computer.chatCommands.help": "有工作文件夹的聊天可以运行命令，例如测试和构建。在 Windows 上，命令在沙盒中运行，沙盒只能修改聊天文件夹中的文件，且无法上网。每个聊天可选择关闭、先询问或在此文件夹中工作。"
+  "settings.computer.chatCommands.help": "有工作文件夹的聊天可以运行命令，例如测试和构建。在 Windows 上，命令在沙盒中运行，沙盒只能修改聊天文件夹中的文件，且无法上网。每个聊天可选择关闭、先询问、在此文件夹中工作或完全访问。"
 }

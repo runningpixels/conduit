@@ -4223,5 +4223,5 @@
   "chat.changes.diffFailed": "No se pudieron cargar los cambios de este archivo.",
   "chat.changes.listLabel": "Archivos cambiados",
   "settings.computer.chatCommands.label": "Dejar que los chats ejecuten comandos",
-  "settings.computer.chatCommands.help": "Los chats con una carpeta de trabajo pueden ejecutar comandos, como pruebas y compilaciones. En Windows se ejecutan en un entorno aislado que solo puede cambiar archivos de la carpeta del chat y no tiene internet. Cada chat elige Desactivado, Preguntar antes o Trabajar en esta carpeta."
+  "settings.computer.chatCommands.help": "Los chats con una carpeta de trabajo pueden ejecutar comandos, como pruebas y compilaciones. En Windows se ejecutan en un entorno aislado que solo puede cambiar archivos de la carpeta del chat y no tiene internet. Cada chat elige Desactivado, Preguntar antes, Trabajar en esta carpeta o Acceso total."
 }

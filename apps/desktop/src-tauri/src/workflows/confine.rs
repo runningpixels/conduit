@@ -675,7 +675,9 @@ pub fn run(
         ("HTTPS_PROXY", dead.clone()),
         ("ALL_PROXY", dead.clone()),
         ("NODE_USE_ENV_PROXY", PathBuf::from("1")),
-        ("NO_PROXY", PathBuf::new()),
+        // Loopback skips the dead proxy, so a command can reach a dev server
+        // the chat started (the job throttle still applies).
+        ("NO_PROXY", PathBuf::from("localhost,127.0.0.1,::1")),
     ];
     env.retain(|(name, _)| {
         !redirect

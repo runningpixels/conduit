@@ -1402,6 +1402,8 @@ export interface ChatCommands {
   shell: string | null;
   /** Commands run in a sandbox on this computer. */
   sandboxed: boolean;
+  /** The folder's "always allow" rules (`pnpm install *`). */
+  rules?: string[];
 }
 
 /** The chat stream events a command's tool row shows (Rust `ProviderEvent` variants). */

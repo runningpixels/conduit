@@ -2699,9 +2699,15 @@ export async function getTurnFileDiff(conversationId: string, requestId: string,
   return invokeCommand<TurnFileSides>('get_turn_file_diff', { conversationId, requestId, path });
 }
 
-/** Answer a chat's command card: run it or not; false when it was no longer waiting. */
-export async function answerCommand(toolCallId: string, run: boolean): Promise<boolean> {
-  return invokeCommand<boolean>('answer_command', { toolCallId, run });
+/** Answer a chat's command card: run it or not, and with `always` save its rule for the
+ *  folder; false when it was no longer waiting. */
+export async function answerCommand(toolCallId: string, run: boolean, always = false): Promise<boolean> {
+  return invokeCommand<boolean>('answer_command', { toolCallId, run, always });
+}
+
+/** Add or remove an "always allow" rule of a chat's folder. */
+export async function changeChatCommandRule(conversationId: string, rule: string, add: boolean): Promise<ChatCommands> {
+  return invokeCommand<ChatCommands>('change_chat_command_rule', { conversationId, rule, add });
 }
 
 /** Answer a chat's browser question (a human check or sign-in): go on, or decline. */

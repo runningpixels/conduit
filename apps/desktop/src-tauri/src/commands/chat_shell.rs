@@ -23,6 +23,8 @@ pub struct ChatCommands {
     pub shell: Option<String>,
     /// Whether commands run in the sandbox on this computer.
     pub sandboxed: bool,
+    /// The folder's "always allow" rules (`pnpm install *`).
+    pub rules: Vec<String>,
 }
 
 async fn load(state: &AppState, conversation_id: &str) -> Result<ChatCommands, AppError> {
@@ -40,6 +42,10 @@ async fn load(state: &AppState, conversation_id: &str) -> Result<ChatCommands, A
             .workflow_computer
             .as_ref()
             .is_some_and(|c| c.chat_commands),
+        rules: folder
+            .as_deref()
+            .map(chat_shell::rules::list)
+            .unwrap_or_default(),
         folder,
         shell: chat_shell::find_shell().map(|s| s.label()),
         sandboxed: chat_shell::CAN_SANDBOX,
@@ -85,13 +91,31 @@ pub async fn chat_shell_tool(
     Ok(chat_shell::find_shell().map(|shell| chat_shell::tool_definition(&shell)))
 }
 
-/// Answer the command card waiting on `tool_call_id`: run it or not.
-/// `false` when no card waits there.
+/// Answer the command card waiting on `tool_call_id`: run it or not, and
+/// with `always` save the card's rule for the folder. `false` when no card
+/// waits there.
 #[tauri::command]
 pub fn answer_command(
     stream_manager: State<'_, crate::stream_manager::StreamManager>,
     tool_call_id: String,
     run: bool,
+    always: Option<bool>,
 ) -> bool {
-    stream_manager.answer_command(&tool_call_id, run)
+    stream_manager.answer_command(&tool_call_id, run, always.unwrap_or(false))
+}
+
+/// Add (`add` true) or remove an "always allow" rule of the chat's folder.
+#[tauri::command]
+pub async fn change_chat_command_rule(
+    state: State<'_, AppState>,
+    conversation_id: String,
+    rule: String,
+    add: bool,
+) -> Result<ChatCommands, AppError> {
+    let commands = load(&state, &conversation_id).await?;
+    let folder = commands
+        .folder
+        .ok_or_else(|| AppError::from("This chat has no working folder.".to_string()))?;
+    chat_shell::rules::change(&folder, &rule, add).map_err(AppError::from)?;
+    load(&state, &conversation_id).await
 }

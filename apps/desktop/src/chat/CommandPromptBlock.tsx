@@ -29,6 +29,8 @@ export function commandReasonText(reason: CommandAskReason, t: Translate): strin
       return t('chat.commands.reason.notSandboxed');
     case 'outsideSandbox':
       return t('chat.commands.reason.outsideSandbox');
+    case 'needsInternet':
+      return t('chat.commands.reason.needsInternet');
   }
 }
 
@@ -49,12 +51,13 @@ export function CommandApprovalGate({ toolCallId, request }: { toolCallId: strin
   const outside = code === 'outsideSandbox';
   const risky = code === 'risky' || outside || code === 'notSandboxed';
   const inSandbox = request.sandboxed && !outside;
+  const internet = Boolean(request.internet);
 
-  async function answer(run: boolean) {
+  async function answer(run: boolean, always = false) {
     setSending(true);
     setFailed(null);
     try {
-      await answerCommand(toolCallId, run);
+      await answerCommand(toolCallId, run, always);
     } catch (e) {
       if (alive.current) setFailed(t('workspace.workflows.action.failed', { error: rejectionText(e) }));
     } finally {
@@ -74,12 +77,25 @@ export function CommandApprovalGate({ toolCallId, request }: { toolCallId: strin
       </p>
       <p className="cc-meta">{commandReasonText(request.reason, t)}</p>
       <p className="wf-muted cc-meta">
-        {inSandbox ? t('chat.commands.card.inSandbox') : t('chat.commands.card.noSandbox')}
+        {inSandbox
+          ? t('chat.commands.card.inSandbox')
+          : internet
+            ? t('chat.commands.card.withInternet')
+            : t('chat.commands.card.noSandbox')}
       </p>
       <div className="row">
         <button type="button" className={`btn${risky ? '' : ' primary'}`} disabled={sending} onClick={() => void answer(true)}>
-          {outside ? t('chat.commands.card.runOutside') : t('chat.commands.card.run')}
+          {outside
+            ? t('chat.commands.card.runOutside')
+            : internet
+              ? t('chat.commands.card.runWithInternet')
+              : t('chat.commands.card.run')}
         </button>
+        {request.rule ? (
+          <button type="button" className="btn ghost" disabled={sending} onClick={() => void answer(true, true)}>
+            {t('chat.commands.card.always', { rule: request.rule })}
+          </button>
+        ) : null}
         <button type="button" className={`btn${risky ? ' primary' : ' ghost'}`} disabled={sending} onClick={() => void answer(false)}>
           {t('chat.commands.card.dontRun')}
         </button>

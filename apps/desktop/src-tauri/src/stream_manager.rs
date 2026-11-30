@@ -1758,12 +1758,14 @@ impl StreamManager {
     /// waits there.
     /// Answer the command card on `tool_call_id`: run it (`run`) or not.
     /// `false` when no card waits there.
-    pub fn answer_command(&self, tool_call_id: &str, run: bool) -> bool {
+    /// Answer a command card: run it or not, and with `always` save the
+    /// card's rule for the folder.
+    pub fn answer_command(&self, tool_call_id: &str, run: bool, always: bool) -> bool {
         self.browser_prompts.answer(
             tool_call_id,
             crate::browser::chat::PromptAnswer::Action {
                 send: run,
-                remember: None,
+                remember: always.then(|| "always".to_string()),
             },
         )
     }
@@ -3904,8 +3906,20 @@ impl StreamManager {
             cancel,
             user_wait_ms,
         };
-        let ask = |reason: CommandAskReason, sandboxed: bool| {
+        // "Always allow" saves a rule for the folder; offered only where the
+        // card asks because of the chat's level, internet or a missing sandbox.
+        let folder = root.to_string_lossy().to_string();
+        let rule_offer = chat_shell::suggested_rule(&input.command);
+        let ask = |reason: CommandAskReason, internet: bool| {
             let prompt = &prompt;
+            let offer = match reason {
+                CommandAskReason::EveryCommand
+                | CommandAskReason::NeedsInternet
+                | CommandAskReason::NotSandboxed => rule_offer.clone(),
+                _ => None,
+            };
+            let sandboxed = chat_shell::CAN_SANDBOX && !internet;
+            let folder = &folder;
             let event = ProviderEvent::CommandApprovalRequested {
                 request_id: request_id.to_string(),
                 tool_call_id: tool_call_id.to_string(),
@@ -3919,26 +3933,46 @@ impl StreamManager {
                     shell: shell.label(),
                     reason,
                     sandboxed,
+                    internet,
+                    rule: offer.clone(),
                 }),
             };
             async move {
-                matches!(
-                    prompt.wait(PromptKind::Action, event).await,
-                    PromptAnswer::Action { send: true, .. }
-                )
+                match prompt.wait(PromptKind::Action, event).await {
+                    PromptAnswer::Action {
+                        send: true,
+                        remember,
+                    } => {
+                        if let (Some(_), Some(rule)) = (remember, offer) {
+                            if let Err(e) = chat_shell::rules::change(folder, &rule, true) {
+                                warn!(error = %e, "could not save a command rule");
+                            }
+                        }
+                        true
+                    }
+                    _ => false,
+                }
             }
         };
         const NOT_RUN: &str =
             "Not run: the user didn't allow this command. Don't run it again unless they ask.";
 
-        let sandboxed = chat_shell::CAN_SANDBOX;
-        if let Decision::Ask(reason) =
-            chat_shell::decide(level, &input.command, self.outside_read(conversation_id))
-        {
-            if !ask(reason, sandboxed).await {
+        let rules = chat_shell::rules::list(&folder);
+        let decide = |internet: bool| {
+            chat_shell::decide(chat_shell::Ask {
+                level,
+                command: &input.command,
+                internet,
+                outside: self.outside_read(conversation_id),
+                rules: &rules,
+            })
+        };
+        if let Decision::Ask(reason) = decide(input.internet) {
+            if !ask(reason, input.internet).await {
                 return Err(NOT_RUN.to_string());
             }
         }
+        let sandboxed = chat_shell::CAN_SANDBOX && !input.internet;
 
         let run = |sandboxed: bool| {
             let output = live_output(provider_channel.cloned(), request_id, tool_call_id);
@@ -3967,7 +4001,22 @@ impl StreamManager {
             checkpoint_before_write(conversation_id, request_id, &root).await;
         }
         let mut outcome = run(sandboxed).await?;
-        if outcome.failed_in_sandbox()
+        // It couldn't reach the network: offer it again with internet (a
+        // rule may allow that without asking).
+        let offline = outcome.sandboxed
+            && outcome.exit_code != Some(0)
+            && !outcome.timed_out
+            && !outcome.stopped
+            && chat_shell::looks_offline(&outcome.output);
+        if offline && !cancel.is_cancelled() {
+            let again = match decide(true) {
+                Decision::Run { .. } => true,
+                Decision::Ask(_) => ask(CommandAskReason::NeedsInternet, true).await,
+            };
+            if again {
+                outcome = run(false).await?;
+            }
+        } else if outcome.failed_in_sandbox()
             && !cancel.is_cancelled()
             && ask(CommandAskReason::OutsideSandbox, false).await
         {

@@ -595,6 +595,9 @@ pub enum CommandAskReason {
     NotSandboxed,
     /// It failed in the sandbox; running it outside is offered.
     OutsideSandbox,
+    /// It needs the internet, which the sandbox blocks, so it would run
+    /// outside the sandbox.
+    NeedsInternet,
 }
 
 /// A chat command waiting for the user, as the card shows it.
@@ -615,6 +618,16 @@ pub struct CommandRequest {
     pub reason: CommandAskReason,
     /// Whether it would run in the sandbox.
     pub sandboxed: bool,
+    /// Whether it would run with internet (outside the sandbox).
+    #[serde(default)]
+    #[ts(as = "Option<bool>", optional)]
+    pub internet: bool,
+    /// The rule "Always allow" would save for the folder (`pnpm install *`);
+    /// absent when the command isn't one plain command, or the card is for a
+    /// risky command or one after outside content.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub rule: Option<String>,
 }
 
 /// How a turn changed a file in the chat's folder.

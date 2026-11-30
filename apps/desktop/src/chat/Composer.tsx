@@ -174,6 +174,9 @@ export interface ComposerProps {
    *  commands and the chat has a working folder. */
   commands?: ChatCommands | null;
   onCommandsChange?: (level: CommandLevel) => void;
+  /** Add or remove one of the chat folder's "always allow" command rules. */
+  onCommandRuleChange?: (rule: string, add: boolean) => Promise<boolean>;
+  commandRuleError?: string | null;
   /// Accumulated usage for spend (turns + live stream).
   usage?: ProviderUsage | null;
   /// Estimated tokens for the next request (prompt fill).
@@ -265,6 +268,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   onBrowserClearSites,
   commands,
   onCommandsChange,
+  onCommandRuleChange,
+  commandRuleError,
   usage,
   contextTokens = 0,
   compactThresholdPercent,
@@ -1719,6 +1724,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                 commands={commands!}
                 onClose={closePop}
                 onChange={onCommandsChange!}
+                onRuleChange={onCommandRuleChange}
+                ruleError={commandRuleError}
               />
             ) : null}
             {onToggleSkill && !streaming ? (

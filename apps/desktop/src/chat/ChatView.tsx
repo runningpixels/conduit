@@ -47,6 +47,7 @@ import {
   chatShellTool,
   getChatCommands,
   setChatCommands,
+  changeChatCommandRule,
   getConversationBrowser,
   setConversationBrowser,
   setConversationBrowserPace,
@@ -255,6 +256,7 @@ import type { Capabilities } from '../ideas/capabilities';
 import type { IdeaState } from '../ideas/ideaState';
 import { useT, type Translate } from '../i18n';
 import { ScheduledChatLine, scheduledFrom } from '../scheduled/ScheduledChatLine';
+import { rejectionText } from '../workflows/CommandRuleList';
 
 export type { ChatTurn } from './conversationHydration';
 export type { DocumentToolActivity } from './agentTools';
@@ -1237,6 +1239,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
   }, [conversationId]);
   /** This chat's command level and whether it can run commands here; null until loaded. */
   const [chatCommands, setChatCommandsState] = useState<ChatCommands | null>(null);
+  const turnIdle = activeStream === null;
   useEffect(() => {
     setChatCommandsState(null);
     if (!conversationId || deck || draft) return;
@@ -1252,8 +1255,22 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
     return () => {
       cancelled = true;
     };
-    // The folder and Settings switch can change under a chat: read again with them.
-  }, [conversationId, deck, draft, conversationWorkspaceRoot, workspaceOffForChat, settings.workflowComputer?.chatCommands]);
+    // The folder and Settings switch can change under a chat: read again with
+    // them, and after each turn (a card's "Always allow" adds a rule).
+  }, [conversationId, deck, draft, conversationWorkspaceRoot, workspaceOffForChat, settings.workflowComputer?.chatCommands, turnIdle]);
+  const [commandRuleError, setCommandRuleError] = useState<string | null>(null);
+  /** Add or remove one of the chat folder's "always allow" rules. */
+  async function handleCommandRuleChange(rule: string, add: boolean): Promise<boolean> {
+    if (!conversationId) return false;
+    setCommandRuleError(null);
+    try {
+      setChatCommandsState(await changeChatCommandRule(conversationId, rule, add));
+      return true;
+    } catch (error) {
+      setCommandRuleError(rejectionText(error));
+      return false;
+    }
+  }
   /** Save this chat's command level. */
   async function handleCommandsChange(level: CommandLevel) {
     if (!conversationId || !chatCommands) return;
@@ -4663,6 +4680,8 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
         onBrowserClearSites={deck || draft ? undefined : () => void handleBrowserClearSites()}
         commands={deck || draft ? null : chatCommands}
         onCommandsChange={deck || draft ? undefined : (level) => void handleCommandsChange(level)}
+        onCommandRuleChange={deck || draft ? undefined : handleCommandRuleChange}
+        commandRuleError={commandRuleError}
         usage={accumulatedUsage}
         contextTokens={contextTokens}
         compactThresholdPercent={compactThresholdPercent}

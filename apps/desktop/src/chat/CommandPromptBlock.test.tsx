@@ -60,9 +60,9 @@ describe('CommandApprovalGate', () => {
   it('Run and Don’t run answer the call', async () => {
     show({});
     fireEvent.click(screen.getByRole('button', { name: 'Run' }));
-    await waitFor(() => expect(ipc.answerCommand).toHaveBeenCalledWith('tc-1', true));
+    await waitFor(() => expect(ipc.answerCommand).toHaveBeenCalledWith('tc-1', true, false));
     fireEvent.click(screen.getByRole('button', { name: 'Don’t run' }));
-    await waitFor(() => expect(ipc.answerCommand).toHaveBeenLastCalledWith('tc-1', false));
+    await waitFor(() => expect(ipc.answerCommand).toHaveBeenLastCalledWith('tc-1', false, false));
   });
 
   it('offers "Run outside the sandbox" after a failure in the sandbox, marked risky', async () => {
@@ -70,7 +70,7 @@ describe('CommandApprovalGate', () => {
     expect(container.querySelector('.cc-risky')).not.toBeNull();
     expect(screen.queryByRole('button', { name: 'Run' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Run outside the sandbox' }));
-    await waitFor(() => expect(ipc.answerCommand).toHaveBeenCalledWith('tc-1', true));
+    await waitFor(() => expect(ipc.answerCommand).toHaveBeenCalledWith('tc-1', true, false));
     expect(screen.getByText(/Runs without the sandbox/)).toBeInTheDocument();
   });
 
@@ -79,6 +79,20 @@ describe('CommandApprovalGate', () => {
     show({});
     fireEvent.click(screen.getByRole('button', { name: 'Run' }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+
+  it('asks for internet and offers to always allow the rule', async () => {
+    show({ reason: { code: 'needsInternet' }, internet: true, sandboxed: false, rule: 'pnpm install *' });
+    expect(screen.getByText('It needs the internet, which the sandbox blocks.')).toBeInTheDocument();
+    expect(screen.getByText(/Runs with internet, outside the sandbox/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Run with internet' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Always allow .pnpm install \*. here/ }));
+    await waitFor(() => expect(ipc.answerCommand).toHaveBeenCalledWith('tc-1', true, true));
+  });
+
+  it('has no always button without a rule', () => {
+    show({ reason: { code: 'risky', word: 'rm' } });
+    expect(screen.queryByRole('button', { name: /Always allow/ })).toBeNull();
   });
 });
 

@@ -20,4 +20,14 @@ shell: string, reason: CommandAskReason,
 /**
  * Whether it would run in the sandbox.
  */
-sandboxed: boolean, };
+sandboxed: boolean, 
+/**
+ * Whether it would run with internet (outside the sandbox).
+ */
+internet?: boolean, 
+/**
+ * The rule "Always allow" would save for the folder (`pnpm install *`);
+ * absent when the command isn't one plain command, or the card is for a
+ * risky command or one after outside content.
+ */
+rule?: string, };

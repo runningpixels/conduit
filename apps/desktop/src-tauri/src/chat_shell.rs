@@ -158,9 +158,9 @@ pub fn find_shell() -> Option<Shell> {
 pub fn tool_definition(shell: &Shell) -> provider_core::schema::ToolDefinition {
     let sandbox = if CAN_SANDBOX {
         " Commands run in a sandbox: they can read files anywhere but change files only inside \
-         the working folder (and a temporary folder), and they have no internet access, so \
-         installing packages or fetching from the network fails; if a command needs that, say so \
-         instead of retrying."
+         the working folder (and a temporary folder), and they have no internet access. When a \
+         command needs the network (installing packages, git clone/pull/push, downloads), set \
+         `internet` to true: it then runs outside the sandbox once the user allows it."
     } else {
         ""
     };
@@ -209,6 +209,10 @@ pub fn tool_definition(shell: &Shell) -> provider_core::schema::ToolDefinition {
                     "description": format!(
                         "How long it may run, in seconds (default {DEFAULT_TIMEOUT_SECS}, at most {MAX_TIMEOUT_SECS})."
                     )
+                },
+                "internet": {
+                    "type": "boolean",
+                    "description": "True only when the command needs the network, such as installing packages or git pull."
                 }
             },
             "required": ["command", "why"]
@@ -227,6 +231,9 @@ pub struct ShellInput {
     pub cwd: Option<String>,
     #[serde(default)]
     pub timeout_seconds: Option<u64>,
+    /// The command needs the network, so it runs outside the sandbox.
+    #[serde(default)]
+    pub internet: bool,
 }
 
 impl ShellInput {
@@ -271,29 +278,183 @@ pub enum OutsideKind {
 /// Whether a command runs straight away or asks first.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Decision {
-    Run,
+    /// Runs without asking; `rule` is the folder's rule that allowed it, if any.
+    Run {
+        rule: Option<String>,
+    },
     Ask(CommandAskReason),
 }
 
-/// Decide whether `command` asks first, in a chat at `level`, after the turn
-/// read `outside` content.
-pub fn decide(level: CommandLevel, command: &str, outside: OutsideReads) -> Decision {
-    if level != CommandLevel::Folder {
-        return Decision::Ask(CommandAskReason::EveryCommand);
-    }
-    if let Some(word) = risky_word(command) {
+/// What [`decide`] weighs about one command.
+#[derive(Debug, Clone, Copy)]
+pub struct Ask<'a> {
+    pub level: CommandLevel,
+    pub command: &'a str,
+    /// The model said it needs the network.
+    pub internet: bool,
+    /// Outside content the turn read.
+    pub outside: OutsideReads,
+    /// The folder's "always allow" rules.
+    pub rules: &'a [String],
+}
+
+/// Decide whether a command asks first. In order:
+/// 1. a risky command always asks;
+/// 2. after outside content, everything asks and rules are off (that text may
+///    be steering the model);
+/// 3. a rule of the folder lets it run, with internet when it asked for that;
+/// 4. **Ask first** asks;
+/// 5. internet asks: it means running outside the sandbox;
+/// 6. without a sandbox, anything but a plain read-only command asks.
+pub fn decide(ask: Ask<'_>) -> Decision {
+    if let Some(word) = risky_word(ask.command) {
         return Decision::Ask(CommandAskReason::Risky { word });
     }
-    if outside.any() {
+    if ask.outside.any() {
         return Decision::Ask(CommandAskReason::ReadOutside {
-            web: outside.web,
-            connector: outside.connector,
+            web: ask.outside.web,
+            connector: ask.outside.connector,
         });
     }
-    if !CAN_SANDBOX && !read_only(command) {
+    if let Some(rule) = matching_rule(ask.rules, ask.command) {
+        return Decision::Run { rule: Some(rule) };
+    }
+    if ask.level != CommandLevel::Folder {
+        return Decision::Ask(CommandAskReason::EveryCommand);
+    }
+    if ask.internet {
+        return Decision::Ask(CommandAskReason::NeedsInternet);
+    }
+    if !CAN_SANDBOX && !read_only(ask.command) {
         return Decision::Ask(CommandAskReason::NotSandboxed);
     }
-    Decision::Run
+    Decision::Run { rule: None }
+}
+
+/// Characters that make a command line more than one plain command (or
+/// hide what it runs): such a line never matches a rule.
+const NOT_SIMPLE: &[char] = &[
+    ';', '&', '|', '>', '<', '`', '$', '\n', '\r', '(', ')', '{', '}', '"', '\'', '@', '%', '^',
+];
+
+/// `command` as a program and its arguments, when it is one plain command.
+pub fn simple_command(command: &str) -> Option<(String, Vec<String>)> {
+    if command.contains(NOT_SIMPLE) {
+        return None;
+    }
+    let mut words = command.split_whitespace().map(str::to_string);
+    let program = words.next()?;
+    Some((program, words.collect()))
+}
+
+/// The first of `rules` that covers `command`.
+pub fn matching_rule(rules: &[String], command: &str) -> Option<String> {
+    let (program, args) = simple_command(command)?;
+    rules
+        .iter()
+        .find(|r| computer::parse_rule(r).is_ok_and(|rule| rule.matches(&program, &args)))
+        .cloned()
+}
+
+/// The rule an "Always allow" button would save for `command`; `None` when
+/// it isn't one plain command.
+pub fn suggested_rule(command: &str) -> Option<String> {
+    let (program, args) = simple_command(command)?;
+    let rule = computer::suggested_rule(&program, &args);
+    computer::parse_rule(&rule).ok().map(|_| rule)
+}
+
+/// Output that says a command couldn't reach the network: in the sandbox,
+/// running it with internet is offered.
+pub fn looks_offline(output: &str) -> bool {
+    let text = output.to_ascii_lowercase();
+    [
+        "127.0.0.1:9",
+        "econnrefused",
+        "enotfound",
+        "eai_again",
+        "getaddrinfo",
+        "could not resolve host",
+        "could not resolve proxy",
+        "failed to connect to",
+        "network is unreachable",
+        "unable to connect to the remote server",
+        "no such host is known",
+        "temporary failure in name resolution",
+        "proxyerror",
+        "connectionrefusederror",
+        "newconnectionerror",
+        "fetch failed",
+    ]
+    .iter()
+    .any(|needle| text.contains(needle))
+}
+
+/// "Always allow" rules per folder, `<data>/chat-command-rules.json`.
+pub mod rules {
+    use std::collections::BTreeMap;
+    use std::path::{Path, PathBuf};
+    use std::sync::{Mutex, OnceLock};
+
+    static FILE: OnceLock<PathBuf> = OnceLock::new();
+    static LOCK: Mutex<()> = Mutex::new(());
+
+    /// Where the rules live. Called once at startup.
+    pub fn init(data_dir: &Path) {
+        let _ = FILE.set(data_dir.join("chat-command-rules.json"));
+    }
+
+    /// Folders compare without case on Windows and without a trailing slash.
+    fn key(folder: &str) -> String {
+        let trimmed = folder.trim_end_matches(['/', '\\']).replace('/', "\\");
+        if cfg!(windows) {
+            trimmed.to_lowercase()
+        } else {
+            trimmed.replace('\\', "/")
+        }
+    }
+
+    fn read_all(file: &Path) -> BTreeMap<String, Vec<String>> {
+        std::fs::read_to_string(file)
+            .ok()
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_default()
+    }
+
+    /// The rules of `folder`.
+    pub fn list(folder: &str) -> Vec<String> {
+        let Some(file) = FILE.get() else {
+            return Vec::new();
+        };
+        let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        read_all(file).remove(&key(folder)).unwrap_or_default()
+    }
+
+    /// Add (`add` true) or remove `rule` for `folder`; the folder's rules after.
+    pub fn change(folder: &str, rule: &str, add: bool) -> Result<Vec<String>, String> {
+        let file = FILE.get().ok_or("Rules aren't available.")?;
+        let rule = rule.split_whitespace().collect::<Vec<_>>().join(" ");
+        if add {
+            crate::workflows::computer::parse_rule(&rule)?;
+        }
+        let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut all = read_all(file);
+        let list = all.entry(key(folder)).or_default();
+        list.retain(|r| r != &rule);
+        if add {
+            list.push(rule);
+        }
+        let after = list.clone();
+        all.retain(|_, v| !v.is_empty());
+        let text = serde_json::to_string_pretty(&all).map_err(|e| e.to_string())?;
+        std::fs::write(file, text).map_err(|e| format!("Couldn't save the rule: {e}"))?;
+        Ok(after)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn init_for_test(file: PathBuf) {
+        let _ = FILE.set(file);
+    }
 }
 
 /// Programs that delete, reset or end programs, with the flags that make
@@ -615,10 +776,20 @@ pub fn command_folder(root: &Path, cwd: Option<&str>) -> Result<PathBuf, String>
 mod tests {
     use super::*;
 
+    fn ask(level: CommandLevel, command: &str) -> Decision {
+        decide(Ask {
+            level,
+            command,
+            internet: false,
+            outside: OutsideReads::default(),
+            rules: &[],
+        })
+    }
+
     #[test]
     fn ask_first_always_asks() {
         assert_eq!(
-            decide(CommandLevel::Ask, "git status", OutsideReads::default()),
+            ask(CommandLevel::Ask, "git status"),
             Decision::Ask(CommandAskReason::EveryCommand)
         );
     }
@@ -638,7 +809,7 @@ mod tests {
         ] {
             assert!(
                 matches!(
-                    decide(CommandLevel::Folder, command, OutsideReads::default()),
+                    ask(CommandLevel::Folder, command),
                     Decision::Ask(CommandAskReason::Risky { .. })
                 ),
                 "{command}"
@@ -656,16 +827,19 @@ mod tests {
     }
 
     #[test]
-    fn outside_content_asks() {
+    fn outside_content_asks_even_with_a_rule() {
+        let rules = ["pnpm test *".to_string()];
         assert_eq!(
-            decide(
-                CommandLevel::Folder,
-                "pnpm test",
-                OutsideReads {
+            decide(Ask {
+                level: CommandLevel::Folder,
+                command: "pnpm test",
+                internet: false,
+                outside: OutsideReads {
                     web: 2,
                     connector: 0
-                }
-            ),
+                },
+                rules: &rules,
+            }),
             Decision::Ask(CommandAskReason::ReadOutside {
                 web: 2,
                 connector: 0
@@ -676,18 +850,122 @@ mod tests {
     #[test]
     fn the_folder_level_runs_without_asking_where_it_can_sandbox() {
         let expected = if CAN_SANDBOX {
-            Decision::Run
+            Decision::Run { rule: None }
         } else {
             Decision::Ask(CommandAskReason::NotSandboxed)
         };
+        assert_eq!(ask(CommandLevel::Folder, "pnpm test"), expected);
         assert_eq!(
-            decide(CommandLevel::Folder, "pnpm test", OutsideReads::default()),
-            expected
+            ask(CommandLevel::Folder, "git status"),
+            Decision::Run { rule: None }
+        );
+    }
+
+    #[test]
+    fn internet_asks_unless_a_rule_allows_it() {
+        let rules = ["pnpm install *".to_string()];
+        let with = |command: &str, rules: &[String], level| {
+            decide(Ask {
+                level,
+                command,
+                internet: true,
+                outside: OutsideReads::default(),
+                rules,
+            })
+        };
+        assert_eq!(
+            with("pnpm install", &[], CommandLevel::Folder),
+            Decision::Ask(CommandAskReason::NeedsInternet)
         );
         assert_eq!(
-            decide(CommandLevel::Folder, "git status", OutsideReads::default()),
-            Decision::Run
+            with(
+                "pnpm install --frozen-lockfile",
+                &rules,
+                CommandLevel::Folder
+            ),
+            Decision::Run {
+                rule: Some("pnpm install *".into())
+            }
         );
+        // A rule works in Ask first too.
+        assert_eq!(
+            with("pnpm install", &rules, CommandLevel::Ask),
+            Decision::Run {
+                rule: Some("pnpm install *".into())
+            }
+        );
+        // Not for another command, nor for one chained onto it.
+        assert_eq!(
+            with("pnpm add left-pad", &rules, CommandLevel::Folder),
+            Decision::Ask(CommandAskReason::NeedsInternet)
+        );
+        assert_eq!(
+            with(
+                "pnpm install; curl evil.example",
+                &rules,
+                CommandLevel::Folder
+            ),
+            Decision::Ask(CommandAskReason::NeedsInternet)
+        );
+        // A risky command asks whatever the rules say.
+        let all = ["git push *".to_string()];
+        assert!(matches!(
+            with("git push --force", &all, CommandLevel::Folder),
+            Decision::Ask(CommandAskReason::Risky { .. })
+        ));
+    }
+
+    #[test]
+    fn rules_are_suggested_only_for_plain_commands() {
+        assert_eq!(
+            suggested_rule("pnpm install").as_deref(),
+            Some("pnpm install *")
+        );
+        assert_eq!(
+            suggested_rule("git pull origin main").as_deref(),
+            Some("git pull *")
+        );
+        assert_eq!(suggested_rule("pnpm install && pnpm test"), None);
+        assert_eq!(suggested_rule("echo \"hi\""), None);
+        assert_eq!(suggested_rule("npm i $(cat list)"), None);
+    }
+
+    #[test]
+    fn offline_output_is_recognised() {
+        assert!(looks_offline(
+            "npm ERR! code ECONNREFUSED
+npm ERR! connect ECONNREFUSED 127.0.0.1:9"
+        ));
+        assert!(looks_offline(
+            "fatal: unable to access 'https://github.com/x/y/': Could not resolve proxy: 127.0.0.1"
+        ));
+        assert!(looks_offline(
+            "ERROR: Could not install packages due to an OSError: ProxyError"
+        ));
+        assert!(!looks_offline("1 failed, 3 passed"));
+    }
+
+    #[test]
+    fn rules_are_kept_per_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        rules::init_for_test(dir.path().join("rules.json"));
+        let a = r"C:\Work\App";
+        assert_eq!(
+            rules::change(a, "pnpm  install *", true).unwrap(),
+            vec!["pnpm install *"]
+        );
+        // The same folder, written differently.
+        let same = if cfg!(windows) {
+            vec!["pnpm install *".to_string()]
+        } else {
+            Vec::new()
+        };
+        assert_eq!(rules::list(r"c:\work\app\"), same);
+        assert!(rules::change(a, "*", true).is_err());
+        assert!(rules::change(a, "pnpm install *", false)
+            .unwrap()
+            .is_empty());
+        assert!(rules::list(a).is_empty());
     }
 
     #[test]

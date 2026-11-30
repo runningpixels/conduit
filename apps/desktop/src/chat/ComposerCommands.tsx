@@ -2,12 +2,17 @@ import type { CommandLevel } from '@conduit/config-schema';
 import type { ChatCommands } from '../ipc/contracts';
 import { useT } from '../i18n';
 import { fitPopover } from './fitPopover';
+import { CommandRuleList } from '../workflows/CommandRuleList';
 
 interface ComposerCommandsProps {
   open: boolean;
   commands: ChatCommands;
   onClose: () => void;
   onChange: (level: CommandLevel) => void;
+  /** Add or remove one of the folder's "always allow" rules; resolves true when saved. */
+  onRuleChange?: (rule: string, add: boolean) => Promise<boolean>;
+  /** What the last refused rule change said. */
+  ruleError?: string | null;
 }
 
 /** Whether the chat's command picker shows at all: Settings lets chats run
@@ -17,7 +22,7 @@ export function commandsPickerAvailable(commands: ChatCommands | null | undefine
 }
 
 /** A chat's command level: Off, Ask first, or Work in this folder. */
-export function ComposerCommands({ open, commands, onClose, onChange }: ComposerCommandsProps) {
+export function ComposerCommands({ open, commands, onClose, onChange, onRuleChange, ruleError = null }: ComposerCommandsProps) {
   const t = useT();
   if (!open) return null;
   const options: { level: CommandLevel; label: string; hint: string }[] = [
@@ -57,6 +62,19 @@ export function ComposerCommands({ open, commands, onClose, onChange }: Composer
         ))}
       </ul>
       <p className="chat-settings-pop-lead">{t('chat.commands.card.folder', { folder: commands.folder ?? '' })}</p>
+      {onRuleChange && commands.level !== 'off' ? (
+        <CommandRuleList
+          label={t('chat.commands.rules.label')}
+          hint={t('chat.commands.rules.hint')}
+          rules={commands.rules ?? []}
+          busy={false}
+          error={ruleError}
+          // i18n-exempt: a command line, the same in every language
+          placeholder="pnpm install *"
+          onAdd={(rule) => onRuleChange(rule, true)}
+          onRemove={(rule) => void onRuleChange(rule, false)}
+        />
+      ) : null}
       <div className="chat-settings-pop-actions">
         <button className="btn ghost" type="button" onClick={onClose}>
           {t('common.actions.close')}

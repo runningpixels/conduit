@@ -3963,7 +3963,7 @@ impl StreamManager {
         {
             outcome = run(false).await?;
         }
-        if let Some(channel) = provider_channel {
+        {
             const TAIL: usize = 4000;
             let chars = outcome.output.chars().count();
             let output_tail: String = outcome
@@ -3971,7 +3971,7 @@ impl StreamManager {
                 .chars()
                 .skip(chars.saturating_sub(TAIL))
                 .collect();
-            let _ = channel.send(ProviderEvent::CommandFinished {
+            let event = ProviderEvent::CommandFinished {
                 request_id: request_id.to_string(),
                 tool_call_id: tool_call_id.to_string(),
                 exit_code: outcome.exit_code,
@@ -3979,7 +3979,17 @@ impl StreamManager {
                 sandboxed: outcome.sandboxed,
                 seconds: (outcome.duration.as_secs_f64() * 10.0).round() / 10.0,
                 output_tail,
-            });
+            };
+            // Saved to the turn's log as well as sent: a finished turn is
+            // drawn again from its log, and the row needs how it ended.
+            if let Err(e) =
+                event_log::append_and_apply(&state.db, conversation_id, request_id, &event).await
+            {
+                warn!(request_id = %request_id, error = %e, "failed to save how a command ended");
+            }
+            if let Some(channel) = provider_channel {
+                let _ = channel.send(event);
+            }
         }
         if outcome.stopped {
             return Err("Stopped: the user stopped the command.".to_string());

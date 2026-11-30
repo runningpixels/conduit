@@ -9,7 +9,7 @@ import {
   redactDocumentToolArguments,
   summarizeDocumentToolCall,
 } from './agentTools';
-import { ConnectorsIcon, FilePlainIcon, GithubIcon, SlackIcon } from '../icons';
+import { ConnectorsIcon, FilePlainIcon, GithubIcon, SlackIcon, TerminalIcon } from '../icons';
 import { useRichT, useT } from '../i18n';
 import { documentKindLabel } from '../lib/documentKind';
 import { useFormatters } from '../i18n/formatters';
@@ -179,6 +179,7 @@ export function ToolCallBlock({
     if (lower.startsWith('slack')) return <SlackIcon />;
     if (lower.startsWith('github')) return <GithubIcon />;
     if (isDocumentTool) return <FilePlainIcon />;
+    if (toolCall.name === 'shell') return <TerminalIcon />;
     return <ConnectorsIcon />;
   })();
   const docSummary = isDocumentTool ? summarizeDocumentToolCall(toolCall) : undefined;
@@ -350,7 +351,8 @@ export function ToolCallBlock({
     const shellCommand = isShell ? toolCall.arguments?.command : undefined;
     body = (
       <>
-        {typeof shellCommand === 'string' && shellCommand ? (
+        {/* The card shows the command itself while it waits. */}
+        {typeof shellCommand === 'string' && shellCommand && !toolCall.commandApproval ? (
           <p className="tool-command">
             {shellCommand}
             {toolCall.commandSandboxed ? (
@@ -374,7 +376,7 @@ export function ToolCallBlock({
           </p>
         ) : null}
         {kvRows(rows)}
-        {toolCall.complete && consent !== 'denied' && !toolCall.browserApproval && !toolCall.browserQuestion && !toolCall.commandApproval && (
+        {toolCall.complete && consent !== 'denied' && !toolCall.browserApproval && !toolCall.browserQuestion && !toolCall.commandApproval && !toolCall.commandResult && (
           <div className={`tool-out${status === 'failed' ? ' tool-out-prose' : ''}`}>
             {status === 'failed' ? (
               tr('chat.toolCall.generic.failed', {

@@ -625,6 +625,7 @@ pub async fn run(
                 timeout,
                 MAX_OUTPUT_BYTES,
                 &stop,
+                None,
             )
         })
         .await

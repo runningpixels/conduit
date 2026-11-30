@@ -334,5 +334,6 @@ fn event_kind_tag(event: &ProviderEvent) -> &'static str {
         ProviderEvent::CommandApprovalRequested { .. } => "commandApprovalRequested",
         // Live only: the result carries the output.
         ProviderEvent::CommandOutput { .. } => "commandOutput",
+        ProviderEvent::CommandFinished { .. } => "commandFinished",
     }
 }

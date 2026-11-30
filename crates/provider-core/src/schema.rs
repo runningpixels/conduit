@@ -1228,11 +1228,23 @@ pub enum ProviderEvent {
         request: Box<CommandRequest>,
     },
     /// Output from the running command on `tool_call_id`, as it arrives. Not
-    /// saved to the turn's log (the result has the output).
+    /// saved to the turn's log ([`ProviderEvent::CommandFinished`] is).
     CommandOutput {
         request_id: String,
         tool_call_id: String,
         text: String,
+    },
+    /// The command on `tool_call_id` ended. Saved, so a reloaded chat shows
+    /// how it ended and the end of its output.
+    CommandFinished {
+        request_id: String,
+        tool_call_id: String,
+        exit_code: Option<i32>,
+        timed_out: bool,
+        sandboxed: bool,
+        seconds: f64,
+        /// The last part of the output (a few thousand characters).
+        output_tail: String,
     },
     /// The browser call on `tool_call_id` downloaded a file the person
     /// allowed; it is saved as an attachment of the conversation.

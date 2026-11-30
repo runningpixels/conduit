@@ -44,6 +44,9 @@ import {
   setConversationWorkspace,
   setConversationChatSettings,
   browserToolDefinitions,
+  chatShellTool,
+  getChatCommands,
+  setChatCommands,
   getConversationBrowser,
   setConversationBrowser,
   setConversationBrowserPace,
@@ -208,7 +211,8 @@ import {
   dedupeToolsByName,
   type DocumentToolActivity,
 } from './agentTools';
-import type { BrowserPace, ConversationBrowser, DeckDetail, DraftDetail, ResearchMaterial } from '../ipc/contracts';
+import type { CommandLevel } from '@conduit/config-schema';
+import type { BrowserPace, ChatCommands, ConversationBrowser, DeckDetail, DraftDetail, ResearchMaterial } from '../ipc/contracts';
 import { appPromptBody, appPromptLabel } from './appPrompt';
 import { AppNote } from './AppNote';
 import { deckDeveloperPrompt, deckSystemAppendix } from '../slides/deckPrompt';
@@ -840,9 +844,14 @@ async function readKnowledgeContext(
 
 /** Which browser card or question a reattached reply shows, as `<call>:<event kind>`. */
 function browserPromptShown(state: AssistantStreamState | null): string | null {
-  const call = state?.toolCalls.find((tc) => tc.browserApproval || tc.browserQuestion);
+  const call = state?.toolCalls.find((tc) => tc.browserApproval || tc.browserQuestion || tc.commandApproval);
   if (!call) return null;
-  return `${call.toolCallId}:${call.browserApproval ? 'browserApprovalRequested' : 'browserQuestionRequested'}`;
+  const kind = call.commandApproval
+    ? 'commandApprovalRequested'
+    : call.browserApproval
+      ? 'browserApprovalRequested'
+      : 'browserQuestionRequested';
+  return `${call.toolCallId}:${kind}`;
 }
 
 /** The reply the backend is running in a conversation, or null (also when it can't be asked). */
@@ -1226,6 +1235,37 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
       cancelled = true;
     };
   }, [conversationId]);
+  /** This chat's command level and whether it can run commands here; null until loaded. */
+  const [chatCommands, setChatCommandsState] = useState<ChatCommands | null>(null);
+  useEffect(() => {
+    setChatCommandsState(null);
+    if (!conversationId || deck || draft) return;
+    let cancelled = false;
+    Promise.resolve()
+      .then(() => getChatCommands(conversationId))
+      .then((commands) => {
+        if (!cancelled) setChatCommandsState(commands ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setChatCommandsState(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // The folder and Settings switch can change under a chat: read again with them.
+  }, [conversationId, deck, draft, conversationWorkspaceRoot, workspaceOffForChat, settings.workflowComputer?.chatCommands]);
+  /** Save this chat's command level. */
+  async function handleCommandsChange(level: CommandLevel) {
+    if (!conversationId || !chatCommands) return;
+    const previous = chatCommands;
+    setChatCommandsState({ ...previous, level });
+    try {
+      setChatCommandsState(await setChatCommands(conversationId, level));
+    } catch (error) {
+      setChatCommandsState(previous);
+      onStatus(error instanceof Error ? error.message : t('chat.commands.saveFailed'));
+    }
+  }
   /** The folder this chat's workspace tools use: its own, else the Settings default. */
   const activeWorkspaceRoot = resolveActiveWorkspaceRoot(conversationWorkspaceRoot, {
     ...settings,
@@ -2201,14 +2241,27 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
             : []
           : selectTurnWebTools(searchBackend, turnSettings);
     const browserTools = await loadBrowserTools(turnSettings);
+    const shellTools = await loadShellTools();
     // Many connector tools: offer `search_tools` instead of all of them, but
     // the tools of a connector the prompt names directly. The bindings above
     // keep the full catalog, so a found tool still runs.
     return applyToolSearch(
-      dedupeToolsByName([...builtinTools, ...webTools, ...browserTools]),
+      dedupeToolsByName([...builtinTools, ...webTools, ...browserTools, ...shellTools]),
       connectorTools,
       prompt,
     ).offered;
+  }
+
+  /** The `shell` tool when this chat may run commands (the backend decides:
+   *  Settings switch, the chat's level and a working folder); asked each turn. */
+  async function loadShellTools(): Promise<ToolDefinition[]> {
+    if (!conversationId || deck || draft) return [];
+    try {
+      const tool = await chatShellTool(conversationId);
+      return tool ? [tool] : [];
+    } catch {
+      return [];
+    }
   }
 
   /** The browser tools when this chat's "Use the browser" is on (and Computer is
@@ -4608,6 +4661,8 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
         onBrowserChange={deck || draft ? undefined : (use, act) => void handleBrowserChange(use, act)}
         onBrowserPaceChange={deck || draft ? undefined : (pace) => void handleBrowserPaceChange(pace)}
         onBrowserClearSites={deck || draft ? undefined : () => void handleBrowserClearSites()}
+        commands={deck || draft ? null : chatCommands}
+        onCommandsChange={deck || draft ? undefined : (level) => void handleCommandsChange(level)}
         usage={accumulatedUsage}
         contextTokens={contextTokens}
         compactThresholdPercent={compactThresholdPercent}

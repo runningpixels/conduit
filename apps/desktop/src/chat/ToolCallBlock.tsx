@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PermissionLevel } from '@conduit/config-schema';
 import type { ToolCallState } from './streamState';
 import { approveConnectorToolCall, denyConnectorToolCall } from '../ipc/client';
@@ -15,6 +15,7 @@ import { documentKindLabel } from '../lib/documentKind';
 import { useFormatters } from '../i18n/formatters';
 import { describeApproval } from '../lib/approvalSentence';
 import { BrowserApprovalGate, BrowserQuestionGate } from './BrowserPromptBlock';
+import { CommandApprovalGate } from './CommandPromptBlock';
 import { SavedFileCards } from './SavedFileCards';
 import { browserToolLabelKey, isBrowserAction } from './browserToolLabels';
 import { documentWriteDetail } from './documentWriteScan';
@@ -113,6 +114,20 @@ export function toolArgumentDisplay(
   return `${firstLine}… (${size(bytes)})`;
 }
 
+/** A running command's output so far: scrolls, and follows the newest line. */
+function CommandOutput({ text, label }: { text: string; label: string }) {
+  const ref = useRef<HTMLPreElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [text]);
+  return (
+    <pre className="tool-command-output" ref={ref} aria-label={label} tabIndex={0}>
+      {text}
+    </pre>
+  );
+}
+
 /** kv rows for the tool's arguments — mono, flat, one level of disclosure. */
 function kvRows(rows: [string, string][]): React.ReactNode {
   return rows.map(([k, v]) => (
@@ -144,7 +159,7 @@ export function ToolCallBlock({
   // A connector consent, or a chat browser approval or question, waits on this row.
   const hasConsentGate =
     (toolCall.sideEffecting && toolCall.consent === 'pending') ||
-    Boolean(toolCall.browserApproval || toolCall.browserQuestion);
+    Boolean(toolCall.browserApproval || toolCall.browserQuestion || toolCall.commandApproval);
   const [open, setOpen] = useState(isRunning || hasConsentGate ? true : !defaultCollapsed);
 
   useEffect(() => {
@@ -314,8 +329,12 @@ export function ToolCallBlock({
     const browserKey = browserToolLabelKey(toolCall.name);
     const browserAction = isBrowserAction(toolCall.name);
     if (browserKey) name = t(browserKey);
+    // A command: the command line shows on its own, the "why" is the summary.
+    const isShell = toolCall.name === 'shell';
+    if (isShell) name = t('chat.commands.toolName');
     const rows: [string, string][] = Object.entries(toolCall.arguments ?? {})
       .filter(([k]) => !browserAction || (k !== 'ref' && k !== 'why'))
+      .filter(([k]) => !isShell || (k !== 'command' && k !== 'why'))
       .slice(0, 6)
       .map(([k, v]) => [k, toolArgumentDisplay(toolCall.name, k, v, (bytes) => fmt.size(bytes))]);
     summary = rows.length > 0 ? rows[0][1] : undefined;
@@ -324,10 +343,38 @@ export function ToolCallBlock({
       const why = toolCall.arguments?.why;
       summary = typeof why === 'string' && why.trim() ? why.trim() : undefined;
     }
+    if (isShell) {
+      const why = toolCall.arguments?.why;
+      summary = typeof why === 'string' && why.trim() ? why.trim() : undefined;
+    }
+    const shellCommand = isShell ? toolCall.arguments?.command : undefined;
     body = (
       <>
+        {typeof shellCommand === 'string' && shellCommand ? (
+          <p className="tool-command">
+            {shellCommand}
+            {toolCall.commandSandboxed ? (
+              <span className="tool-command-badge">{t('chat.commands.sandboxed')}</span>
+            ) : null}
+          </p>
+        ) : null}
+        {isShell && toolCall.commandOutput ? (
+          <CommandOutput text={toolCall.commandOutput} label={t('chat.commands.outputLabel')} />
+        ) : null}
+        {isShell && toolCall.commandResult ? (
+          <p className={`tool-command-exit${toolCall.commandResult.exitCode === 0 ? '' : ' failed'}`}>
+            {toolCall.commandResult.timedOut
+              ? t('chat.commands.timedOut', { seconds: toolCall.commandResult.seconds })
+              : toolCall.commandResult.exitCode === null
+                ? t('chat.commands.ended', { seconds: toolCall.commandResult.seconds })
+                : t('chat.commands.exited', {
+                    code: toolCall.commandResult.exitCode,
+                    seconds: toolCall.commandResult.seconds,
+                  })}
+          </p>
+        ) : null}
         {kvRows(rows)}
-        {toolCall.complete && consent !== 'denied' && !toolCall.browserApproval && !toolCall.browserQuestion && (
+        {toolCall.complete && consent !== 'denied' && !toolCall.browserApproval && !toolCall.browserQuestion && !toolCall.commandApproval && (
           <div className={`tool-out${status === 'failed' ? ' tool-out-prose' : ''}`}>
             {status === 'failed' ? (
               tr('chat.toolCall.generic.failed', {
@@ -467,6 +514,9 @@ export function ToolCallBlock({
                 code={toolCall.browserQuestion.code}
                 params={toolCall.browserQuestion.params}
               />
+            ) : null}
+            {!group && toolCall.commandApproval ? (
+              <CommandApprovalGate toolCallId={toolCall.toolCallId} request={toolCall.commandApproval} />
             ) : null}
             {toolCall.sideEffecting && consent === 'denied' && (
               <div className="tool-out">

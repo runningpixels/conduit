@@ -3963,6 +3963,24 @@ impl StreamManager {
         {
             outcome = run(false).await?;
         }
+        if let Some(channel) = provider_channel {
+            const TAIL: usize = 4000;
+            let chars = outcome.output.chars().count();
+            let output_tail: String = outcome
+                .output
+                .chars()
+                .skip(chars.saturating_sub(TAIL))
+                .collect();
+            let _ = channel.send(ProviderEvent::CommandFinished {
+                request_id: request_id.to_string(),
+                tool_call_id: tool_call_id.to_string(),
+                exit_code: outcome.exit_code,
+                timed_out: outcome.timed_out,
+                sandboxed: outcome.sandboxed,
+                seconds: (outcome.duration.as_secs_f64() * 10.0).round() / 10.0,
+                output_tail,
+            });
+        }
         if outcome.stopped {
             return Err("Stopped: the user stopped the command.".to_string());
         }

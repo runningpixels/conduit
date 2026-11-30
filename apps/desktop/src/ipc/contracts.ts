@@ -1392,6 +1392,38 @@ export interface ConversationBrowser {
   pace?: BrowserPace | null;
 }
 
+/** A chat's command setting with what decides whether it applies (Rust `ChatCommands`). */
+export interface ChatCommands {
+  level: import('@conduit/config-schema').CommandLevel;
+  /** Settings → Computer → "Let chats run commands" is on. */
+  allowed: boolean;
+  /** The chat's working folder, when it has one. */
+  folder: string | null;
+  shell: string | null;
+  /** Commands run in a sandbox on this computer. */
+  sandboxed: boolean;
+}
+
+/** The chat stream events a command's tool row shows (Rust `ProviderEvent` variants). */
+export type CommandStreamEvent =
+  | {
+      kind: 'commandApprovalRequested';
+      requestId: string;
+      toolCallId: string;
+      request: import('@conduit/config-schema').CommandRequest;
+    }
+  | { kind: 'commandOutput'; requestId: string; toolCallId: string; text: string }
+  | {
+      kind: 'commandFinished';
+      requestId: string;
+      toolCallId: string;
+      exitCode: number | null;
+      timedOut: boolean;
+      sandboxed: boolean;
+      seconds: number;
+      outputTail: string;
+    };
+
 /** How fast the agents' browser goes. */
 export type BrowserPace = 'fast' | 'human';
 

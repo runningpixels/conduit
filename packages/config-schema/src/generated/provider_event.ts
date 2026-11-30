@@ -97,4 +97,8 @@ code?: string, params: Record<string, string>,
 /**
  * The declining choice ("Skip this page", "Don't sign in").
  */
-decline: string, } | { "kind": "browserPromptResolved", requestId: string, toolCallId: string, } | { "kind": "browserPausing", requestId: string, toolCallId: string, host: string, seconds: number, slowDown: boolean, } | { "kind": "commandApprovalRequested", requestId: string, toolCallId: string, request: CommandRequest, } | { "kind": "commandOutput", requestId: string, toolCallId: string, text: string, } | { "kind": "browserFileSaved", requestId: string, toolCallId: string, file: SavedFile, };
+decline: string, } | { "kind": "browserPromptResolved", requestId: string, toolCallId: string, } | { "kind": "browserPausing", requestId: string, toolCallId: string, host: string, seconds: number, slowDown: boolean, } | { "kind": "commandApprovalRequested", requestId: string, toolCallId: string, request: CommandRequest, } | { "kind": "commandOutput", requestId: string, toolCallId: string, text: string, } | { "kind": "commandFinished", requestId: string, toolCallId: string, exitCode: number | null, timedOut: boolean, sandboxed: boolean, seconds: number, 
+/**
+ * The last part of the output (a few thousand characters).
+ */
+outputTail: string, } | { "kind": "browserFileSaved", requestId: string, toolCallId: string, file: SavedFile, };

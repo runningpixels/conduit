@@ -146,11 +146,13 @@ import type {
   AgentCallChange,
   DocumentReview,
   BrowserStreamEvent,
+  CommandStreamEvent,
+  ChatCommands,
   ConversationBrowser,
   BrowserRemember,
   BrowserPace,
 } from './contracts';
-import type { ToolDefinition } from '@conduit/config-schema';
+import type { CommandLevel, ToolDefinition } from '@conduit/config-schema';
 
 export async function getAppPaths(): Promise<AppPaths> {
   return invokeCommand<AppPaths>('get_app_paths');
@@ -432,7 +434,8 @@ export interface PendingBrowserPrompt {
   toolCallId: string;
   toolName: string;
   arguments: Record<string, unknown>;
-  event: BrowserStreamEvent;
+  /** A browser card or question, or a command's card. */
+  event: BrowserStreamEvent | CommandStreamEvent;
 }
 
 /**
@@ -2661,6 +2664,26 @@ export async function answerBrowserAction(
     send,
     ...(remember ? { remember } : {}),
   });
+}
+
+/** A chat's command level and whether it can run commands here. */
+export async function getChatCommands(conversationId: string): Promise<ChatCommands> {
+  return invokeCommand<ChatCommands>('get_chat_commands', { conversationId });
+}
+
+/** Set a chat's command level. */
+export async function setChatCommands(conversationId: string, level: CommandLevel): Promise<ChatCommands> {
+  return invokeCommand<ChatCommands>('set_chat_commands', { conversationId, level });
+}
+
+/** The `shell` tool for the chat's next turn; null when it can't run commands. */
+export async function chatShellTool(conversationId: string): Promise<ToolDefinition | null> {
+  return invokeCommand<ToolDefinition | null>('chat_shell_tool', { conversationId });
+}
+
+/** Answer a chat's command card: run it or not; false when it was no longer waiting. */
+export async function answerCommand(toolCallId: string, run: boolean): Promise<boolean> {
+  return invokeCommand<boolean>('answer_command', { toolCallId, run });
 }
 
 /** Answer a chat's browser question (a human check or sign-in): go on, or decline. */

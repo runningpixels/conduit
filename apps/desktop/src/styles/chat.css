@@ -2696,6 +2696,38 @@ html[data-reduce-motion="on"] .turn-doc-line.live .live-dot { animation: none; }
   background: color-mix(in srgb, var(--err) 6%, var(--card));
 }
 
+/* A chat's shell command on its tool row: the command, then its live output. */
+.tool-command { margin: 0 0 6px; font-family: var(--font-mono); font-size: var(--fs-2xl); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tool-command-output {
+  margin: 0;
+  padding: var(--sp-2);
+  max-height: 22.4em;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--fs-2xl);
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.tool-command-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  font-family: var(--font-ui);
+  font-size: var(--fs-5xl);
+  color: var(--ink-2);
+}
+.tool-command-exit { margin: 6px 0 0; font-size: var(--fs-5xl); color: var(--ink-2); }
+.tool-command-exit.failed { color: var(--err); }
+.composer-commands-list .composer-commands-option { align-items: flex-start; cursor: pointer; }
+.composer-commands-list input[type='radio'] { accent-color: var(--hue); margin-top: 3px; }
+
 /* t1-8 M2: an attached collection's row expands into its documents. The list
  * item stacks the row and (when expanded) the document list, so it opts out
  * of the plain skill list's side-by-side grid above. */

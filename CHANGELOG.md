@@ -7,6 +7,52 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.0.0-rc.41] - 2026-11-30
+
+Chats can run commands in your project folder: tests, builds, git and dev
+servers, with an Undo for what a turn changed.
+
+### Added
+
+- **Commands in chat.** Give a chat a working folder, turn on "Let chats run
+  commands" in Settings → Computer, and pick a level with the new **Commands**
+  button under the message box. The assistant then runs commands in that
+  folder (tests, builds, linters, git, scripts) in PowerShell on Windows or
+  your shell on macOS and Linux. Each command shows in the reply with its
+  output and exit code, and stays there after a reload.
+- **Three levels per chat.** **Ask first**: every command waits for your OK.
+  **Work in this folder**: on Windows, commands run on their own in a sandbox
+  that can change files only in the folder and has almost no network access. **Full
+  access**: no sandbox and no asks, with a red notice above the message box
+  while it's on. Risky commands (deleting folders, `git reset --hard`, force
+  pushes) always ask, and after the assistant reads a web page, a search
+  result or a connector's reply, the rest of that turn asks again and stays in
+  the sandbox.
+- **Internet when a command needs it.** A command that installs packages or
+  pulls from git asks to run outside the sandbox with internet. **Always
+  allow** saves a rule such as `npm install *` for the folder, and the
+  Commands menu lists the folder's rules so you can add or remove them.
+- **Undo a turn's changes.** Under a reply that changed files in the folder,
+  **Changed N files** lists them with a diff for each, and **Undo** puts them
+  back (Redo too). A file you edited since is left alone and named. Conduit
+  keeps its own copies for this; it doesn't use git.
+- **Background commands.** Dev servers and watchers run in the background: a
+  **Running** list above the message box shows each one with its output and
+  Stop. The assistant can read their output or stop them. They stop when you
+  delete the chat or quit Conduit.
+
+### Fixed
+
+- **Stopping a command is instant on Windows.** Ending a command's processes
+  took about 10 seconds on some machines.
+
+### Known issues
+
+- macOS and Linux have no sandbox yet, so every command there that changes
+  something asks first.
+- Changes a background command makes after its turn ended aren't in that
+  turn's Undo.
+
 ## [1.0.0-rc.40] - 2026-11-26
 
 Installable apps: put an app you made in Conduit on your computer, with its

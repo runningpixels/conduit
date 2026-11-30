@@ -2726,12 +2726,12 @@ html[data-reduce-motion="on"] .turn-doc-line.live .live-dot { animation: none; }
 .tool-command-exit { margin: 6px 0 0; font-size: var(--fs-5xl); color: var(--ink-2); }
 .tool-command-exit.failed { color: var(--err); }
 /* Full access: commands run outside the sandbox. A red strip above the composer and a red chip. */
-.composer-full-access { margin: 0 auto 8px; width: min(100% - 32px, 860px); padding: 6px var(--sp-3); border: 1px solid color-mix(in srgb, var(--err) 45%, var(--line)); border-radius: var(--r-sm); background: var(--err-soft); color: var(--err); font-size: var(--fs-2xl); }
+.composer-full-access { margin: 0 auto 8px; width: calc(100% - 2 * var(--sp-5)); max-width: var(--measure); box-sizing: border-box; padding: 6px var(--sp-3); border: 1px solid color-mix(in srgb, var(--err) 45%, var(--line)); border-radius: var(--r-sm); background: var(--err-soft); color: var(--err); font-size: var(--fs-2xl); }
 .composer-tool[data-full-access="true"],
 .composer-tool[data-full-access="true"]:not(:disabled):hover { background: var(--err-soft); color: var(--err); }
 
 /* The chat's background commands, above the composer. */
-.running-processes { margin: 0 auto 8px; width: min(100% - 32px, 860px); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); }
+.running-processes { margin: 0 auto 8px; width: calc(100% - 2 * var(--sp-5)); max-width: var(--measure); box-sizing: border-box; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); }
 .running-processes-head { margin: 0 0 4px; font-size: var(--fs-5xl); color: var(--ink-2); }
 .running-processes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .running-process { display: grid; gap: 4px; }

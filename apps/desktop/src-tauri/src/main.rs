@@ -291,6 +291,9 @@ fn main() {
             get_chat_commands,
             set_chat_commands,
             chat_shell_tool,
+            chat_shell_tools,
+            list_chat_processes,
+            stop_chat_process,
             answer_command,
             change_chat_command_rule,
             get_turn_changes,
@@ -712,6 +715,8 @@ fn main() {
             }
             // The agents' browser is a child process too.
             conduit_desktop::browser::launch::shutdown();
+            // And chats' background commands (dev servers, watchers).
+            conduit_desktop::chat_processes::stop_all();
             // Strictly last: on Windows this spawns the installer and calls
             // `std::process::exit(0)`, so nothing sequenced after it runs. It
             // must not pre-empt the connector shutdown above, or child

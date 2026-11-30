@@ -3193,9 +3193,14 @@ impl StreamManager {
             }
 
             // Commands in the chat's working folder (`chat_shell`).
-            if step_tools.is_none() && tool_name == crate::chat_shell::SHELL_TOOL {
-                let result = self
-                    .execute_shell_tool(
+            if step_tools.is_none()
+                && (tool_name == crate::chat_shell::SHELL_TOOL
+                    || tool_name == crate::chat_processes::PROCESS_TOOL)
+            {
+                let result = if tool_name == crate::chat_processes::PROCESS_TOOL {
+                    crate::chat_processes::execute(conversation_id, &call.arguments).await
+                } else {
+                    self.execute_shell_tool(
                         state,
                         conversation_id,
                         request_id,
@@ -3205,7 +3210,8 @@ impl StreamManager {
                         cancel,
                         user_wait_ms,
                     )
-                    .await;
+                    .await
+                };
                 let (output, is_error) = match result {
                     Ok(output) => (output, false),
                     Err(error) => (serde_json::json!({ "ok": false, "error": error }), true),
@@ -3999,6 +4005,24 @@ impl StreamManager {
         };
         if !chat_shell::read_only(&input.command) {
             checkpoint_before_write(conversation_id, request_id, &root).await;
+        }
+        if input.background {
+            let process = crate::chat_processes::start(crate::chat_processes::Start {
+                conversation_id,
+                shell: &shell,
+                command: &input.command,
+                folder: root.clone(),
+                cwd: cwd.clone(),
+                sandboxed,
+            })?;
+            process.settle(crate::chat_processes::FIRST_WAIT).await;
+            let mut result = process.for_model();
+            result["note"] = serde_json::Value::String(format!(
+                "Started in the background as {id}. Read new output or stop it with {tool} (id \"{id}\"). It stops when the user stops it or quits Conduit.",
+                id = process.id,
+                tool = crate::chat_processes::PROCESS_TOOL,
+            ));
+            return Ok(result);
         }
         let mut outcome = run(sandboxed).await?;
         // It couldn't reach the network: offer it again with internet (a

@@ -44,7 +44,7 @@ import {
   setConversationWorkspace,
   setConversationChatSettings,
   browserToolDefinitions,
-  chatShellTool,
+  chatShellTools,
   getChatCommands,
   setChatCommands,
   changeChatCommandRule,
@@ -257,6 +257,7 @@ import type { IdeaState } from '../ideas/ideaState';
 import { useT, type Translate } from '../i18n';
 import { ScheduledChatLine, scheduledFrom } from '../scheduled/ScheduledChatLine';
 import { rejectionText } from '../workflows/CommandRuleList';
+import { RunningProcesses } from './RunningProcesses';
 
 export type { ChatTurn } from './conversationHydration';
 export type { DocumentToolActivity } from './agentTools';
@@ -2274,8 +2275,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
   async function loadShellTools(): Promise<ToolDefinition[]> {
     if (!conversationId || deck || draft) return [];
     try {
-      const tool = await chatShellTool(conversationId);
-      return tool ? [tool] : [];
+      return await chatShellTools(conversationId);
     } catch {
       return [];
     }
@@ -4569,6 +4569,8 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
           </button>
         </div>
       )}
+
+      {conversationId && chatCommands?.allowed ? <RunningProcesses conversationId={conversationId} /> : null}
 
       <Composer
         ref={composerRef}

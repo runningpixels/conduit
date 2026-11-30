@@ -187,8 +187,9 @@ pub fn tool_definition(shell: &Shell) -> provider_core::schema::ToolDefinition {
              Use it to run tests, builds, linters, git, and scripts, and to look around the \
              project. It has no input: commands that wait for a prompt or open an editor will \
              time out, so pass flags that skip prompts. Keep output short (for example pipe \
-             through `Select-Object -First 50` or `head`).{sandbox}{quirks} The user may be \
-             asked to approve a command first.",
+             through `Select-Object -First 50` or `head`). Never start a server or watcher in \
+             the foreground: set `background`.{sandbox}{quirks} The user may be asked to \
+             approve a command first.",
             shell.label()
         ),
         input_schema: json!({
@@ -215,6 +216,10 @@ pub fn tool_definition(shell: &Shell) -> provider_core::schema::ToolDefinition {
                 "internet": {
                     "type": "boolean",
                     "description": "True only when the command needs the network, such as installing packages or git pull."
+                },
+                "background": {
+                    "type": "boolean",
+                    "description": "True for a command that keeps running, such as a dev server or a watcher: it starts in the background, you get its first output and an id, and you read or stop it with shell_process."
                 }
             },
             "required": ["command", "why"]
@@ -236,6 +241,10 @@ pub struct ShellInput {
     /// The command needs the network, so it runs outside the sandbox.
     #[serde(default)]
     pub internet: bool,
+    /// It keeps running (a dev server, a watcher): start it in the
+    /// background (`chat_processes`).
+    #[serde(default)]
+    pub background: bool,
 }
 
 impl ShellInput {

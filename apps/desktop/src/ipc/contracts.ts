@@ -1426,6 +1426,20 @@ export type CommandStreamEvent =
       outputTail: string;
     };
 
+/** A chat's background command (Rust `chat_processes::ProcessView`). */
+export interface ChatProcess {
+  id: string;
+  command: string;
+  cwd: string;
+  sandboxed: boolean;
+  state: 'running' | 'exited' | 'stopped';
+  exitCode: number | null;
+  /** Seconds since the Unix epoch. */
+  startedAt: number;
+  /** The end of its output. */
+  output: string;
+}
+
 /** A turn's saved file changes (Rust `TurnChangesState`). */
 export interface TurnChangesState {
   undone: boolean;

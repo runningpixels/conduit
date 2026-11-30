@@ -2725,6 +2725,19 @@ html[data-reduce-motion="on"] .turn-doc-line.live .live-dot { animation: none; }
 }
 .tool-command-exit { margin: 6px 0 0; font-size: var(--fs-5xl); color: var(--ink-2); }
 .tool-command-exit.failed { color: var(--err); }
+/* The chat's background commands, above the composer. */
+.running-processes { margin: 0 auto 8px; width: min(100% - 32px, 860px); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); }
+.running-processes-head { margin: 0 0 4px; font-size: var(--fs-5xl); color: var(--ink-2); }
+.running-processes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.running-process { display: grid; gap: 4px; }
+.running-process-row { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.running-process-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-2); }
+.running-process.running .running-process-dot { background: var(--ok); }
+.running-process.exited .running-process-dot { background: var(--err); }
+.running-process-command { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: var(--fs-2xl); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.running-process-status { flex: none; font-size: var(--fs-5xl); color: var(--ink-2); }
+.running-process .btn { flex: none; }
+
 /* Under a turn that changed files in the chat's folder: the list, diffs, Undo. */
 .turn-changes { margin: 8px 0 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); }
 .turn-changes.undone { border-style: dashed; }

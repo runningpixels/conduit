@@ -333,9 +333,10 @@ export function ToolCallBlock({
     // A command: the command line shows on its own, the "why" is the summary.
     const isShell = toolCall.name === 'shell';
     if (isShell) name = t('chat.commands.toolName');
+    if (toolCall.name === 'shell_process') name = t('chat.processes.toolName');
     const rows: [string, string][] = Object.entries(toolCall.arguments ?? {})
       .filter(([k]) => !browserAction || (k !== 'ref' && k !== 'why'))
-      .filter(([k]) => !isShell || (k !== 'command' && k !== 'why' && k !== 'internet'))
+      .filter(([k]) => !isShell || (k !== 'command' && k !== 'why' && k !== 'internet' && k !== 'background'))
       .slice(0, 6)
       .map(([k, v]) => [k, toolArgumentDisplay(toolCall.name, k, v, (bytes) => fmt.size(bytes))]);
     summary = rows.length > 0 ? rows[0][1] : undefined;
@@ -359,6 +360,9 @@ export function ToolCallBlock({
               <span className="tool-command-badge">{t('chat.commands.sandboxed')}</span>
             ) : toolCall.commandResult && toolCall.arguments?.internet === true ? (
               <span className="tool-command-badge">{t('chat.commands.internetBadge')}</span>
+            ) : null}
+            {toolCall.arguments?.background === true ? (
+              <span className="tool-command-badge">{t('chat.processes.badge')}</span>
             ) : null}
           </p>
         ) : null}

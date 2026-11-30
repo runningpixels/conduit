@@ -20,6 +20,7 @@ pub mod boot_check;
 pub mod brand;
 pub mod branding;
 pub mod browser;
+pub mod chat_processes;
 pub mod chat_shell;
 pub mod checkpoints;
 pub mod commands;

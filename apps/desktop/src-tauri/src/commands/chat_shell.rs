@@ -91,6 +91,39 @@ pub async fn chat_shell_tool(
     Ok(chat_shell::find_shell().map(|shell| chat_shell::tool_definition(&shell)))
 }
 
+/// The command tools for a chat's next turn: `shell` and `shell_process`,
+/// or none when it can't run commands.
+#[tauri::command]
+pub async fn chat_shell_tools(
+    state: State<'_, AppState>,
+    conversation_id: String,
+) -> Result<Vec<ToolDefinition>, AppError> {
+    Ok(chat_shell_tool(state, conversation_id)
+        .await?
+        .map(|shell| vec![shell, crate::chat_processes::tool_definition()])
+        .unwrap_or_default())
+}
+
+/// A chat's background processes, oldest first.
+#[tauri::command]
+pub fn list_chat_processes(conversation_id: String) -> Vec<crate::chat_processes::ProcessView> {
+    crate::chat_processes::list(&conversation_id)
+        .iter()
+        .map(|p| p.view())
+        .collect()
+}
+
+/// Stop a background process (`dismiss` false), or take a finished one off
+/// the list (`dismiss` true).
+#[tauri::command]
+pub fn stop_chat_process(id: String, dismiss: Option<bool>) {
+    if dismiss.unwrap_or(false) {
+        crate::chat_processes::dismiss(&id);
+    } else if let Some(p) = crate::chat_processes::get(&id) {
+        p.stop();
+    }
+}
+
 /// Answer the command card waiting on `tool_call_id`: run it or not, and
 /// with `always` save the card's rule for the folder. `false` when no card
 /// waits there.

@@ -152,6 +152,7 @@ import type {
   BrowserRemember,
   BrowserPace,
   TurnChangesState,
+  ChatProcess,
   TurnFileSides,
   UndoReport,
 } from './contracts';
@@ -2677,6 +2678,21 @@ export async function getChatCommands(conversationId: string): Promise<ChatComma
 /** Set a chat's command level. */
 export async function setChatCommands(conversationId: string, level: CommandLevel): Promise<ChatCommands> {
   return invokeCommand<ChatCommands>('set_chat_commands', { conversationId, level });
+}
+
+/** The command tools (`shell`, `shell_process`) for the chat's next turn; empty when it can't run commands. */
+export async function chatShellTools(conversationId: string): Promise<ToolDefinition[]> {
+  return invokeCommand<ToolDefinition[]>('chat_shell_tools', { conversationId });
+}
+
+/** A chat's background commands, oldest first. */
+export async function listChatProcesses(conversationId: string): Promise<ChatProcess[]> {
+  return invokeCommand<ChatProcess[]>('list_chat_processes', { conversationId });
+}
+
+/** Stop a background command, or (`dismiss`) take a finished one off the list. */
+export async function stopChatProcess(id: string, dismiss = false): Promise<void> {
+  return invokeCommand<void>('stop_chat_process', { id, dismiss });
 }
 
 /** The `shell` tool for the chat's next turn; null when it can't run commands. */

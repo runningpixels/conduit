@@ -1847,6 +1847,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
               aria-pressed={commandsOn}
               aria-haspopup="dialog"
               aria-expanded={openPop === 'commands'}
+              data-full-access={commands!.level === 'full' ? 'true' : undefined}
               title={t('chat.commands.ariaLabel')}
               disabled={commandsToggleDisabled}
               onClick={() => togglePop('commands')}

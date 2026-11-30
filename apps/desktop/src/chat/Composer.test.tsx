@@ -1620,5 +1620,12 @@ describe('Composer commands picker', () => {
     expect(within(dialog).getByRole('radio', { name: /Ask first/ })).toBeChecked();
     fireEvent.click(within(dialog).getByRole('radio', { name: /Work in this folder/ }));
     expect(onCommandsChange).toHaveBeenCalledWith('folder');
+    fireEvent.click(within(dialog).getByRole('radio', { name: /Full access/ }));
+    expect(onCommandsChange).toHaveBeenCalledWith('full');
+  });
+
+  it('marks the chip when the chat has Full access', () => {
+    renderComposer({ commands: { ...commands, level: 'full' as const }, onCommandsChange: vi.fn() });
+    expect(screen.getByRole('button', { name: 'Commands' })).toHaveAttribute('data-full-access', 'true');
   });
 });

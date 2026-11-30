@@ -21,7 +21,7 @@ export function commandsPickerAvailable(commands: ChatCommands | null | undefine
   return Boolean(commands && commands.allowed && commands.folder);
 }
 
-/** A chat's command level: Off, Ask first, or Work in this folder. */
+/** A chat's command level: Off, Ask first, Work in this folder, or Full access. */
 export function ComposerCommands({ open, commands, onClose, onChange, onRuleChange, ruleError = null }: ComposerCommandsProps) {
   const t = useT();
   if (!open) return null;
@@ -33,6 +33,7 @@ export function ComposerCommands({ open, commands, onClose, onChange, onRuleChan
       label: t('chat.commands.level.folder'),
       hint: t(commands.sandboxed ? 'chat.commands.level.folderHint' : 'chat.commands.level.folderHintNoSandbox'),
     },
+    { level: 'full', label: t('chat.commands.level.full'), hint: t('chat.commands.level.fullHint') },
   ];
   return (
     <div

@@ -4571,6 +4571,11 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
       )}
 
       {conversationId && chatCommands?.allowed ? <RunningProcesses conversationId={conversationId} /> : null}
+      {chatCommands?.allowed && chatCommands.folder && chatCommands.level === 'full' ? (
+        <p className="composer-full-access" role="note">
+          {t('chat.commands.fullStrip')}
+        </p>
+      ) : null}
 
       <Composer
         ref={composerRef}

@@ -157,8 +157,15 @@ pub fn find_shell() -> Option<Shell> {
 }
 
 /// The tool definition the model sees, naming the shell and where it runs.
-pub fn tool_definition(shell: &Shell) -> provider_core::schema::ToolDefinition {
-    let sandbox = if CAN_SANDBOX {
+pub fn tool_definition(
+    shell: &Shell,
+    level: CommandLevel,
+) -> provider_core::schema::ToolDefinition {
+    let sandbox = if level == CommandLevel::Full {
+        " Commands run directly on the user's computer, with internet access. Stay inside the \
+         working folder unless the user asked for more, and still set `internet` to true when \
+         a command needs the network."
+    } else if CAN_SANDBOX {
         " Commands run in a sandbox: they can read files anywhere but change files only inside \
          the working folder (and a temporary folder), and they have no internet access. When a \
          command needs the network (installing packages, git clone/pull/push, downloads), set \
@@ -314,9 +321,10 @@ pub struct Ask<'a> {
 /// 2. after outside content, everything asks and rules are off (that text may
 ///    be steering the model);
 /// 3. a rule of the folder lets it run, with internet when it asked for that;
-/// 4. **Ask first** asks;
-/// 5. internet asks: it means running outside the sandbox;
-/// 6. without a sandbox, anything but a plain read-only command asks.
+/// 4. **Full access** runs (outside the sandbox: see [`runs_free`]);
+/// 5. **Ask first** asks;
+/// 6. internet asks: it means running outside the sandbox;
+/// 7. without a sandbox, anything but a plain read-only command asks.
 pub fn decide(ask: Ask<'_>) -> Decision {
     if let Some(word) = risky_word(ask.command) {
         return Decision::Ask(CommandAskReason::Risky { word });
@@ -330,6 +338,9 @@ pub fn decide(ask: Ask<'_>) -> Decision {
     if let Some(rule) = matching_rule(ask.rules, ask.command) {
         return Decision::Run { rule: Some(rule) };
     }
+    if ask.level == CommandLevel::Full {
+        return Decision::Run { rule: None };
+    }
     if ask.level != CommandLevel::Folder {
         return Decision::Ask(CommandAskReason::EveryCommand);
     }
@@ -340,6 +351,13 @@ pub fn decide(ask: Ask<'_>) -> Decision {
         return Decision::Ask(CommandAskReason::NotSandboxed);
     }
     Decision::Run { rule: None }
+}
+
+/// Whether a chat's commands run outside the sandbox with internet without
+/// being asked for it: Full access, until the turn reads outside content
+/// (then it is back to sandboxed commands, and leaving the sandbox asks).
+pub fn runs_free(level: CommandLevel, outside: OutsideReads) -> bool {
+    level == CommandLevel::Full && !outside.any()
 }
 
 /// Characters that make a command line more than one plain command (or
@@ -919,6 +937,35 @@ mod tests {
             ask(CommandLevel::Folder, "git status"),
             Decision::Run { rule: None }
         );
+    }
+
+    #[test]
+    fn full_access_runs_free_but_risky_and_outside_content_still_ask() {
+        assert_eq!(
+            ask(CommandLevel::Full, "pnpm install"),
+            Decision::Run { rule: None }
+        );
+        assert!(matches!(
+            ask(CommandLevel::Full, "git push --force"),
+            Decision::Ask(CommandAskReason::Risky { .. })
+        ));
+        let read = OutsideReads {
+            web: 1,
+            connector: 0,
+        };
+        assert!(matches!(
+            decide(Ask {
+                level: CommandLevel::Full,
+                command: "pnpm install",
+                internet: true,
+                outside: read,
+                rules: &[],
+            }),
+            Decision::Ask(CommandAskReason::ReadOutside { .. })
+        ));
+        assert!(runs_free(CommandLevel::Full, OutsideReads::default()));
+        assert!(!runs_free(CommandLevel::Full, read));
+        assert!(!runs_free(CommandLevel::Folder, OutsideReads::default()));
     }
 
     #[test]

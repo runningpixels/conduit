@@ -3916,6 +3916,9 @@ impl StreamManager {
         // card asks because of the chat's level, internet or a missing sandbox.
         let folder = root.to_string_lossy().to_string();
         let rule_offer = chat_shell::suggested_rule(&input.command);
+        // Full access runs outside the sandbox until the turn reads outside
+        // content; checked once here so a card and its run agree.
+        let free = chat_shell::runs_free(level, self.outside_read(conversation_id));
         let ask = |reason: CommandAskReason, internet: bool| {
             let prompt = &prompt;
             let offer = match reason {
@@ -3924,7 +3927,7 @@ impl StreamManager {
                 | CommandAskReason::NotSandboxed => rule_offer.clone(),
                 _ => None,
             };
-            let sandboxed = chat_shell::CAN_SANDBOX && !internet;
+            let sandboxed = chat_shell::CAN_SANDBOX && !internet && !free;
             let folder = &folder;
             let event = ProviderEvent::CommandApprovalRequested {
                 request_id: request_id.to_string(),
@@ -3978,7 +3981,7 @@ impl StreamManager {
                 return Err(NOT_RUN.to_string());
             }
         }
-        let sandboxed = chat_shell::CAN_SANDBOX && !input.internet;
+        let sandboxed = chat_shell::CAN_SANDBOX && !input.internet && !free;
 
         let run = |sandboxed: bool| {
             let output = live_output(provider_channel.cloned(), request_id, tool_call_id);

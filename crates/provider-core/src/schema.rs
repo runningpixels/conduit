@@ -566,6 +566,9 @@ pub enum CommandLevel {
     Ask,
     /// Sandboxed commands run without asking.
     Folder,
+    /// No sandbox and no asks, with internet. Risky commands still ask, and
+    /// after outside content the turn drops back to sandboxed asks.
+    Full,
 }
 
 /// Why a chat command asks first. The UI translates it by `code`.

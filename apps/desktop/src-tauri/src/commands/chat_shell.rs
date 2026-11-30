@@ -88,7 +88,7 @@ pub async fn chat_shell_tool(
     if !commands.allowed || commands.level == CommandLevel::Off || commands.folder.is_none() {
         return Ok(None);
     }
-    Ok(chat_shell::find_shell().map(|shell| chat_shell::tool_definition(&shell)))
+    Ok(chat_shell::find_shell().map(|shell| chat_shell::tool_definition(&shell, commands.level)))
 }
 
 /// The command tools for a chat's next turn: `shell` and `shell_process`,

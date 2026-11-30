@@ -3,4 +3,4 @@
 /**
  * How a chat may run commands (`chat_shell`).
  */
-export type CommandLevel = "off" | "ask" | "folder";
+export type CommandLevel = "off" | "ask" | "folder" | "full";

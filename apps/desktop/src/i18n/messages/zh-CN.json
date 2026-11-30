@@ -4160,7 +4160,7 @@
   "chat.commands.level.ask": "先询问",
   "chat.commands.level.askHint": "每条命令都会等你确认。",
   "chat.commands.level.folder": "在此文件夹中工作",
-  "chat.commands.level.folderHint": "命令会在沙盒中自动运行，沙盒只能修改此文件夹中的文件，且无法上网。有风险的命令仍会先询问。",
+  "chat.commands.level.folderHint": "命令会在沙盒中自动运行，沙盒只能修改此文件夹中的文件，且几乎无法联网。有风险的命令仍会先询问。",
   "chat.commands.level.folderHintNoSandbox": "这台电脑没有沙盒，因此除非命令只读取内容，否则仍会先询问。",
   "chat.commands.level.full": "完全访问",
   "chat.commands.level.fullHint": "命令会自动在沙盒之外运行并可联网，因此可以更改这台电脑上的任何内容。有风险的命令仍会询问，助手读过网页之后的命令也会询问。",
@@ -4179,7 +4179,7 @@
   "chat.commands.card.run": "运行",
   "chat.commands.card.runOutside": "在沙盒外运行",
   "chat.commands.card.dontRun": "不运行",
-  "chat.commands.card.inSandbox": "在沙盒中运行：只能修改此文件夹中的文件，且无法上网。",
+  "chat.commands.card.inSandbox": "在沙盒中运行：只能修改此文件夹中的文件，且几乎无法联网。",
   "chat.commands.card.noSandbox": "不在沙盒中运行：可以修改你能修改的任何文件，也可以上网。",
   "chat.commands.reason.everyCommand": "此聊天会在每条命令前询问。",
   "chat.commands.reason.risky": "它使用了“{word}”，可能会删除或修改很多内容。",
@@ -4223,5 +4223,5 @@
   "chat.changes.diffFailed": "无法加载此文件的更改。",
   "chat.changes.listLabel": "已更改的文件",
   "settings.computer.chatCommands.label": "允许聊天运行命令",
-  "settings.computer.chatCommands.help": "有工作文件夹的聊天可以运行命令，例如测试和构建。在 Windows 上，命令在沙盒中运行，沙盒只能修改聊天文件夹中的文件，且无法上网。每个聊天可选择关闭、先询问、在此文件夹中工作或完全访问。"
+  "settings.computer.chatCommands.help": "有工作文件夹的聊天可以运行命令，例如测试和构建。在 Windows 上，命令在沙盒中运行，沙盒只能修改聊天文件夹中的文件，且几乎无法联网。每个聊天可选择关闭、先询问、在此文件夹中工作或完全访问。"
 }

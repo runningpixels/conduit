@@ -4160,7 +4160,7 @@
   "chat.commands.level.ask": "Ask first",
   "chat.commands.level.askHint": "Every command waits for your OK.",
   "chat.commands.level.folder": "Work in this folder",
-  "chat.commands.level.folderHint": "Commands run on their own in a sandbox that can change files only in this folder and has no internet. Risky ones still ask.",
+  "chat.commands.level.folderHint": "Commands run on their own in a sandbox that can change files only in this folder and has almost no network access. Risky ones still ask.",
   "chat.commands.level.folderHintNoSandbox": "There is no sandbox on this computer, so commands still ask unless they only read.",
   "chat.commands.level.full": "Full access",
   "chat.commands.level.fullHint": "Commands run on their own, outside the sandbox and with internet, so they can change anything on this computer. Risky ones still ask, and so does everything after the assistant reads web pages.",
@@ -4179,7 +4179,7 @@
   "chat.commands.card.run": "Run",
   "chat.commands.card.runOutside": "Run outside the sandbox",
   "chat.commands.card.dontRun": "Don’t run",
-  "chat.commands.card.inSandbox": "Runs in the sandbox: it can change files only in this folder and has no internet.",
+  "chat.commands.card.inSandbox": "Runs in the sandbox: it can change files only in this folder and has almost no network access.",
   "chat.commands.card.noSandbox": "Runs without the sandbox: it can change any file you can and use the internet.",
   "chat.commands.reason.everyCommand": "This chat asks before every command.",
   "chat.commands.reason.risky": "It uses “{word}”, which can delete or change a lot.",
@@ -4223,5 +4223,5 @@
   "chat.changes.diffFailed": "Couldn’t load this file’s changes.",
   "chat.changes.listLabel": "Changed files",
   "settings.computer.chatCommands.label": "Let chats run commands",
-  "settings.computer.chatCommands.help": "Chats with a working folder can run commands such as tests and builds. On Windows they run in a sandbox that can change files only in the chat’s folder and has no internet. Each chat chooses Off, Ask first, Work in this folder or Full access."
+  "settings.computer.chatCommands.help": "Chats with a working folder can run commands such as tests and builds. On Windows they run in a sandbox that can change files only in the chat’s folder and has almost no network access. Each chat chooses Off, Ask first, Work in this folder or Full access."
 }

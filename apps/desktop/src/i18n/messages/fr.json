@@ -4160,7 +4160,7 @@
   "chat.commands.level.ask": "Demander d’abord",
   "chat.commands.level.askHint": "Chaque commande attend votre accord.",
   "chat.commands.level.folder": "Travailler dans ce dossier",
-  "chat.commands.level.folderHint": "Les commandes s’exécutent seules dans un bac à sable qui ne peut modifier que les fichiers de ce dossier et n’a pas d’internet. Les commandes risquées demandent toujours.",
+  "chat.commands.level.folderHint": "Les commandes s’exécutent seules dans un bac à sable qui ne peut modifier que les fichiers de ce dossier et n’a presque pas d’accès au réseau. Les commandes risquées demandent toujours.",
   "chat.commands.level.folderHintNoSandbox": "Il n’y a pas de bac à sable sur cet ordinateur : les commandes demandent donc toujours, sauf si elles ne font que lire.",
   "chat.commands.level.full": "Accès complet",
   "chat.commands.level.fullHint": "Les commandes s’exécutent seules, hors du bac à sable et avec internet : elles peuvent tout modifier sur cet ordinateur. Les commandes risquées demandent toujours, comme tout ce qui suit la lecture de pages web par l’assistant.",
@@ -4179,7 +4179,7 @@
   "chat.commands.card.run": "Exécuter",
   "chat.commands.card.runOutside": "Exécuter hors du bac à sable",
   "chat.commands.card.dontRun": "Ne pas exécuter",
-  "chat.commands.card.inSandbox": "S’exécute dans le bac à sable : elle ne peut modifier que les fichiers de ce dossier et n’a pas d’internet.",
+  "chat.commands.card.inSandbox": "S’exécute dans le bac à sable : elle ne peut modifier que les fichiers de ce dossier et n’a presque pas d’accès au réseau.",
   "chat.commands.card.noSandbox": "S’exécute sans le bac à sable : elle peut modifier tout fichier que vous pouvez modifier et utiliser internet.",
   "chat.commands.reason.everyCommand": "Cette conversation demande avant chaque commande.",
   "chat.commands.reason.risky": "Elle utilise « {word} », qui peut supprimer ou modifier beaucoup de choses.",
@@ -4223,5 +4223,5 @@
   "chat.changes.diffFailed": "Impossible de charger les modifications de ce fichier.",
   "chat.changes.listLabel": "Fichiers modifiés",
   "settings.computer.chatCommands.label": "Laisser les conversations exécuter des commandes",
-  "settings.computer.chatCommands.help": "Les conversations avec un dossier de travail peuvent exécuter des commandes, comme des tests et des compilations. Sous Windows, elles s’exécutent dans un bac à sable qui ne peut modifier que les fichiers du dossier de la conversation et n’a pas d’internet. Chaque conversation choisit Désactivé, Demander d’abord, Travailler dans ce dossier ou Accès complet."
+  "settings.computer.chatCommands.help": "Les conversations avec un dossier de travail peuvent exécuter des commandes, comme des tests et des compilations. Sous Windows, elles s’exécutent dans un bac à sable qui ne peut modifier que les fichiers du dossier de la conversation et n’a presque pas d’accès au réseau. Chaque conversation choisit Désactivé, Demander d’abord, Travailler dans ce dossier ou Accès complet."
 }

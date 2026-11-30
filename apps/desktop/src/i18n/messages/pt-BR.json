@@ -4160,7 +4160,7 @@
   "chat.commands.level.ask": "Perguntar antes",
   "chat.commands.level.askHint": "Cada comando espera o seu OK.",
   "chat.commands.level.folder": "Trabalhar nesta pasta",
-  "chat.commands.level.folderHint": "Os comandos rodam sozinhos em um sandbox que só pode alterar arquivos desta pasta e não tem internet. Os arriscados continuam perguntando.",
+  "chat.commands.level.folderHint": "Os comandos rodam sozinhos em um sandbox que só pode alterar arquivos desta pasta e quase não tem acesso à rede. Os arriscados continuam perguntando.",
   "chat.commands.level.folderHintNoSandbox": "Este computador não tem sandbox, então os comandos continuam perguntando, a menos que só leiam.",
   "chat.commands.level.full": "Acesso total",
   "chat.commands.level.fullHint": "Os comandos rodam sozinhos, fora da sandbox e com internet, então podem alterar qualquer coisa neste computador. Os arriscados ainda perguntam, assim como tudo depois que o assistente lê páginas da web.",
@@ -4179,7 +4179,7 @@
   "chat.commands.card.run": "Executar",
   "chat.commands.card.runOutside": "Executar fora do sandbox",
   "chat.commands.card.dontRun": "Não executar",
-  "chat.commands.card.inSandbox": "Roda no sandbox: só pode alterar arquivos desta pasta e não tem internet.",
+  "chat.commands.card.inSandbox": "Roda no sandbox: só pode alterar arquivos desta pasta e quase não tem acesso à rede.",
   "chat.commands.card.noSandbox": "Roda sem o sandbox: pode alterar qualquer arquivo que você pode alterar e usar a internet.",
   "chat.commands.reason.everyCommand": "Este chat pergunta antes de cada comando.",
   "chat.commands.reason.risky": "Usa “{word}”, que pode apagar ou alterar muita coisa.",
@@ -4223,5 +4223,5 @@
   "chat.changes.diffFailed": "Não foi possível carregar as alterações deste arquivo.",
   "chat.changes.listLabel": "Arquivos alterados",
   "settings.computer.chatCommands.label": "Deixar os chats executarem comandos",
-  "settings.computer.chatCommands.help": "Chats com uma pasta de trabalho podem executar comandos, como testes e builds. No Windows, eles rodam em um sandbox que só pode alterar arquivos da pasta do chat e não tem internet. Cada chat escolhe Desligado, Perguntar antes, Trabalhar nesta pasta ou Acesso total."
+  "settings.computer.chatCommands.help": "Chats com uma pasta de trabalho podem executar comandos, como testes e builds. No Windows, eles rodam em um sandbox que só pode alterar arquivos da pasta do chat e quase não tem acesso à rede. Cada chat escolhe Desligado, Perguntar antes, Trabalhar nesta pasta ou Acesso total."
 }

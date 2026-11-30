@@ -4160,7 +4160,7 @@
   "chat.commands.level.ask": "먼저 묻기",
   "chat.commands.level.askHint": "모든 명령은 승인을 기다립니다.",
   "chat.commands.level.folder": "이 폴더에서 작업",
-  "chat.commands.level.folderHint": "명령은 이 폴더의 파일만 바꿀 수 있고 인터넷에 연결되지 않는 샌드박스에서 자동으로 실행됩니다. 위험한 명령은 계속 먼저 묻습니다.",
+  "chat.commands.level.folderHint": "명령은 이 폴더의 파일만 바꿀 수 있고 네트워크에 거의 연결되지 않는 샌드박스에서 자동으로 실행됩니다. 위험한 명령은 계속 먼저 묻습니다.",
   "chat.commands.level.folderHintNoSandbox": "이 컴퓨터에는 샌드박스가 없으므로, 읽기만 하는 명령이 아니면 계속 먼저 묻습니다.",
   "chat.commands.level.full": "전체 접근",
   "chat.commands.level.fullHint": "명령이 샌드박스 밖에서 인터넷을 사용해 알아서 실행되므로 이 컴퓨터의 무엇이든 바꿀 수 있습니다. 위험한 명령은 여전히 묻고, 어시스턴트가 웹 페이지를 읽은 뒤의 명령도 묻습니다.",
@@ -4179,7 +4179,7 @@
   "chat.commands.card.run": "실행",
   "chat.commands.card.runOutside": "샌드박스 밖에서 실행",
   "chat.commands.card.dontRun": "실행 안 함",
-  "chat.commands.card.inSandbox": "샌드박스에서 실행됩니다. 이 폴더의 파일만 바꿀 수 있고 인터넷에 연결되지 않습니다.",
+  "chat.commands.card.inSandbox": "샌드박스에서 실행됩니다. 이 폴더의 파일만 바꿀 수 있고 네트워크에 거의 연결되지 않습니다.",
   "chat.commands.card.noSandbox": "샌드박스 없이 실행됩니다. 내가 바꿀 수 있는 모든 파일을 바꿀 수 있고 인터넷도 사용할 수 있습니다.",
   "chat.commands.reason.everyCommand": "이 채팅은 모든 명령 전에 묻습니다.",
   "chat.commands.reason.risky": "“{word}”을(를) 사용합니다. 많은 것을 삭제하거나 바꿀 수 있습니다.",
@@ -4223,5 +4223,5 @@
   "chat.changes.diffFailed": "이 파일의 변경 사항을 불러오지 못했습니다.",
   "chat.changes.listLabel": "변경된 파일",
   "settings.computer.chatCommands.label": "채팅이 명령을 실행하도록 허용",
-  "settings.computer.chatCommands.help": "작업 폴더가 있는 채팅은 테스트나 빌드 같은 명령을 실행할 수 있습니다. Windows에서는 채팅 폴더의 파일만 바꿀 수 있고 인터넷에 연결되지 않는 샌드박스에서 실행됩니다. 각 채팅은 끔, 먼저 묻기, 이 폴더에서 작업, 전체 접근 중에서 고릅니다."
+  "settings.computer.chatCommands.help": "작업 폴더가 있는 채팅은 테스트나 빌드 같은 명령을 실행할 수 있습니다. Windows에서는 채팅 폴더의 파일만 바꿀 수 있고 네트워크에 거의 연결되지 않는 샌드박스에서 실행됩니다. 각 채팅은 끔, 먼저 묻기, 이 폴더에서 작업, 전체 접근 중에서 고릅니다."
 }

@@ -4160,7 +4160,7 @@
   "chat.commands.level.ask": "先に確認",
   "chat.commands.level.askHint": "すべてのコマンドは、あなたの OK を待ちます。",
   "chat.commands.level.folder": "このフォルダーで作業",
-  "chat.commands.level.folderHint": "コマンドは、このフォルダー内のファイルだけを変更でき、インターネットに接続できないサンドボックスの中で自動的に実行されます。危険なものは引き続き確認します。",
+  "chat.commands.level.folderHint": "コマンドは、このフォルダー内のファイルだけを変更でき、ネットワークにほとんど接続できないサンドボックスの中で自動的に実行されます。危険なものは引き続き確認します。",
   "chat.commands.level.folderHintNoSandbox": "このコンピューターにはサンドボックスがないため、読み取るだけのコマンド以外は引き続き確認します。",
   "chat.commands.level.full": "フルアクセス",
   "chat.commands.level.fullHint": "コマンドはサンドボックスの外でインターネットありで自動的に実行され、このコンピューター上の何でも変更できます。危険なコマンドは引き続き確認し、アシスタントがウェブページを読んだ後のコマンドも確認します。",
@@ -4179,7 +4179,7 @@
   "chat.commands.card.run": "実行",
   "chat.commands.card.runOutside": "サンドボックスの外で実行",
   "chat.commands.card.dontRun": "実行しない",
-  "chat.commands.card.inSandbox": "サンドボックス内で実行されます。このフォルダー内のファイルだけを変更でき、インターネットには接続できません。",
+  "chat.commands.card.inSandbox": "サンドボックス内で実行されます。このフォルダー内のファイルだけを変更でき、ネットワークにはほとんど接続できません。",
   "chat.commands.card.noSandbox": "サンドボックスなしで実行されます。あなたが変更できるすべてのファイルを変更でき、インターネットも使えます。",
   "chat.commands.reason.everyCommand": "このチャットは、すべてのコマンドの前に確認します。",
   "chat.commands.reason.risky": "「{word}」を使っています。多くのものを削除または変更する可能性があります。",
@@ -4223,5 +4223,5 @@
   "chat.changes.diffFailed": "このファイルの変更を読み込めませんでした。",
   "chat.changes.listLabel": "変更されたファイル",
   "settings.computer.chatCommands.label": "チャットにコマンドの実行を許可する",
-  "settings.computer.chatCommands.help": "作業フォルダーのあるチャットは、テストやビルドなどのコマンドを実行できます。Windows では、チャットのフォルダー内のファイルだけを変更でき、インターネットに接続できないサンドボックスの中で実行されます。各チャットで「オフ」「先に確認」「このフォルダーで作業」「フルアクセス」を選べます。"
+  "settings.computer.chatCommands.help": "作業フォルダーのあるチャットは、テストやビルドなどのコマンドを実行できます。Windows では、チャットのフォルダー内のファイルだけを変更でき、ネットワークにほとんど接続できないサンドボックスの中で実行されます。各チャットで「オフ」「先に確認」「このフォルダーで作業」「フルアクセス」を選べます。"
 }

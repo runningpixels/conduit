@@ -4160,7 +4160,7 @@
   "chat.commands.level.ask": "Erst fragen",
   "chat.commands.level.askHint": "Jeder Befehl wartet auf dein OK.",
   "chat.commands.level.folder": "In diesem Ordner arbeiten",
-  "chat.commands.level.folderHint": "Befehle laufen selbstständig in einer Sandbox, die nur in diesem Ordner Dateien ändern kann und kein Internet hat. Riskante fragen weiterhin nach.",
+  "chat.commands.level.folderHint": "Befehle laufen selbstständig in einer Sandbox, die nur in diesem Ordner Dateien ändern kann und kaum Netzwerkzugriff hat. Riskante fragen weiterhin nach.",
   "chat.commands.level.folderHintNoSandbox": "Auf diesem Computer gibt es keine Sandbox, deshalb fragen Befehle weiterhin nach, außer sie lesen nur.",
   "chat.commands.level.full": "Vollzugriff",
   "chat.commands.level.fullHint": "Befehle laufen von selbst, außerhalb der Sandbox und mit Internet, und können alles auf diesem Computer ändern. Riskante fragen trotzdem nach, ebenso alles, nachdem der Assistent Webseiten gelesen hat.",
@@ -4179,7 +4179,7 @@
   "chat.commands.card.run": "Ausführen",
   "chat.commands.card.runOutside": "Außerhalb der Sandbox ausführen",
   "chat.commands.card.dontRun": "Nicht ausführen",
-  "chat.commands.card.inSandbox": "Läuft in der Sandbox: Er kann nur in diesem Ordner Dateien ändern und hat kein Internet.",
+  "chat.commands.card.inSandbox": "Läuft in der Sandbox: Er kann nur in diesem Ordner Dateien ändern und hat kaum Netzwerkzugriff.",
   "chat.commands.card.noSandbox": "Läuft ohne Sandbox: Er kann alle Dateien ändern, die du ändern kannst, und das Internet nutzen.",
   "chat.commands.reason.everyCommand": "Dieser Chat fragt vor jedem Befehl nach.",
   "chat.commands.reason.risky": "Er nutzt „{word}“, was viel löschen oder ändern kann.",
@@ -4223,5 +4223,5 @@
   "chat.changes.diffFailed": "Die Änderungen dieser Datei konnten nicht geladen werden.",
   "chat.changes.listLabel": "Geänderte Dateien",
   "settings.computer.chatCommands.label": "Chats Befehle ausführen lassen",
-  "settings.computer.chatCommands.help": "Chats mit einem Arbeitsordner können Befehle wie Tests und Builds ausführen. Unter Windows laufen sie in einer Sandbox, die nur im Ordner des Chats Dateien ändern kann und kein Internet hat. Jeder Chat wählt Aus, Erst fragen, In diesem Ordner arbeiten oder Vollzugriff."
+  "settings.computer.chatCommands.help": "Chats mit einem Arbeitsordner können Befehle wie Tests und Builds ausführen. Unter Windows laufen sie in einer Sandbox, die nur im Ordner des Chats Dateien ändern kann und kaum Netzwerkzugriff hat. Jeder Chat wählt Aus, Erst fragen, In diesem Ordner arbeiten oder Vollzugriff."
 }

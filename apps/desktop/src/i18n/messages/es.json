@@ -4160,7 +4160,7 @@
   "chat.commands.level.ask": "Preguntar antes",
   "chat.commands.level.askHint": "Cada comando espera tu visto bueno.",
   "chat.commands.level.folder": "Trabajar en esta carpeta",
-  "chat.commands.level.folderHint": "Los comandos se ejecutan solos en un entorno aislado que solo puede cambiar archivos de esta carpeta y no tiene internet. Los arriesgados siguen preguntando.",
+  "chat.commands.level.folderHint": "Los comandos se ejecutan solos en un entorno aislado que solo puede cambiar archivos de esta carpeta y casi no tiene acceso a la red. Los arriesgados siguen preguntando.",
   "chat.commands.level.folderHintNoSandbox": "Este equipo no tiene entorno aislado, así que los comandos siguen preguntando salvo que solo lean.",
   "chat.commands.level.full": "Acceso total",
   "chat.commands.level.fullHint": "Los comandos se ejecutan solos, fuera del sandbox y con internet, así que pueden cambiar cualquier cosa en este equipo. Los arriesgados siguen preguntando, y también todo lo que venga después de que el asistente lea páginas web.",
@@ -4179,7 +4179,7 @@
   "chat.commands.card.run": "Ejecutar",
   "chat.commands.card.runOutside": "Ejecutar fuera del entorno aislado",
   "chat.commands.card.dontRun": "No ejecutar",
-  "chat.commands.card.inSandbox": "Se ejecuta en el entorno aislado: solo puede cambiar archivos de esta carpeta y no tiene internet.",
+  "chat.commands.card.inSandbox": "Se ejecuta en el entorno aislado: solo puede cambiar archivos de esta carpeta y casi no tiene acceso a la red.",
   "chat.commands.card.noSandbox": "Se ejecuta sin el entorno aislado: puede cambiar cualquier archivo que tú puedas y usar internet.",
   "chat.commands.reason.everyCommand": "Este chat pregunta antes de cada comando.",
   "chat.commands.reason.risky": "Usa «{word}», que puede borrar o cambiar mucho.",
@@ -4223,5 +4223,5 @@
   "chat.changes.diffFailed": "No se pudieron cargar los cambios de este archivo.",
   "chat.changes.listLabel": "Archivos cambiados",
   "settings.computer.chatCommands.label": "Dejar que los chats ejecuten comandos",
-  "settings.computer.chatCommands.help": "Los chats con una carpeta de trabajo pueden ejecutar comandos, como pruebas y compilaciones. En Windows se ejecutan en un entorno aislado que solo puede cambiar archivos de la carpeta del chat y no tiene internet. Cada chat elige Desactivado, Preguntar antes, Trabajar en esta carpeta o Acceso total."
+  "settings.computer.chatCommands.help": "Los chats con una carpeta de trabajo pueden ejecutar comandos, como pruebas y compilaciones. En Windows se ejecutan en un entorno aislado que solo puede cambiar archivos de la carpeta del chat y casi no tiene acceso a la red. Cada chat elige Desactivado, Preguntar antes, Trabajar en esta carpeta o Acceso total."
 }

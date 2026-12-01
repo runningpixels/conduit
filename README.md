@@ -25,7 +25,8 @@ recalculate, an **answer cited from
 your own documents**, a **research report** whose every finding is checked
 against the page it came from, a **scheduled task** that briefs you every morning, a
 **workflow** that runs on a schedule or when
-something new arrives, and stops to ask. Connect your tools over MCP: tools
+something new arrives, and stops to ask. Give a chat your project folder and
+it runs your tests and builds, and can undo what it changed. Connect your tools over MCP: tools
 that change things, and every site a page wants to reach, ask you first.
 
 Everything lives on your disk: chats, documents, apps and decks, in a local
@@ -193,6 +194,31 @@ and to mark anything it can't source as a TODO. Ask for a change and only
 that part is rewritten, or select text for Rewrite, Shorter, Clearer and more.
 Text you write yourself stays word for word, History keeps every version, and
 a draft exports as Markdown or HTML.
+
+### Coding in your folder
+
+Give a chat a working folder and turn on **Commands**, and the assistant runs
+commands there: tests, builds, linters, git and scripts, in PowerShell on
+Windows or your shell on macOS and Linux. Each command shows in the reply with
+its output and exit code. This is off until you turn on **Let chats run
+commands** in Settings → Computer, and each chat picks how much it may do:
+
+- **Ask first**: every command waits for your OK.
+- **Work in this folder**: on Windows, commands run on their own in a sandbox
+  that can change files only in that folder and has almost no network access.
+  A command that needs the internet, such as `npm install` or `git pull`, asks
+  to run outside it, and **Always allow** saves a rule like `npm install *` for
+  the folder.
+- **Full access**: no sandbox and no asks, with a red notice while it's on.
+
+Risky commands (deleting folders, `git reset --hard`, force pushes) always ask,
+and after the assistant reads a web page, a search result or a connector's
+reply, every later command in that turn asks and stays in the sandbox. Under a
+reply that changed files, **Changed N files** shows a diff for each and **Undo**
+puts them back, leaving alone any file you edited since. Dev servers and
+watchers run in the background, in a **Running** list above the message box
+with their output and Stop. macOS and Linux have no sandbox yet, so every
+command there that changes something asks first.
 
 ## Things that run for you
 
@@ -451,7 +477,7 @@ See [`CHANGELOG.md`](./CHANGELOG.md) for everything in each release.
 
 ## Status
 
-**v1.0.0-rc.40 — release candidate.** Installers for Windows, macOS (Apple silicon and
+**v1.0.0-rc.41 — release candidate.** Installers for Windows, macOS (Apple silicon and
 Intel) and Linux are on the [releases page](https://github.com/runningpixels/conduit/releases).
 They are not OS-code-signed, so the first launch shows a Gatekeeper or
 SmartScreen warning. Building from source works too.
@@ -486,6 +512,7 @@ left is checking it on real installs before calling it final.
 | Workflow agents — connector tools with approval, helpers, Inbox and Agents pages | Working |
 | Your agents — defined once, used in chat, workflows and routines; helpers side by side; open, stop or redirect one; memory, documents and document review | Working |
 | Scheduled tasks — one page for tasks, routines and scheduled workflows; set up in a form or in chat; each run as a chat, document or file | Working |
+| Commands in chat — tests, builds and git in the chat's folder; Ask first, Work in this folder or Full access; Undo of a turn's file changes; background dev servers | Working, off by default; sandboxed on Windows only |
 | Computer use — agents run commands and change files in a folder you choose, with approval, command rules and a Permissions tab | Working, off by default; commands are confined to the folder on Windows only |
 | Personal apps — save a page, nine starter apps, per-app storage, settings, model access and usage limits; install on the computer and open in its own window | Working; installing checked on Windows only |
 | First-run examples in a new profile | Working |
@@ -493,7 +520,7 @@ left is checking it on real installs before calling it final.
 | Slides export — HTML and PowerPoint on every platform, PDF on Windows | Working |
 | Home and navigation — ask box, needs-you, fresh results, pick up, area tiles, grouped rail, `Ctrl+1`…`9` | Working |
 | Interface in eight languages | Working |
-| Update/packaging pipeline, with opt-in automatic updates | Working — 1.0.0-rc.40 built, signed and published on all four targets; updating checked on a real Windows install, not yet on macOS or Linux |
+| Update/packaging pipeline, with opt-in automatic updates | Working — 1.0.0-rc.41 built, signed and published on all four targets; updating checked on a real Windows install, not yet on macOS or Linux |
 | OS code-signing | Not done — bundles are unsigned |
 | Cloud sync / accounts | Not planned in this repository |
 

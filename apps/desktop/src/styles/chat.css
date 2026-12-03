@@ -2655,6 +2655,72 @@ html[data-reduce-motion="on"] .turn-doc-line.live .live-dot { animation: none; }
   max-width: none;
 }
 
+/* Chat settings (ComposerChatSettings): a dialog over the window like the
+ * model picker. Title and close across the top, the fields scrolling in the
+ * middle (the short ones two to a row), the buttons fixed at the bottom. */
+.chat-settings-backdrop { padding: 24px 16px; }
+.chat-settings-dialog {
+  width: min(640px, 100%);
+  max-height: min(720px, 100%);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.chat-settings-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 12px 0 18px;
+}
+.chat-settings-head .cu-dialog-title { flex: 1 1 auto; margin: 0; }
+.chat-settings-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  gap: 14px;
+  padding: 6px 18px 16px;
+}
+.chat-settings-dialog .gen-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+  align-items: start;
+}
+/* The four short fields pair up first; the two text areas follow, each
+ * across the whole row. */
+.chat-settings-dialog .gen-fields > label:has(textarea) { grid-column: 1 / -1; order: 1; }
+.chat-settings-dialog .gen-fields input,
+.chat-settings-dialog .gen-fields textarea,
+.chat-settings-dialog .gen-fields select {
+  width: 100%;
+  max-width: none;
+  font: inherit;
+  font-size: var(--fs-3xl);
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--ink);
+}
+.chat-settings-dialog .gen-fields select { padding: 6px 6px; }
+.chat-settings-dialog .gen-fields :is(input, textarea, select):focus { border-color: var(--line-hi); outline: none; }
+.chat-settings-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+/* "Defaults in Settings" on the left; when the row wraps, Save stays right. */
+.chat-settings-foot-aside { margin-right: auto; }
+@media (max-width: 560px) {
+  .chat-settings-backdrop { padding: 12px 8px; }
+  .chat-settings-dialog .gen-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
 .composer-skill-list {
   list-style: none;
   margin: 0;

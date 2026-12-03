@@ -97,3 +97,30 @@ describe('ComposerChatSettings instructions', () => {
     expect(screen.queryByText('This chat also uses:')).toBeNull();
   });
 });
+
+describe('ComposerChatSettings dialog', () => {
+  function renderDialog() {
+    const onClose = vi.fn();
+    const onSave = vi.fn();
+    render(
+      <ComposerChatSettings open streaming={false} defaults={{}} override={{}} onClose={onClose} onSave={onSave} />,
+    );
+    return { onClose, onSave };
+  }
+
+  it('opens as a modal dialog titled Chat settings, over the window', () => {
+    renderDialog();
+    const dialog = screen.getByRole('dialog', { name: 'Chat settings' });
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.parentElement?.parentElement).toBe(document.body);
+  });
+
+  it('closes without saving on Escape, the close button and a backdrop click', () => {
+    const { onClose, onSave } = renderDialog();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.mouseDown(screen.getByRole('dialog').parentElement!);
+    expect(onClose).toHaveBeenCalledTimes(3);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+});

@@ -109,7 +109,7 @@ pdf-extract = "0.12.1"
 # cell reader with xlsx only; calamine's own default features are empty (the
 # optional `chrono`/`dates`/`picture` features stay off, dates are formatted
 # by hand from `to_ymd_hms_milli`).
-calamine = { version = "0.38", default-features = false }
+calamine = { version = "0.39", default-features = false }
 
 # Writing: split a draft's Markdown into blocks (with source offsets) and
 # render the HTML export. MIT. No default features: `getopts` is only for its

@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
-    "@codemirror/lang-markdown": "^6.5.2",
+    "@codemirror/lang-markdown": "^6.5.3",
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
@@ -23,20 +23,20 @@
     "@conduit/ui": "workspace:*",
     "@dagrejs/dagre": "3.1.4",
     "@lezer/highlight": "^1.2.5",
-    "@tauri-apps/api": "^2.12.5",
+    "@tauri-apps/api": "^2.13.0",
     "@xyflow/react": "13.0.3",
     "katex": "^0.19.1",
-    "mermaid": "^12.4.0",
+    "mermaid": "^12.4.1",
     "prism-react-renderer": "^2.4.1",
     "prismjs": "^1.30.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-intl": "^12.2.2"
+    "react-intl": "^12.2.3"
   },
   "devDependencies": {
     "@formatjs/icu-messageformat-parser": "^3.5.23",
     "@playwright/test": "^1.65.1",
-    "@tauri-apps/cli": "^2.12.6",
+    "@tauri-apps/cli": "^2.13.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.13",

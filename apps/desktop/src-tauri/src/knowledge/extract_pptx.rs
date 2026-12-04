@@ -13,6 +13,7 @@ use std::io::{Cursor, Read};
 
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::reader::Reader;
+use quick_xml::XmlVersion;
 
 use super::extract::{check_zip_limits, ExtractFailure, Extracted, MAX_DOCUMENT_BYTES};
 
@@ -170,15 +171,15 @@ fn relationships(
         match reader.read_event() {
             Err(e) => return Err(ExtractFailure::Unreadable(format!("{rels_path}: {e}"))),
             Ok(Event::Eof) => break,
-            Ok(Event::Start(e) | Event::Empty(e)) if e.local_name().as_ref() == b"Relationship" => {
-                if attr(&e, b"TargetMode").as_deref() == Some("External") {
+            Ok(Event::Start(e) | Event::Empty(e)) if e.local_name().as_ref() == "Relationship" => {
+                if attr(&e, "TargetMode").as_deref() == Some("External") {
                     continue;
                 }
-                if let (Some(id), Some(target)) = (attr(&e, b"Id"), attr(&e, b"Target")) {
+                if let (Some(id), Some(target)) = (attr(&e, "Id"), attr(&e, "Target")) {
                     map.insert(
                         id,
                         Relationship {
-                            kind: attr(&e, b"Type").unwrap_or_default(),
+                            kind: attr(&e, "Type").unwrap_or_default(),
                             target: resolve(dir, &target),
                         },
                     );
@@ -222,7 +223,7 @@ fn slide_order(xml: &str) -> Result<Vec<String>, ExtractFailure> {
                 )))
             }
             Ok(Event::Eof) => break,
-            Ok(Event::Start(e) | Event::Empty(e)) if e.local_name().as_ref() == b"sldId" => {
+            Ok(Event::Start(e) | Event::Empty(e)) if e.local_name().as_ref() == "sldId" => {
                 if let Some(id) = r_id(&e) {
                     ids.push(id);
                 }
@@ -238,8 +239,8 @@ fn slide_order(xml: &str) -> Result<Vec<String>, ExtractFailure> {
 fn r_id(e: &BytesStart<'_>) -> Option<String> {
     e.attributes().flatten().find_map(|a| {
         let key = a.key.as_ref();
-        (key.ends_with(b":id")).then(|| {
-            a.decode_and_unescape_value(e.decoder())
+        (key.ends_with(":id")).then(|| {
+            a.normalized_value(XmlVersion::Implicit1_0)
                 .map(|v| v.into_owned())
                 .unwrap_or_default()
         })
@@ -247,10 +248,10 @@ fn r_id(e: &BytesStart<'_>) -> Option<String> {
 }
 
 /// An unprefixed attribute's value.
-fn attr(e: &BytesStart<'_>, name: &[u8]) -> Option<String> {
+fn attr(e: &BytesStart<'_>, name: &str) -> Option<String> {
     e.attributes().flatten().find_map(|a| {
         (a.key.as_ref() == name).then(|| {
-            a.decode_and_unescape_value(e.decoder())
+            a.normalized_value(XmlVersion::Implicit1_0)
                 .map(|v| v.into_owned())
                 .unwrap_or_default()
         })
@@ -340,13 +341,13 @@ fn parse_shapes(xml: &str, notes: bool) -> Result<Shapes, ExtractFailure> {
             .map_err(|e| ExtractFailure::Unreadable(format!("pptx slide: {e}")))?;
         match event {
             Event::Eof => break,
-            Event::Start(e) | Event::Empty(e) if e.local_name().as_ref() == b"sld" => {
-                shapes.hidden = attr(&e, b"show").as_deref() == Some("0");
+            Event::Start(e) | Event::Empty(e) if e.local_name().as_ref() == "sld" => {
+                shapes.hidden = attr(&e, "show").as_deref() == Some("0");
             }
-            Event::Start(e) if e.local_name().as_ref() == b"sp" => {
+            Event::Start(e) if e.local_name().as_ref() == "sp" => {
                 shape = Some(OpenShape::default());
             }
-            Event::End(e) if e.local_name().as_ref() == b"sp" => {
+            Event::End(e) if e.local_name().as_ref() == "sp" => {
                 if let Some(OpenShape {
                     title,
                     skipped,
@@ -358,62 +359,62 @@ fn parse_shapes(xml: &str, notes: bool) -> Result<Shapes, ExtractFailure> {
                     }
                 }
             }
-            Event::Start(e) | Event::Empty(e) if e.local_name().as_ref() == b"ph" => {
+            Event::Start(e) | Event::Empty(e) if e.local_name().as_ref() == "ph" => {
                 if let Some(s) = shape.as_mut() {
-                    let kind = attr(&e, b"type").unwrap_or_default();
+                    let kind = attr(&e, "type").unwrap_or_default();
                     s.title = matches!(kind.as_str(), "title" | "ctrTitle");
                     s.skipped = skipped_placeholder(&kind, notes);
                 }
             }
-            Event::Start(e) if e.local_name().as_ref() == b"pic" => {
+            Event::Start(e) if e.local_name().as_ref() == "pic" => {
                 shapes.pictures += 1;
             }
-            Event::Start(e) | Event::Empty(e) if e.local_name().as_ref() == b"chart" => {
+            Event::Start(e) | Event::Empty(e) if e.local_name().as_ref() == "chart" => {
                 if let Some(id) = r_id(&e) {
                     shapes.chart_ids.push(id);
                 }
             }
-            Event::Start(e) if e.local_name().as_ref() == b"tbl" => {
+            Event::Start(e) if e.local_name().as_ref() == "tbl" => {
                 table = Some(Vec::new());
             }
-            Event::End(e) if e.local_name().as_ref() == b"tbl" => {
+            Event::End(e) if e.local_name().as_ref() == "tbl" => {
                 if let Some(rows) = table.take() {
                     if rows.iter().any(|r| r.iter().any(|c| !c.is_empty())) {
                         shapes.blocks.push(Block::Table(rows));
                     }
                 }
             }
-            Event::Start(e) if e.local_name().as_ref() == b"tr" && table.is_some() => {
+            Event::Start(e) if e.local_name().as_ref() == "tr" && table.is_some() => {
                 row = Vec::new();
             }
-            Event::End(e) if e.local_name().as_ref() == b"tr" => {
+            Event::End(e) if e.local_name().as_ref() == "tr" => {
                 if let Some(rows) = table.as_mut() {
                     rows.push(std::mem::take(&mut row));
                 }
             }
-            Event::Start(e) if e.local_name().as_ref() == b"tc" && table.is_some() => {
+            Event::Start(e) if e.local_name().as_ref() == "tc" && table.is_some() => {
                 cell = Some(String::new());
             }
-            Event::Empty(e) if e.local_name().as_ref() == b"tc" && table.is_some() => {
+            Event::Empty(e) if e.local_name().as_ref() == "tc" && table.is_some() => {
                 row.push(String::new());
             }
-            Event::End(e) if e.local_name().as_ref() == b"tc" => {
+            Event::End(e) if e.local_name().as_ref() == "tc" => {
                 if let Some(text) = cell.take() {
                     row.push(text.trim().to_string());
                 }
             }
-            Event::Start(e) if e.local_name().as_ref() == b"p" => {
+            Event::Start(e) if e.local_name().as_ref() == "p" => {
                 para = Some((0, String::new()));
             }
-            Event::Start(e) | Event::Empty(e) if e.local_name().as_ref() == b"pPr" => {
+            Event::Start(e) | Event::Empty(e) if e.local_name().as_ref() == "pPr" => {
                 if let Some(p) = para.as_mut() {
-                    p.0 = attr(&e, b"lvl")
+                    p.0 = attr(&e, "lvl")
                         .and_then(|l| l.parse::<u8>().ok())
                         .unwrap_or(0)
                         .min(8);
                 }
             }
-            Event::End(e) if e.local_name().as_ref() == b"p" => {
+            Event::End(e) if e.local_name().as_ref() == "p" => {
                 if let Some((level, text)) = para.take() {
                     let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
                     if text.is_empty() {
@@ -429,19 +430,16 @@ fn parse_shapes(xml: &str, notes: bool) -> Result<Shapes, ExtractFailure> {
                     }
                 }
             }
-            Event::Start(e) | Event::Empty(e) if e.local_name().as_ref() == b"br" => {
+            Event::Start(e) | Event::Empty(e) if e.local_name().as_ref() == "br" => {
                 if let Some(p) = para.as_mut() {
                     p.1.push(' ');
                 }
             }
-            Event::Start(e) if e.local_name().as_ref() == b"t" => in_text = true,
-            Event::End(e) if e.local_name().as_ref() == b"t" => in_text = false,
+            Event::Start(e) if e.local_name().as_ref() == "t" => in_text = true,
+            Event::End(e) if e.local_name().as_ref() == "t" => in_text = false,
             Event::Text(t) if in_text => {
                 if let Some(p) = para.as_mut() {
-                    let decoded = t
-                        .decode()
-                        .map_err(|e| ExtractFailure::Unreadable(format!("pptx text: {e}")))?;
-                    p.1.push_str(&decoded);
+                    p.1.push_str(&t.xml10_content());
                 }
             }
             Event::GeneralRef(r) if in_text => {
@@ -463,7 +461,7 @@ fn resolve_entity(r: &quick_xml::events::BytesRef<'_>) -> Result<String, Extract
     {
         return Ok(ch.to_string());
     }
-    let name = r.decode().map_err(|e| unreadable(e.to_string()))?;
+    let name = r.xml10_content();
     quick_xml::escape::resolve_predefined_entity(&name)
         .map(str::to_string)
         .ok_or_else(|| unreadable(format!("unknown entity &{name};")))
@@ -479,10 +477,10 @@ fn chart_text(xml: &str) -> Result<String, ExtractFailure> {
         vals: Vec<String>,
     }
     let mut reader = Reader::from_str(xml);
-    let mut stack: Vec<Vec<u8>> = Vec::new();
+    let mut stack: Vec<String> = Vec::new();
     let mut title = String::new();
     let mut series: Vec<Series> = Vec::new();
-    let inside = |stack: &[Vec<u8>], name: &[u8]| stack.iter().any(|n| n.as_slice() == name);
+    let inside = |stack: &[String], name: &str| stack.iter().any(|n| n == name);
 
     loop {
         let event = reader
@@ -491,8 +489,8 @@ fn chart_text(xml: &str) -> Result<String, ExtractFailure> {
         match event {
             Event::Eof => break,
             Event::Start(e) => {
-                let name = e.local_name().as_ref().to_vec();
-                if name == b"ser" {
+                let name = e.local_name().as_ref().to_string();
+                if name == "ser" {
                     series.push(Series::default());
                 }
                 stack.push(name);
@@ -501,31 +499,27 @@ fn chart_text(xml: &str) -> Result<String, ExtractFailure> {
                 stack.pop();
             }
             Event::Text(t) => {
-                let text = t
-                    .decode()
-                    .map_err(|e| ExtractFailure::Unreadable(format!("pptx chart text: {e}")))?
-                    .trim()
-                    .to_string();
+                let text = t.xml10_content().trim().to_string();
                 if text.is_empty() {
                     continue;
                 }
-                let leaf = stack.last().map(Vec::as_slice);
-                if inside(&stack, b"ser") {
+                let leaf = stack.last().map(String::as_str);
+                if inside(&stack, "ser") {
                     let Some(s) = series.last_mut() else { continue };
-                    if leaf != Some(b"v") {
+                    if leaf != Some("v") {
                         continue;
                     }
-                    if inside(&stack, b"tx") {
+                    if inside(&stack, "tx") {
                         s.name = text;
-                    } else if inside(&stack, b"cat") || inside(&stack, b"xVal") {
+                    } else if inside(&stack, "cat") || inside(&stack, "xVal") {
                         s.cats.push(text);
-                    } else if inside(&stack, b"val") || inside(&stack, b"yVal") {
+                    } else if inside(&stack, "val") || inside(&stack, "yVal") {
                         s.vals.push(text);
                     }
-                } else if inside(&stack, b"title")
+                } else if inside(&stack, "title")
                     // Axis titles sit inside the plot area; only the chart's own.
-                    && !inside(&stack, b"plotArea")
-                    && matches!(leaf, Some(b"t") | Some(b"v"))
+                    && !inside(&stack, "plotArea")
+                    && matches!(leaf, Some("t") | Some("v"))
                 {
                     if !title.is_empty() {
                         title.push(' ');

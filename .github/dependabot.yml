@@ -10,6 +10,11 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: 'chore(deps)'
+    # rfd is pinned to the version tauri-plugin-dialog uses (see the comment
+    # in apps/desktop/src-tauri/Cargo.toml), so it moves with that plugin,
+    # never on its own: a newer rfd would build a second copy.
+    ignore:
+      - dependency-name: 'rfd'
     groups:
       tauri:
         patterns: ['tauri', 'tauri-*']

@@ -354,29 +354,26 @@ fn extract_text_from_docx_xml(xml: &str) -> Result<String, ExtractFailure> {
                 )))
             }
             Ok(Event::Eof) => break,
-            Ok(Event::Start(e)) if e.local_name().as_ref() == b"p" => {
+            Ok(Event::Start(e)) if e.local_name().as_ref() == "p" => {
                 if wrote_any_paragraph {
                     out.push('\n');
                 }
                 wrote_any_paragraph = true;
             }
-            Ok(Event::Empty(e)) if e.local_name().as_ref() == b"p" => {
+            Ok(Event::Empty(e)) if e.local_name().as_ref() == "p" => {
                 if wrote_any_paragraph {
                     out.push('\n');
                 }
                 wrote_any_paragraph = true;
             }
-            Ok(Event::Start(e)) if e.local_name().as_ref() == b"t" => {
+            Ok(Event::Start(e)) if e.local_name().as_ref() == "t" => {
                 in_text = true;
             }
-            Ok(Event::End(e)) if e.local_name().as_ref() == b"t" => {
+            Ok(Event::End(e)) if e.local_name().as_ref() == "t" => {
                 in_text = false;
             }
             Ok(Event::Text(e)) if in_text => {
-                let decoded = e.decode().map_err(|err| {
-                    ExtractFailure::Unreadable(format!("word/document.xml text decode: {err}"))
-                })?;
-                out.push_str(&decoded);
+                out.push_str(&e.xml10_content());
             }
             // quick-xml reports `&amp;` / `&#233;` as their own events, not
             // inside the text around them.
@@ -390,7 +387,7 @@ fn extract_text_from_docx_xml(xml: &str) -> Result<String, ExtractFailure> {
                 {
                     out.push(ch);
                 } else {
-                    let name = e.decode().map_err(|err| unreadable(err.to_string()))?;
+                    let name = e.xml10_content();
                     let resolved = quick_xml::escape::resolve_predefined_entity(&name)
                         .ok_or_else(|| unreadable(format!("unknown entity &{name};")))?;
                     out.push_str(resolved);

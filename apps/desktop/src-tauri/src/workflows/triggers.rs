@@ -35,6 +35,7 @@ use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use chrono::{DateTime, Utc};
 use quick_xml::events::Event;
 use quick_xml::reader::Reader;
+use quick_xml::XmlVersion;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -684,7 +685,7 @@ pub fn parse_feed(xml: &str) -> Result<Vec<Item>, String> {
         match event {
             Event::Eof => break,
             Event::Start(e) => {
-                let name = String::from_utf8_lossy(e.name().as_ref()).to_ascii_lowercase();
+                let name = e.name().as_ref().to_ascii_lowercase();
                 if stack.is_empty() && !matches!(name.as_str(), "rss" | "feed" | "rdf:rdf") {
                     return Err(not_a_feed());
                 }
@@ -699,12 +700,12 @@ pub fn parse_feed(xml: &str) -> Result<Vec<Item>, String> {
                         let (mut href, mut rel) = (String::new(), String::new());
                         for attribute in e.attributes().flatten() {
                             let value = attribute
-                                .unescape_value()
+                                .normalized_value(XmlVersion::Implicit1_0)
                                 .map(|v| v.into_owned())
                                 .unwrap_or_default();
                             match attribute.key.as_ref() {
-                                b"href" => href = value,
-                                b"rel" => rel = value,
+                                "href" => href = value,
+                                "rel" => rel = value,
                                 _ => {}
                             }
                         }
@@ -721,19 +722,20 @@ pub fn parse_feed(xml: &str) -> Result<Vec<Item>, String> {
             }
             Event::Text(t) => {
                 if current.is_some() && stack.len() > item_depth {
-                    text.push_str(&t.decode().map_err(|e| e.to_string())?);
+                    text.push_str(&t.xml10_content());
                 }
             }
             Event::CData(c) => {
                 if current.is_some() && stack.len() > item_depth {
-                    text.push_str(&c.decode().map_err(|e| e.to_string())?);
+                    text.push_str(&c.xml10_content());
                 }
             }
             Event::GeneralRef(r) => {
                 if current.is_some() && stack.len() > item_depth {
                     if let Ok(Some(ch)) = r.resolve_char_ref() {
                         text.push(ch);
-                    } else if let Ok(name) = r.decode() {
+                    } else {
+                        let name = r.xml10_content();
                         match quick_xml::escape::resolve_predefined_entity(&name) {
                             Some(resolved) => text.push_str(resolved),
                             None => {

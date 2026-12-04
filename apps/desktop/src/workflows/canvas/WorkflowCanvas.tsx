@@ -268,6 +268,9 @@ const NO_WAITS: readonly string[] = [];
 const FIT_PAD = 40;
 /** Room at the top for the toolbar drawn over the canvas (add a step, canvas or list, zoom). */
 const FIT_TOP = 72;
+/** fitView's margin around the drawing outside the page layout. React Flow 13
+ *  reads a bare number as pixels; 7% is what 0.15 gave in version 12. */
+const FIT_PADDING = '7%';
 
 type Flow = ReturnType<typeof useReactFlow>;
 
@@ -282,7 +285,7 @@ type Flow = ReturnType<typeof useReactFlow>;
  */
 function fitDrawing(flow: Flow, el: HTMLElement | null, fill: boolean): boolean {
   if (!fill || !el) {
-    void flow.fitView({ padding: 0.15 });
+    void flow.fitView({ padding: FIT_PADDING });
     return false;
   }
   const nodes = flow.getNodes();
@@ -618,7 +621,7 @@ function Canvas({
           onNodesChange={onNodesChange}
           nodeTypes={NODE_TYPES}
           fitView
-          fitViewOptions={{ padding: 0.15 }}
+          fitViewOptions={{ padding: FIT_PADDING }}
           minZoom={0.25}
           maxZoom={1.75}
           nodesDraggable={Boolean(editor?.onNodeDragStop)}

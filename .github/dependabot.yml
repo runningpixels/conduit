@@ -13,8 +13,15 @@ updates:
     # rfd is pinned to the version tauri-plugin-dialog uses (see the comment
     # in apps/desktop/src-tauri/Cargo.toml), so it moves with that plugin,
     # never on its own: a newer rfd would build a second copy.
+    # windows and webview2-com have the same rule: they must match the
+    # versions wry uses, or the WebView2 interfaces stop converting
+    # (`cast`, `?` on windows::core::Error) and the Windows build breaks.
+    # CI builds on Linux only, so a bump here can pass CI and still break
+    # main on Windows (#386).
     ignore:
       - dependency-name: 'rfd'
+      - dependency-name: 'windows'
+      - dependency-name: 'webview2-com'
     groups:
       tauri:
         patterns: ['tauri', 'tauri-*']
@@ -31,6 +38,12 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: 'chore(deps)'
+    # The @tauri-apps npm packages must stay on the same minor as the tauri
+    # crate, or the Tauri CLI refuses to build. They move with the Rust
+    # upgrade, never on their own (#385).
+    ignore:
+      - dependency-name: '@tauri-apps/*'
+        update-types: ['version-update:semver-minor', 'version-update:semver-major']
     groups:
       react:
         patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']

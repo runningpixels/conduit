@@ -35,7 +35,7 @@
   },
   "devDependencies": {
     "@formatjs/icu-messageformat-parser": "^3.5.23",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@tauri-apps/cli": "~2.12.6",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

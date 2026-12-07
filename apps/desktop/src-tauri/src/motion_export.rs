@@ -244,6 +244,31 @@ pub mod jobs {
 /// The message for a cancelled export; the renderer treats it as no error.
 pub const CANCELLED: &str = "cancelled";
 
+/// Of the renderers' errors, the first that isn't "cancelled", else
+/// "cancelled" if there was one.
+pub fn first_error(errors: impl Iterator<Item = String>) -> Option<String> {
+    let mut first = None;
+    for error in errors {
+        if error != CANCELLED {
+            return Some(error);
+        }
+        first.get_or_insert(error);
+    }
+    first
+}
+
+/// The export's result from the renderers' failure (if any) and the
+/// encoder's. A real failure wins over the "cancelled" it caused elsewhere:
+/// an encoder that fails closes the channel, so the renderers stop too, and
+/// a renderer that fails stops the encoder.
+pub fn outcome(rendered: Option<String>, encoded: Result<(), String>) -> Result<(), String> {
+    match (rendered, encoded) {
+        (None, encoded) => encoded,
+        (Some(error), Err(encoder_error)) if error == CANCELLED => Err(encoder_error),
+        (Some(error), _) => Err(error),
+    }
+}
+
 #[cfg(windows)]
 pub use windows_export::export_mp4;
 
@@ -263,8 +288,8 @@ mod windows_export {
     use windows::core::HSTRING;
 
     use super::{
-        encode::Mp4Writer, frames_for, partial_path, plan, png_to_bgra, pool_size, ExportPhase,
-        ExportProgress, ExportSpec, MotionInfo, Reorder, CANCELLED,
+        encode::Mp4Writer, first_error, frames_for, outcome, partial_path, plan, png_to_bgra,
+        pool_size, ExportPhase, ExportProgress, ExportSpec, MotionInfo, Reorder, CANCELLED,
     };
     use crate::artifact_frames::{ArtifactFrames, SCHEME};
 
@@ -605,15 +630,16 @@ mod windows_export {
             });
             futures::future::join_all(work).await
         };
-        if let Some(error) = rendered.iter().find_map(|r| r.as_ref().err()).cloned() {
+        let failed = first_error(rendered.into_iter().filter_map(Result::err));
+        if failed.is_some() {
             // Stop the encoder too: it won't get the frames it waits for.
             cancel.store(true, Ordering::SeqCst);
-            let _ = encoder.await;
-            return Err(error);
         }
-        encoder
+        let encoded = encoder
             .await
-            .map_err(|e| format!("Saving the video stopped: {e}"))?
+            .map_err(|e| format!("Saving the video stopped: {e}"))
+            .and_then(|r| r);
+        outcome(failed, encoded)
     }
 }
 
@@ -723,6 +749,43 @@ mod tests {
         assert_eq!(
             partial_path(p),
             std::path::Path::new("C:/videos/.water cycle.mp4.partial")
+        );
+    }
+
+    #[test]
+    fn the_failure_that_stopped_the_export_is_the_one_reported() {
+        let c = || CANCELLED.to_string();
+        let errs = |v: Vec<&str>| {
+            v.into_iter()
+                .map(String::from)
+                .collect::<Vec<_>>()
+                .into_iter()
+        };
+        assert_eq!(first_error(errs(vec![])), None);
+        assert_eq!(
+            first_error(errs(vec!["cancelled", "timed out", "cancelled"])).as_deref(),
+            Some("timed out")
+        );
+        assert_eq!(
+            first_error(errs(vec!["cancelled"])).as_deref(),
+            Some(CANCELLED)
+        );
+        // The encoder failed: the renderers saw the channel close.
+        assert_eq!(
+            outcome(Some(c()), Err("encoder broke".into())),
+            Err("encoder broke".into())
+        );
+        // The user cancelled: both sides say so.
+        assert_eq!(outcome(Some(c()), Err(c())), Err(c()));
+        // A renderer failed: the encoder was stopped because of it.
+        assert_eq!(
+            outcome(Some("page threw".into()), Err(c())),
+            Err("page threw".into())
+        );
+        assert_eq!(outcome(None, Ok(())), Ok(()));
+        assert_eq!(
+            outcome(None, Err("disk full".into())),
+            Err("disk full".into())
         );
     }
 

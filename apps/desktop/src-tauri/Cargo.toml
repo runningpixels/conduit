@@ -188,7 +188,7 @@ webkit2gtk = { version = "2.0", features = ["v2_38"] }
 # `windows` to start the browser with its DevTools pipe (browser/spawn_windows.rs).
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
-windows = { version = "0.101", features = [
+windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_Security_Authorization",

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Artifact } from '../../ipc/contracts';
 import { SpreadsheetRenderer, columnPixelWidth, spillWidth } from './SpreadsheetRenderer';
 import type { SpreadsheetCellView, SpreadsheetSheetView, SpreadsheetView } from './types';
@@ -264,6 +264,10 @@ describe('SpreadsheetRenderer', () => {
     expect(cellByText('row 1')).toBeTruthy();
     expect((container.querySelector('.sheet-body') as HTMLElement).style.height).toBe(`${5000 * 24}px`);
 
+    // findByRole resolves once the grid is in the DOM, which can be before the
+    // "new sheet starts at the top" effect has run. Flush it now, or the act()
+    // around fireEvent.scroll runs it after the scroll and resets to row 1.
+    await act(async () => {});
     const scroller = container.querySelector('.sheet-scroll') as HTMLElement;
     scroller.scrollTop = 24 * 3000;
     fireEvent.scroll(scroller);

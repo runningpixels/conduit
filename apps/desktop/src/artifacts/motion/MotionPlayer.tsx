@@ -1,20 +1,24 @@
 /// The bar under a motion artifact: play/pause, the time, a scrubber with a
-/// mark at each scene's start, the current scene and a loop toggle.
+/// mark at each scene's start, the current scene, a loop toggle and, where
+/// export is available, "Save as video" with its progress.
 ///
 /// Keys while the bar has focus: Space or K plays/pauses, ←/→ move one frame,
 /// Shift+←/→ one second, Home/End jump to the ends.
 
 import { useCallback, type KeyboardEvent } from 'react';
 import { useT } from '../../i18n';
-import { LoopIcon, PauseIcon, PlayIcon } from '../../icons';
+import { CloseIcon, DownloadIcon, LoopIcon, PauseIcon, PlayIcon } from '../../icons';
 import { formatMotionTime } from './motionMeta';
 import type { MotionPlayer as Player } from './useMotionPlayer';
+import { exportFraction, type MotionExporter } from './useMotionExport';
 
 export interface MotionPlayerProps {
   player: Player;
+  /** Absent where a video can't be saved (not Windows yet). */
+  exporter?: MotionExporter | null;
 }
 
-export function MotionPlayer({ player }: MotionPlayerProps) {
+export function MotionPlayer({ player, exporter }: MotionPlayerProps) {
   const t = useT();
   const { info, time, playing, loop } = player;
   const duration = info?.duration ?? 0;
@@ -51,6 +55,19 @@ export function MotionPlayer({ player }: MotionPlayerProps) {
   );
 
   const ready = info != null;
+  const exportState = exporter?.state ?? { status: 'idle' as const };
+  const saving = exportState.status === 'saving';
+  const percent = saving ? Math.floor(exportFraction(exportState.progress) * 100) : 0;
+  const notice =
+    exportState.status === 'saving'
+      ? exportState.progress && exportState.progress.phase !== 'preparing'
+        ? t('artifacts.motion.saving', { percent })
+        : t('artifacts.motion.preparing')
+      : exportState.status === 'saved'
+        ? t('artifacts.motion.saved', { name: exportState.name })
+        : exportState.status === 'failed'
+          ? t('artifacts.motion.saveFailed', { reason: exportState.reason })
+          : '';
   return (
     <div className="motion-player" role="group" aria-label={t('artifacts.motion.player')} onKeyDown={onKeyDown}>
       <button
@@ -108,10 +125,25 @@ export function MotionPlayer({ player }: MotionPlayerProps) {
             />
           ))}
       </div>
-      {currentLabel && (
-        <span className="motion-player-scene" title={currentLabel}>
-          {currentLabel}
+      {notice ? (
+        <span
+          className={`motion-player-export${exportState.status === 'failed' ? ' is-error' : ''}`}
+          role="status"
+          title={notice}
+        >
+          {saving && (
+            <span className="motion-player-export-bar" aria-hidden="true">
+              <span style={{ width: `${percent}%` }} />
+            </span>
+          )}
+          <span className="motion-player-export-text">{notice}</span>
         </span>
+      ) : (
+        currentLabel && (
+          <span className="motion-player-scene" title={currentLabel}>
+            {currentLabel}
+          </span>
+        )
       )}
       <button
         type="button"
@@ -123,6 +155,29 @@ export function MotionPlayer({ player }: MotionPlayerProps) {
       >
         <LoopIcon />
       </button>
+      {exporter &&
+        (saving ? (
+          <button
+            type="button"
+            className="icon-btn motion-player-save"
+            aria-label={t('artifacts.motion.cancelSave')}
+            title={t('artifacts.motion.cancelSave')}
+            onClick={exporter.cancel}
+          >
+            <CloseIcon />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="icon-btn motion-player-save"
+            aria-label={t('artifacts.motion.saveVideo')}
+            title={t('artifacts.motion.saveVideo')}
+            onClick={exporter.save}
+            disabled={!ready}
+          >
+            <DownloadIcon />
+          </button>
+        ))}
     </div>
   );
 }

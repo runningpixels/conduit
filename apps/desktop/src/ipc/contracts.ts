@@ -653,6 +653,13 @@ export interface KnowledgeImportProgress {
   chunksTotal: number;
 }
 
+/** Progress of a motion page being saved as a video (`motion_export.rs`). */
+export interface MotionExportProgress {
+  phase: 'preparing' | 'rendering' | 'finishing';
+  framesDone: number;
+  framesTotal: number;
+}
+
 export interface KnowledgeImportOutcome {
   status: KnowledgeImportStatus;
   documentId: string;

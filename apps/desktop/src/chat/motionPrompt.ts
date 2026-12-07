@@ -10,10 +10,18 @@
 import motionSystemText from '../prompts/motion-system.md?raw';
 import { promptText } from '../prompts/shared';
 import { VIDEO_CREATION_REGEX } from './artifactPrompt';
+import { isWindowsPlatform } from '../lib/shortcuts';
+
+/** What the user can do with a finished animation: saving it as a video is
+ *  on Windows only for now (`motion_export.rs`). */
+export const MOTION_SAVE_WINDOWS =
+  'The user can save the animation as an MP4 video with "Save as video" in the player bar; mention it once when you finish, briefly.';
+export const MOTION_SAVE_UNAVAILABLE =
+  'Saving an animation as a video file is not available on this platform yet: do not offer it.';
 
 /** The motion contract, appended to the system prompt on a motion turn. */
-export function motionSystemAppendix(): string {
-  return promptText(motionSystemText);
+export function motionSystemAppendix(canSaveVideo: boolean = isWindowsPlatform()): string {
+  return `${promptText(motionSystemText)}\n\n${canSaveVideo ? MOTION_SAVE_WINDOWS : MOTION_SAVE_UNAVAILABLE}`;
 }
 
 /** Wh-questions about animation ("what is motion graphics?") are answered in

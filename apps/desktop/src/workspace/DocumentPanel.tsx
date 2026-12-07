@@ -1459,6 +1459,7 @@ export function DocumentPanel({
                   // site data.
                   key={`${network.reloadToken}:${siteDataRevision}`}
                   {...props}
+                  title={effectiveArtifact.title}
                   onExternalLink={handleExternalLink}
                   onAskToFix={onAskToFix}
                   network={networkArtifactId ? network.handler : undefined}

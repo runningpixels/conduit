@@ -21,6 +21,12 @@ export function isMacPlatform(): boolean {
   return /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 }
 
+/** True on Windows, by the same signals as `isMacPlatform`. */
+export function isWindowsPlatform(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Win/.test(navigator.platform || navigator.userAgent);
+}
+
 /** The modifier glyph for the primary accelerator: `⌘` on macOS, `Ctrl` else. */
 export function modKey(): string {
   return isMacPlatform() ? '⌘' : 'Ctrl';

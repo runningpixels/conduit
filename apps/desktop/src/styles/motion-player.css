@@ -88,8 +88,43 @@
   color: var(--ink-3);
 }
 
+/* Saving as a video: progress, then "Saved …" or the error, where the scene
+   name usually sits. */
+.motion-player-export {
+  flex: 0 1 auto;
+  max-width: 40%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--ink-3);
+}
+.motion-player-export.is-error {
+  color: var(--warn);
+}
+.motion-player-export-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.motion-player-export-bar {
+  flex: none;
+  width: 64px;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--line-soft);
+  overflow: hidden;
+}
+.motion-player-export-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width var(--tap);
+}
+
 /* Phone layout: the scene name goes first. */
 @media (max-width: 720px) {
   .motion-player-scene { display: none; }
+  .motion-player-export-bar { display: none; }
   .motion-player-time { min-width: 0; }
 }

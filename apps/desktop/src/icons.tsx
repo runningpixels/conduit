@@ -198,6 +198,21 @@ export const SendIcon = (p: IconProps) => (
 export const StopIcon = (p: IconProps) => (
   <Svg {...p}><rect x="6" y="6" width="12" height="12" rx="2" /></Svg>
 );
+/** Motion player. */
+export const PlayIcon = (p: IconProps) => (
+  <Svg {...p}><path d="M7 4.5v15l12-7.5z" /></Svg>
+);
+export const PauseIcon = (p: IconProps) => (
+  <Svg {...p}><path d="M8 5v14M16 5v14" /></Svg>
+);
+export const LoopIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M17 2l3 3-3 3" />
+    <path d="M4 11V9a4 4 0 0 1 4-4h12" />
+    <path d="M7 22l-3-3 3-3" />
+    <path d="M20 13v2a4 4 0 0 1-4 4H4" />
+  </Svg>
+);
 /** Read aloud. */
 export const SpeakerIcon = (p: IconProps) => (
   <Svg {...p}>

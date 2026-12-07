@@ -1,0 +1,95 @@
+/* Motion artifact: the frame over the player bar (artifacts/motion/MotionPlayer.tsx). */
+
+.artifact-motion {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.artifact-motion-stage {
+  flex: 1;
+  min-height: 0;
+}
+.artifact-motion-stage .artifact-html-frame {
+  min-height: 240px;
+}
+
+.motion-player {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 6px var(--sp-3);
+  border-top: 1px solid var(--line-soft);
+  background: var(--bg-side);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+.motion-player .icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.motion-player-play svg {
+  fill: currentColor;
+}
+.motion-player-loop[aria-pressed='true'] {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.motion-player-time {
+  flex: none;
+  min-width: 8.5em;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+.motion-player-track {
+  position: relative;
+  flex: 1;
+  min-width: 80px;
+  display: flex;
+  align-items: center;
+}
+.motion-player-scrub {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.motion-player-scrub:disabled {
+  cursor: default;
+}
+.motion-player-scrub:focus-visible,
+.motion-player .icon-btn:focus-visible {
+  outline: var(--ring-width) solid var(--ring-color);
+  outline-offset: var(--ring-offset);
+}
+/* A tick at each scene's start, over the track. */
+.motion-player-mark {
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 12px;
+  margin: -6px 0 0 -1.5px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: var(--line-hi);
+  cursor: pointer;
+}
+.motion-player-mark:hover {
+  background: var(--accent);
+}
+.motion-player-scene {
+  flex: 0 1 auto;
+  max-width: 28%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-3);
+}
+
+/* Phone layout: the scene name goes first. */
+@media (max-width: 720px) {
+  .motion-player-scene { display: none; }
+  .motion-player-time { min-width: 0; }
+}

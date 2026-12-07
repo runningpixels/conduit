@@ -600,3 +600,69 @@ describe('HtmlArtifactRenderer full web access (ADR-007)', () => {
     expect(container.querySelector('iframe')!.getAttribute('srcdoc')).toContain(FULL_ACCESS_ARTIFACT_CSP);
   });
 });
+
+describe('HtmlArtifactRenderer motion pages', () => {
+  const motionHtml =
+    '<meta name="conduit-motion" content="size=9:16; fps=30">' +
+    '<section data-scene="a" data-duration="2"><h1>Hi</h1></section>';
+  const fromFrame = (container: HTMLElement, data: unknown) => {
+    const iframe = container.querySelector('iframe')!;
+    act(() => {
+      window.dispatchEvent(new MessageEvent('message', { data, source: iframe.contentWindow }));
+    });
+  };
+
+  it('injects the motion runtime only for a page with the motion header, before the body', () => {
+    const plain = assembleArtifactDoc('<p>x</p>', []);
+    expect(plain).not.toContain('__conduitMotion');
+    const doc = assembleArtifactDoc(motionHtml, [], true, 'light', undefined, false, [], null, undefined, {}, {
+      width: 1080,
+      height: 1920,
+      fps: 30,
+      poster: 0,
+      seed: 1,
+      duration: 10,
+    });
+    const runtimeAt = doc.indexOf('__conduitMotion');
+    expect(runtimeAt).toBeGreaterThan(doc.indexOf(ARTIFACT_TAURI_BRIDGE_BLOCK_SCRIPT));
+    expect(runtimeAt).toBeLessThan(doc.indexOf('<body>'));
+    expect(doc).toContain('"w":1080,"h":1920');
+    // The CSP is untouched: the runtime is inline, like every trusted script.
+    expect(doc).toContain(OFFLINE_ARTIFACT_CSP);
+  });
+
+  it('shows the player bar for a motion page and not for an ordinary one', () => {
+    const plain = render(<HtmlArtifactRenderer html="<p>x</p>" allowlist={[]} />);
+    expect(plain.queryByRole('group', { name: 'Animation controls' })).toBeNull();
+    plain.unmount();
+    const motion = render(<HtmlArtifactRenderer html={motionHtml} allowlist={[]} />);
+    expect(motion.getByRole('group', { name: 'Animation controls' })).toBeTruthy();
+    expect(motion.container.querySelector('iframe')!.getAttribute('srcdoc')).toContain('__conduitMotion');
+  });
+
+  it('fills the bar from the frame and sends its seeks to the frame', () => {
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
+    const { container, getByRole, getByText } = render(<HtmlArtifactRenderer html={motionHtml} allowlist={[]} />);
+    const iframe = container.querySelector('iframe')!;
+    const post = vi.spyOn(iframe.contentWindow!, 'postMessage').mockImplementation(() => {});
+    fireEvent.load(iframe);
+    expect(post).toHaveBeenCalledWith({ type: 'conduit:motion/hello' }, '*');
+    fromFrame(container, {
+      type: 'conduit:motion/info',
+      info: { duration: 2, fps: 30, width: 1080, height: 1920, poster: 0, scenes: [{ id: 'a', label: 'Intro', start: 0, duration: 2 }] },
+    });
+    expect(post).toHaveBeenCalledWith({ type: 'conduit:motion/seek', id: 1, t: 0 }, '*');
+    fromFrame(container, { type: 'conduit:motion/ready', id: 1, t: 0, stateful: false });
+    expect(getByText('0:00.0 / 0:02.0')).toBeTruthy();
+    expect(getByText('Intro')).toBeTruthy();
+    fireEvent.click(getByRole('button', { name: 'Pause' }));
+    expect(getByRole('button', { name: 'Play' })).toBeTruthy();
+    vi.restoreAllMocks();
+  });
+
+  it('ignores motion messages for a page without the header', () => {
+    const { container } = render(<HtmlArtifactRenderer html="<p>x</p>" allowlist={[]} />);
+    fromFrame(container, { type: 'conduit:motion/info', info: { duration: 2, fps: 30, width: 10, height: 10, poster: 0, scenes: [] } });
+    expect(container.querySelector('.motion-player')).toBeNull();
+  });
+});

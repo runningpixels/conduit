@@ -94,7 +94,7 @@ const INTENT_REGEX =
  * ("write a poem", "draft an email") stay general.
  */
 const DOCUMENT_CREATION_REGEX =
-  /\b(create|make|build|generate|write|draft|design|produce|put\s+together|turn\b.*\binto)\b.*\b(documents?|web\s?pages?|landing\s+pages?|html\s+pages?|one[- ]pagers?|pages?|reports?|guides?|cheat\s?sheets?|infographics?|brochures?|flyers?|newsletters?|html|markdown|dashboards?|(web\s?)?apps?|games?|calculators?|converters?|timers?|trackers?|viewers?|explorers?|monitors?|checkers?|finders?|lookups?|tickers?|quiz(zes)?|flash\s?cards?|visuali[sz]ations?|simulators?|animations?|spinners?|widgets?|kanban|sortable\s+tables?|interactive\s+\w+|pitch\s+decks?|slide\s?decks?|presentations?|templates?|websites?|forms?)\b/i;
+  /\b(create|make|build|generate|write|draft|design|produce|put\s+together|turn\b.*\binto)\b.*\b(documents?|web\s?pages?|landing\s+pages?|html\s+pages?|one[- ]pagers?|pages?|reports?|guides?|cheat\s?sheets?|infographics?|brochures?|flyers?|newsletters?|html|markdown|dashboards?|(web\s?)?apps?|games?|calculators?|converters?|timers?|trackers?|viewers?|explorers?|monitors?|checkers?|finders?|lookups?|tickers?|quiz(zes)?|flash\s?cards?|visuali[sz]ations?|simulators?|animations?|explainers?|motion\s+graphics?|spinners?|widgets?|kanban|sortable\s+tables?|interactive\s+\w+|pitch\s+decks?|slide\s?decks?|presentations?|templates?|websites?|forms?)\b/i;
 
 /**
  * "…and save it as a document" names the deliverable without a creation verb
@@ -113,6 +113,15 @@ const DOCUMENT_SAVE_REGEX =
  * tools, the same model wrote these through them without trouble. */
 
 /**
+ * A video, GIF or clip as the thing being made ("make a 30-second explainer
+ * video", "turn this into a short animated clip"): a motion page. Only the
+ * object of the verb counts, so "write a script for my video" and "make a
+ * summary of this video" stay what they were.
+ */
+export const VIDEO_CREATION_REGEX =
+  /\b(?:make|create|build|generate|produce|render|design|turn\b.{0,60}\binto)\s+(?:me\s+|us\s+)?(?:(?:a|an|one|some|short|quick|simple|little|animated|explainer|promo|intro|\d+[- ]?(?:s|sec|second|min|minute)s?)[\s,-]+)*(?:videos?|gifs?|mp4s?|clips?)\b/i;
+
+/**
  * Returns true when the user prompt indicates intent to create an artifact.
  * Matches phrases like "create a new artifact html" or "artifact json", but
  * returns false for informational questions ("what is an html artifact?") so
@@ -125,6 +134,7 @@ export function looksLikeArtifactCreationRequest(prompt: string): boolean {
   return (
     INTENT_REGEX.test(trimmed) ||
     DOCUMENT_CREATION_REGEX.test(trimmed) ||
-    DOCUMENT_SAVE_REGEX.test(trimmed)
+    DOCUMENT_SAVE_REGEX.test(trimmed) ||
+    VIDEO_CREATION_REGEX.test(trimmed)
   );
 }

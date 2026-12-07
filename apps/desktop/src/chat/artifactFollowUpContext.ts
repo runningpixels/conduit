@@ -8,6 +8,7 @@ import {
   type DocumentTurnIntent,
 } from './documentTurnIntent';
 import { looksLikeArtifactCreationRequest } from './artifactPrompt';
+import { looksLikeMotionRequest } from './motionPrompt';
 import { detectArtifactCandidates } from './artifactCandidates';
 
 /** Document artifact kinds supported for follow-up edit context. */
@@ -390,6 +391,13 @@ export function resolveTurnDocumentScope(
   // fresh chat) would get edit tools only, which need an existing artifact_id.
   if (classified === 'edit' && !hasDocumentInScope(history, listed, preferredId)) {
     return { toolIntent: 'general', forceEdit: false, fromScope: false };
+  }
+  // An animation asked for with no document to change ("animate how a bill
+  // becomes law", or in another language): the creation rules miss it, and
+  // without the document tools the page would only be code in the reply, not
+  // something that plays. With a document open, "animate the title" edits it.
+  if (looksLikeMotionRequest(prompt)) {
+    return { toolIntent: 'create', forceEdit: false, fromScope: false };
   }
   return { toolIntent: undefined, forceEdit: false, fromScope: false };
 }

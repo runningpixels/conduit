@@ -104,6 +104,7 @@ import {
   CONDUIT_ARTIFACT_SYSTEM_APPENDIX,
   looksLikeArtifactCreationRequest,
 } from './artifactPrompt';
+import { isMotionTurn, motionSystemAppendix } from './motionPrompt';
 import {
   composeSystemPrompt,
   joinExtraSystemSections,
@@ -502,6 +503,8 @@ export interface ChatRequestOverrides {
   /** This chat's artifacts: the tool history names the documents earlier
    *  turns wrote by their artifact ids. */
   artifacts?: readonly HistoryNoteArtifact[];
+  /** The turn is a motion page whatever its wording (an app-authored prompt). */
+  motion?: boolean;
 }
 
 /**
@@ -626,6 +629,9 @@ export function buildProviderRequest(
   // tool itself, selected below from this same flag) would be spent
   // teaching the model about a capability the app cannot let the user use.
   const isBrandIntent = !bound && looksLikeBrandThemeRequest(prompt) && allowUserBranding;
+  // The motion contract (motionPrompt.ts): a turn asking for an animation or
+  // a video, or revising a motion page, so an edit keeps its header and scenes.
+  const isMotionIntent = !bound && isMotionTurn(prompt, followUpArtifact?.content, chatOverrides?.motion);
   const searchActive = searchBackend === 'hosted' || searchBackend === 'local';
   // Hosted only: inject ProviderRequest.web_search. Local turns declare
   // web_search/web_fetch as function tools instead — never both.
@@ -719,6 +725,7 @@ export function buildProviderRequest(
         ? []
         : [CONDUIT_ARTIFACT_SYSTEM_APPENDIX(toolDefinitions.map((tool) => tool.name), { network: artifactNetworkAvailable(settings) })]),
       ...(isBrandIntent ? [CONDUIT_BRAND_SYSTEM_APPENDIX()] : []),
+      ...(isMotionIntent ? [motionSystemAppendix()] : []),
     ],
     resolveUserInstructions(settings, chatOverrides?.userInstructions, chatOverrides?.project),
     chatOverrides?.extraSystemSections,
@@ -985,6 +992,8 @@ interface HandleSendOverride {
   research?: boolean;
   /** The turn asks for an image whatever its wording (Home's Image tile). */
   image?: boolean;
+  /** The turn asks for a motion page whatever its wording or language. */
+  motion?: boolean;
   /** Write this reply further instead of answering a new message: the last
    *  reply, cut off at the output limit. `text` is then the question it
    *  answers (it picks the turn's tools), and no user turn is added. */
@@ -2732,6 +2741,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
         draftSources: draftChat ? draftPromptSources() : undefined,
         draftResearch,
         artifacts,
+        motion: override?.motion,
       },
     );
     // A continuation runs under the reply's own request id: its events extend

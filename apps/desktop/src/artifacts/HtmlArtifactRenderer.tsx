@@ -97,6 +97,11 @@ import {
   type PageBridgeOutcome,
 } from './pageBridge';
 import { declaredCapabilities, declaredInputs } from './networkHosts';
+import { parseMotionMeta, type MotionMeta } from './motion/motionMeta';
+import { buildMotionRuntimeScript } from './motion/motionRuntime';
+import { parseMotionFrameMessage } from './motion/motionMessages';
+import { useMotionPlayer } from './motion/useMotionPlayer';
+import { MotionPlayer } from './motion/MotionPlayer';
 
 export type ArtifactColorScheme = 'light' | 'dark';
 
@@ -308,6 +313,7 @@ export function assembleArtifactDoc(
   inputs: Record<string, unknown> | null = null,
   lang?: string,
   access: { fullWebAccess?: boolean; reportBlocked?: boolean } = {},
+  motion: MotionMeta | null = null,
 ): string {
   const full = access.fullWebAccess === true;
   const csp = full
@@ -327,6 +333,10 @@ export function assembleArtifactDoc(
     `<style>${reset}</style>` +
     extra +
     `<script>${ARTIFACT_TAURI_BRIDGE_BLOCK_SCRIPT}${reporter}${ARTIFACT_WEBRTC_BLOCK_SCRIPT}${ARTIFACT_RUNTIME_ERROR_SCRIPT}${ARTIFACT_LINK_INTERCEPTOR_SCRIPT}${ARTIFACT_FORM_SUBMIT_SCRIPT}${buildShortcutForwarderScript()}${network ? ARTIFACT_NETWORK_BRIDGE_SCRIPT : ''}${hasPageBridge ? buildPageBridgeScript(capabilities, inputs) : ''}</script>` +
+    // A motion page (`motion/motionMeta.ts`): the clock and stage must be in
+    // place before any of the page's own scripts run. Its own <script> so a
+    // runtime failure can't take the trusted scripts above down with it.
+    (motion ? `<script>${buildMotionRuntimeScript(motion)}</script>` : '') +
     `</head><body>${html}</body></html>`
   );
 }
@@ -380,6 +390,13 @@ export function HtmlArtifactRenderer({
     bakedInputValuesRef.current = inputValues;
   }
   const bakedInputs = declaresInputs && bakedInputValuesRef.current != null ? bakedInputValuesRef.current : null;
+  // A motion page (`<meta name="conduit-motion">`) gets the runtime and the
+  // player bar. Keyed on the content string so a re-render doesn't rebuild.
+  const motionKey = useMemo(() => {
+    const meta = parseMotionMeta(html);
+    return meta ? JSON.stringify(meta) : '';
+  }, [html]);
+  const motion = useMemo(() => (motionKey ? (JSON.parse(motionKey) as MotionMeta) : null), [motionKey]);
   const srcdoc = useMemo(
     () =>
       assembleArtifactDoc(
@@ -393,8 +410,9 @@ export function HtmlArtifactRenderer({
         bakedInputs,
         locale,
         { fullWebAccess, reportBlocked: reportsBlocked },
+        motion,
       ),
-    [html, allowlist, styledPreview, colorScheme, themingKind, themeRevision, t, hasNetwork, capabilities, bakedInputs, locale, fullWebAccess, reportsBlocked],
+    [html, allowlist, styledPreview, colorScheme, themingKind, themeRevision, t, hasNetwork, capabilities, bakedInputs, locale, fullWebAccess, reportsBlocked, motion],
   );
   const frameSource = useArtifactFrameSource(srcdoc, fullWebAccess, fullWebAccess ? principal : undefined);
   // The page's own origin, when it has one: messages go to it exactly and are
@@ -407,8 +425,22 @@ export function HtmlArtifactRenderer({
   const onExternalLinkRef = useRef(onExternalLink);
   onExternalLinkRef.current = onExternalLink;
 
+  // Motion: a fresh frame of the same document when a page that used timers
+  // must be wound back (`useMotionPlayer`).
+  const [motionReload, setMotionReload] = useState(0);
+  const motionPlayer = useMotionPlayer({
+    post: (message) => iframeRef.current?.contentWindow?.postMessage(message, pageOriginRef.current ?? '*'),
+    reduceMotion: document.documentElement.getAttribute('data-reduce-motion') === 'on',
+    reload: () => setMotionReload((n) => n + 1),
+  });
+  const motionPlayerRef = useRef(motionPlayer);
+  motionPlayerRef.current = motionPlayer;
+  const motionRef = useRef(motion);
+  motionRef.current = motion;
+
   const handleLoad = useCallback(() => {
     setLoaded(true);
+    if (motionRef.current) motionPlayerRef.current.onFrameLoad();
   }, []);
   // The first error the current page threw; a new document starts clean.
   const [runtimeError, setRuntimeError] = useState<ArtifactRuntimeError | null>(null);
@@ -453,6 +485,13 @@ export function HtmlArtifactRenderer({
       const origin = pageOriginRef.current;
       if (origin && event.origin !== origin) return;
       const targetOrigin = origin ?? '*';
+      if (motionRef.current) {
+        const motionMessage = parseMotionFrameMessage(event.data);
+        if (motionMessage) {
+          motionPlayerRef.current.onMessage(motionMessage);
+          return;
+        }
+      }
       const shortcut = parseArtifactShortcutMessage(event.data);
       if (shortcut) {
         replayShortcut(shortcut);
@@ -538,8 +577,8 @@ export function HtmlArtifactRenderer({
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
-  return (
-    <div className="artifact-html-wrapper" style={{ position: 'relative', width: '100%', height: '100%' }}>
+  const frameArea = (
+    <>
       {!loaded && (
         <div className="artifact-skeleton" style={{ position: 'absolute', inset: 0, zIndex: 1 }} />
       )}
@@ -549,7 +588,8 @@ export function HtmlArtifactRenderer({
         <iframe
           // Sandbox flags apply from a frame's next navigation; a new frame
           // whenever the origin changes keeps them in step with its `src`.
-          key={pageOrigin ?? 'opaque'}
+          // A motion reload is a new frame of the same document.
+          key={`${pageOrigin ?? 'opaque'}:${motionReload}`}
           ref={iframeRef}
           className="artifact-html-frame"
           title={t('artifacts.html.previewTitle')}
@@ -594,6 +634,22 @@ export function HtmlArtifactRenderer({
           </button>
         </div>
       )}
+    </>
+  );
+
+  if (!motion) {
+    return (
+      <div className="artifact-html-wrapper" style={{ position: 'relative', width: '100%', height: '100%' }}>
+        {frameArea}
+      </div>
+    );
+  }
+  return (
+    <div className="artifact-html-wrapper artifact-motion" style={{ width: '100%', height: '100%' }}>
+      <div className="artifact-motion-stage" style={{ position: 'relative' }}>
+        {frameArea}
+      </div>
+      <MotionPlayer player={motionPlayer} />
     </div>
   );
 }

@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useT } from '../../i18n';
 import { cancelMotionExport, exportMotionVideo } from '../../ipc/client';
-import type { MotionExportProgress } from '../../ipc/contracts';
+import type { MotionExportFormat, MotionExportProgress } from '../../ipc/contracts';
 import { isWindowsPlatform } from '../../lib/shortcuts';
 
 export type MotionExportState =
@@ -18,7 +18,7 @@ export type MotionExportState =
 
 export interface MotionExporter {
   state: MotionExportState;
-  save: () => void;
+  save: (format: MotionExportFormat) => void;
   cancel: () => void;
 }
 
@@ -65,7 +65,7 @@ export function useMotionExport(buildDocument: () => string, title: string): Mot
     [],
   );
 
-  const save = useCallback(() => {
+  const save = useCallback((format: MotionExportFormat) => {
     if (jobRef.current) return;
     const jobId = newJobId();
     jobRef.current = jobId;
@@ -75,10 +75,11 @@ export function useMotionExport(buildDocument: () => string, title: string): Mot
         const saved = await exportMotionVideo(
           jobId,
           buildRef.current(),
+          format,
           titleRef.current,
-          t('artifacts.motion.saveVideoDialog'),
+          t(format === 'gif' ? 'artifacts.motion.saveGifDialog' : 'artifacts.motion.saveVideoDialog'),
           // Format names are not translated (D7).
-          'MP4',
+          format === 'gif' ? 'GIF' : 'MP4',
           (progress) => {
             if (jobRef.current === jobId) setState({ status: 'saving', progress });
           },

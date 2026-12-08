@@ -122,6 +122,19 @@
   transition: width var(--tap);
 }
 
+/* "Save as video" opens upward: the bar sits at the bottom of the panel. */
+.motion-player-save-wrap {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+}
+.motion-player-save-menu {
+  top: auto;
+  bottom: calc(100% + 6px);
+  right: 0;
+  min-width: 168px;
+}
+
 /* Phone layout: the scene name goes first. */
 @media (max-width: 720px) {
   .motion-player-scene { display: none; }

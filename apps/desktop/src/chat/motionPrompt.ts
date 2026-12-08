@@ -15,7 +15,7 @@ import { isWindowsPlatform } from '../lib/shortcuts';
 /** What the user can do with a finished animation: saving it as a video is
  *  on Windows only for now (`motion_export.rs`). */
 export const MOTION_SAVE_WINDOWS =
-  'The user can save the animation as an MP4 video with "Save as video" in the player bar; mention it once when you finish, briefly.';
+  'The user can save the animation as an MP4 video or an animated GIF with "Save as video" in the player bar; mention it once when you finish, briefly.';
 export const MOTION_SAVE_UNAVAILABLE =
   'Saving an animation as a video file is not available on this platform yet: do not offer it.';
 

@@ -4,11 +4,11 @@
 use tauri::ipc::Channel;
 use tauri::State;
 
-use crate::motion_export::{self, ExportProgress};
+use crate::motion_export::{self, ExportFormat, ExportProgress};
 #[cfg(windows)]
 use crate::slides_export::{self, MAX_EXPORT_BYTES};
 
-/// Save a motion page as an MP4 through the native save dialog.
+/// Save a motion page as an MP4 or a GIF through the native save dialog.
 ///
 /// `Ok(None)` when the dialog is dismissed or the export is cancelled
 /// (`cancel_motion_export` with the same `job_id`); nothing is left on disk
@@ -20,6 +20,7 @@ pub async fn export_motion_video(
     args: State<'_, crate::webview_args::MainWebviewArgs>,
     job_id: String,
     html: String,
+    format: ExportFormat,
     title: String,
     dialog_title: String,
     filter_name: String,
@@ -32,6 +33,7 @@ pub async fn export_motion_video(
             &args,
             &job_id,
             &html,
+            &format,
             &title,
             &dialog_title,
             &filter_name,
@@ -53,7 +55,8 @@ pub async fn export_motion_video(
         // the OS dialog (nothing may type into it). Not in a release build.
         #[cfg(debug_assertions)]
         let preset = std::env::var_os("CONDUIT_DEV_MOTION_EXPORT_DIR").map(|dir| {
-            std::path::PathBuf::from(dir).join(slides_export::suggested_file_name(name, "mp4"))
+            std::path::PathBuf::from(dir)
+                .join(slides_export::suggested_file_name(name, format.extension()))
         });
         #[cfg(not(debug_assertions))]
         let preset: Option<std::path::PathBuf> = None;
@@ -62,10 +65,10 @@ pub async fn export_motion_video(
             None => {
                 super::slides::pick_deck_save_path(
                     &app,
-                    "mp4",
+                    format.extension(),
                     &dialog_title,
                     &filter_name,
-                    &slides_export::suggested_file_name(name, "mp4"),
+                    &slides_export::suggested_file_name(name, format.extension()),
                 )
                 .await?
             }
@@ -74,7 +77,7 @@ pub async fn export_motion_video(
             return Ok(None);
         };
         let cancel = motion_export::jobs::start(&job_id);
-        let result = motion_export::export_mp4(&app, &args.0, html, &path, cancel, move |p| {
+        let result = motion_export::export(&app, &args.0, html, &path, format, cancel, move |p| {
             let _ = on_progress.send(p);
         })
         .await;

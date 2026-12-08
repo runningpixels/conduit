@@ -202,12 +202,7 @@ mod tests {
     /// A real encode: 45 frames of a moving bar at 320x180, read back.
     #[test]
     fn frames_become_a_playable_mp4_of_the_right_length() {
-        let spec = ExportSpec {
-            width: 320,
-            height: 180,
-            fps: 30,
-            frames: 45,
-        };
+        let spec = ExportSpec::mp4(320, 180, 30, 45);
         let dir = tempfile::tempdir().unwrap();
         // Not an .mp4 name: the container is set explicitly.
         let path = dir.path().join(".clip.mp4.partial");
@@ -230,12 +225,7 @@ mod tests {
 
     #[test]
     fn a_frame_of_the_wrong_size_is_refused() {
-        let spec = ExportSpec {
-            width: 64,
-            height: 64,
-            fps: 30,
-            frames: 1,
-        };
+        let spec = ExportSpec::mp4(64, 64, 30, 1);
         let dir = tempfile::tempdir().unwrap();
         let mut writer = Mp4Writer::create(&dir.path().join("x.mp4"), &spec).unwrap();
         assert!(writer.write(0, &[0; 10]).is_err());

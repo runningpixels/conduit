@@ -27,6 +27,12 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+/** Open the save menu and pick a format. */
+function saveAs(view: ReturnType<typeof render>, item: 'MP4 video' | 'Animated GIF' = 'MP4 video') {
+  fireEvent.click(view.getByRole('button', { name: 'Save as video' }));
+  fireEvent.click(view.getByRole('menuitem', { name: item }));
+}
+
 /** A motion page whose frame has reported its info, so the bar is ready. */
 function renderReady(props: { title?: string; allowlist?: string[] } = {}) {
   const view = render(<HtmlArtifactRenderer html={motionHtml} allowlist={props.allowlist ?? []} title={props.title} />);
@@ -50,10 +56,12 @@ function renderReady(props: { title?: string; allowlist?: string[] } = {}) {
 describe('saving a motion page as a video', () => {
   it('sends the document the player shows, offline, named after the page', async () => {
     exportMotionVideo.mockResolvedValue('C:\\Videos\\Tides.mp4');
-    const { getByRole, findByText } = renderReady({ title: 'Tides', allowlist: ['https://cdn.example.com'] });
-    fireEvent.click(getByRole('button', { name: 'Save as video' }));
+    const view = renderReady({ title: 'Tides', allowlist: ['https://cdn.example.com'] });
+    const { findByText } = view;
+    saveAs(view);
     expect(exportMotionVideo).toHaveBeenCalledTimes(1);
-    const [jobId, doc, title, dialogTitle, filter] = exportMotionVideo.mock.calls[0] as [string, string, string, string, string];
+    const [jobId, doc, format, title, dialogTitle, filter] = exportMotionVideo.mock.calls[0] as string[];
+    expect(format).toBe('mp4');
     expect(jobId).toBeTruthy();
     expect(doc).toContain('__conduitMotion');
     expect(doc).toContain('"w":1920,"h":1080');
@@ -71,13 +79,15 @@ describe('saving a motion page as a video', () => {
     let report: (p: MotionExportProgress) => void = () => {};
     let finish: (v: string | null) => void = () => {};
     exportMotionVideo.mockImplementation(
-      (_j: string, _d: string, _t: string, _dt: string, _f: string, onProgress: (p: MotionExportProgress) => void) => {
+      (...args: unknown[]) => {
+        const onProgress = args[6] as (p: MotionExportProgress) => void;
         report = onProgress;
         return new Promise((resolve) => (finish = resolve));
       },
     );
-    const { getByRole, getByText, queryByRole } = renderReady();
-    fireEvent.click(getByRole('button', { name: 'Save as video' }));
+    const view = renderReady();
+    const { getByRole, getByText, queryByRole } = view;
+    saveAs(view);
     expect(getByText('Preparing the video…')).toBeTruthy();
     act(() => report({ phase: 'rendering', framesDone: 30, framesTotal: 60 }));
     expect(getByText('Saving the video… 50%')).toBeTruthy();
@@ -93,16 +103,16 @@ describe('saving a motion page as a video', () => {
 
   it('says why when saving fails', async () => {
     exportMotionVideo.mockRejectedValue(new Error('This animation is longer than 120 seconds.'));
-    const { getByRole, findByText } = renderReady();
-    fireEvent.click(getByRole('button', { name: 'Save as video' }));
-    expect(await findByText("Couldn't save the video. This animation is longer than 120 seconds.")).toBeTruthy();
+    const view = renderReady();
+    saveAs(view);
+    expect(await view.findByText("Couldn't save the video. This animation is longer than 120 seconds.")).toBeTruthy();
   });
 
   it('an export still running when the page goes away is stopped', () => {
     exportMotionVideo.mockReturnValue(new Promise(() => {}));
-    const { getByRole, unmount } = renderReady();
-    fireEvent.click(getByRole('button', { name: 'Save as video' }));
-    unmount();
+    const view = renderReady();
+    saveAs(view);
+    view.unmount();
     expect(cancelMotionExport).toHaveBeenCalledWith(exportMotionVideo.mock.calls[0][0]);
   });
 
@@ -115,9 +125,17 @@ describe('saving a motion page as a video', () => {
 
   it('the CSP of an ordinary motion page is the offline one', () => {
     exportMotionVideo.mockResolvedValue(null);
-    const { getByRole } = renderReady();
-    fireEvent.click(getByRole('button', { name: 'Save as video' }));
+    saveAs(renderReady());
     expect(exportMotionVideo.mock.calls[0][1]).toContain(OFFLINE_ARTIFACT_CSP);
+  });
+
+  it('saves a GIF from the same menu', async () => {
+    exportMotionVideo.mockResolvedValue('C:\\Videos\\Tides.gif');
+    const view = renderReady({ title: 'Tides' });
+    saveAs(view, 'Animated GIF');
+    const [, , format, , dialogTitle, filter] = exportMotionVideo.mock.calls[0] as string[];
+    expect([format, dialogTitle, filter]).toEqual(['gif', 'Save the animation as a GIF', 'GIF']);
+    expect(await view.findByText('Saved Tides.gif')).toBeTruthy();
   });
 });
 

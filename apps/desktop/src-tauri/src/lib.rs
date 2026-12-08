@@ -50,6 +50,7 @@ pub mod logo;
 pub mod mcp_oauth;
 pub mod mcp_registry;
 pub mod message_preview;
+pub mod motion_export;
 pub mod page_llm;
 pub mod page_server;
 pub mod paths;

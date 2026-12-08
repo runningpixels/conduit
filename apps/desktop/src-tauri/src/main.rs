@@ -274,6 +274,8 @@ fn main() {
             export_deck_html,
             export_deck_pdf,
             export_deck_pptx,
+            export_motion_video,
+            cancel_motion_export,
             list_browsers,
             reset_browser_profile,
             open_in_agent_browser,

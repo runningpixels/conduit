@@ -171,6 +171,10 @@ tempfile = "3"
 # Text renders with the system fonts; no raster images are read.
 resvg = { version = "0.50.0", default-features = false, features = ["text", "system-fonts"] }
 
+# Motion export: decode the captured PNG frames before encoding them.
+# Already in the graph (resvg, image) at this version.
+png = "0.18"
+
 # Unix only: the browser tools put the DevTools pipe on the browser's fds 3
 # and 4 (`fcntl`/`dup2` between fork and exec). Already in the graph.
 [target.'cfg(unix)'.dependencies]
@@ -190,6 +194,7 @@ webkit2gtk = { version = "2.0", features = ["v2_38"] }
 webview2-com = "0.39"
 windows = { version = "0.62", features = [
     "Win32_Foundation",
+    "Win32_Media_MediaFoundation",
     "Win32_Security",
     "Win32_Security_Authorization",
     "Win32_Storage_EnhancedStorage",

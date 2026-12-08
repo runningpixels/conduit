@@ -126,6 +126,7 @@ import type {
   KnowledgeDocument,
   KnowledgeImportOutcome,
   KnowledgeImportProgress,
+  MotionExportProgress,
   KnowledgePassage,
   SearchMessagesRequest,
   SearchResult,
@@ -671,6 +672,37 @@ export async function exportDeckPptx(
   scenes: DeckSceneSlide[] | null = null,
 ): Promise<string | null> {
   return invokeCommand<string | null>('export_deck_pptx', { deckId, dialogTitle, filterName, scenes });
+}
+
+/**
+ * Saves a motion page as an MP4 through the native save dialog (Windows).
+ * `html` is the document the player shows (`assembleArtifactDoc` with the
+ * motion runtime). Resolves the saved path, or null when the dialog is
+ * dismissed or the export is cancelled with `cancelMotionExport(jobId)`.
+ */
+export async function exportMotionVideo(
+  jobId: string,
+  html: string,
+  title: string,
+  dialogTitle: string,
+  filterName: string,
+  onProgress?: (progress: MotionExportProgress) => void,
+): Promise<string | null> {
+  const channel = new Channel<MotionExportProgress>();
+  if (onProgress) channel.onmessage = onProgress;
+  return invokeCommand<string | null>('export_motion_video', {
+    jobId,
+    html,
+    title,
+    dialogTitle,
+    filterName,
+    onProgress: channel,
+  });
+}
+
+/** Stops a running video export; nothing is left on disk. */
+export async function cancelMotionExport(jobId: string): Promise<void> {
+  return invokeCommand<void>('cancel_motion_export', { jobId });
 }
 
 // =============================================================================

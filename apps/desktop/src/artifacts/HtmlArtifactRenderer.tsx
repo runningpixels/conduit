@@ -102,12 +102,15 @@ import { buildMotionRuntimeScript } from './motion/motionRuntime';
 import { parseMotionFrameMessage } from './motion/motionMessages';
 import { useMotionPlayer } from './motion/useMotionPlayer';
 import { MotionPlayer } from './motion/MotionPlayer';
+import { useMotionExport } from './motion/useMotionExport';
 
 export type ArtifactColorScheme = 'light' | 'dark';
 
 export interface HtmlArtifactRendererProps {
   /** The model-generated HTML document fragment (inserted into the iframe body). */
   html: string;
+  /** The document's title: a motion page saved as a video is named after it. */
+  title?: string;
   /** User-managed remote allowlist (validated http(s) origins only). */
   allowlist: string[];
   /** Whether to inject richer app-like baseline styles (typography etc.). */
@@ -343,6 +346,7 @@ export function assembleArtifactDoc(
 
 export function HtmlArtifactRenderer({
   html,
+  title,
   allowlist,
   styledPreview = true,
   colorScheme = 'light',
@@ -435,6 +439,27 @@ export function HtmlArtifactRenderer({
   });
   const motionPlayerRef = useRef(motionPlayer);
   motionPlayerRef.current = motionPlayer;
+  // Saving as a video renders the document the player shows, built when asked
+  // for: offline (no network bridge; the allowlist CSP still applies), with
+  // no page bridge, since nothing answers it in the export window.
+  const buildMotionExportDoc = useCallback(
+    () =>
+      assembleArtifactDoc(
+        html,
+        allowlist,
+        styledPreview,
+        colorScheme,
+        themingKind === 'tokens' ? readResolvedTokens() : undefined,
+        false,
+        [],
+        null,
+        locale,
+        {},
+        motion,
+      ),
+    [html, allowlist, styledPreview, colorScheme, themingKind, locale, motion],
+  );
+  const motionExporter = useMotionExport(buildMotionExportDoc, title ?? '');
   const motionRef = useRef(motion);
   motionRef.current = motion;
 
@@ -649,7 +674,7 @@ export function HtmlArtifactRenderer({
       <div className="artifact-motion-stage" style={{ position: 'relative' }}>
         {frameArea}
       </div>
-      <MotionPlayer player={motionPlayer} />
+      <MotionPlayer player={motionPlayer} exporter={motionExporter} />
     </div>
   );
 }

@@ -5,7 +5,14 @@ import { looksLikeArtifactCreationRequest } from './artifactPrompt';
 import { resolveTurnDocumentScope } from './artifactFollowUpContext';
 import { selectBuiltinTurnTools } from './agentTools';
 import { buildProviderRequest } from './ChatView';
-import { isMotionDocument, isMotionTurn, looksLikeMotionRequest, motionSystemAppendix } from './motionPrompt';
+import {
+  isMotionDocument,
+  isMotionTurn,
+  looksLikeMotionRequest,
+  MOTION_SAVE_UNAVAILABLE,
+  MOTION_SAVE_WINDOWS,
+  motionSystemAppendix,
+} from './motionPrompt';
 
 const settings = {
   activeProvider: 'openai',
@@ -77,8 +84,12 @@ describe('motionSystemAppendix', () => {
     expect(example).toContain("motion.countUp('#orders', 0, 12840, 'stat')");
   });
 
-  it('does not promise a video file before export exists', () => {
-    expect(text).toMatch(/Do not claim it can be saved as a video file/);
+  it('offers saving as a video only where the app can do it', () => {
+    expect(text).toMatch(/You do not make video files yourself/);
+    expect(motionSystemAppendix(true)).toContain(MOTION_SAVE_WINDOWS);
+    expect(motionSystemAppendix(true)).not.toContain(MOTION_SAVE_UNAVAILABLE);
+    expect(motionSystemAppendix(false)).toContain(MOTION_SAVE_UNAVAILABLE);
+    expect(motionSystemAppendix(false)).not.toContain('Save as video');
   });
 
   it('stays a modest addition to the system prompt', () => {

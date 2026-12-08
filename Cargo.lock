@@ -894,6 +894,7 @@ dependencies = [
  "mcp-runtime",
  "objc2-app-kit",
  "pdf-extract",
+ "png 0.18.1",
  "provider-core",
  "pulldown-cmark",
  "quick-xml 0.42.0",

@@ -166,6 +166,8 @@ Unter Windows rendert **Als Video speichern** sie auf Ihrem Computer als MP4
 oder als animiertes GIF in Schleife, bis 120 Sekunden. Unter macOS und Linux
 laufen Animationen in der App, lassen sich aber noch nicht als Video speichern.
 
+![Die Wasserkreislauf-Animation neben dem Chat, angehalten bei Schritt 03, „Precipitation“: links eine große Schrittnummer mit Überschrift, rechts ein Ring mit vier Schrittpunkten und einem wandernden Bogen, darin Regen aus einer grauen Wolke, darunter die Leiste mit Wiedergabe, Zeit, Zeitleiste mit einer Markierung je Szene, Wiederholen und „Save as video“](./docs/assets/screenshot-motion.webp)
+
 ### Antworten aus Ihren eigenen Dokumenten
 
 **Dokumente** enthält Sammlungen Ihrer eigenen Dateien (Klartext, Markdown, CSV, HTML,

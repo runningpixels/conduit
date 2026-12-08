@@ -168,6 +168,8 @@ en GIF animé qui tourne en boucle, jusqu'à 120 secondes. Sous macOS et Linux,
 les animations se lisent dans l'application mais ne peuvent pas encore être
 enregistrées en vidéo.
 
+![L'animation du cycle de l'eau ouverte à côté de la conversation, en pause à l'étape 03, « Precipitation » : à gauche un grand numéro d'étape avec son titre, à droite un anneau de quatre repères avec un arc qui avance, et de la pluie qui tombe d'un nuage gris à l'intérieur, avec dessous la barre de lecture, la durée, un curseur avec un repère par scène, la boucle et « Save as video »](./docs/assets/screenshot-motion.webp)
+
 ### Des réponses tirées de vos propres documents
 
 **Documents** réunit des collections de vos fichiers (texte brut, Markdown, CSV, HTML,

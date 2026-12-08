@@ -1,122 +1,207 @@
 <!doctype html>
 <html lang="{{lang}}"><head>
 <meta charset="utf-8">
-<meta name="conduit-motion" content="size=16:9; fps=30; poster=7">
+<meta name="conduit-motion" content="size=16:9; fps=30; poster=16">
 <title>{{title}}</title>
 <style>
-  body { margin: 0; background: linear-gradient(#38bdf8, #bae6fd 70%); color: #0b1f33; font-family: system-ui, "Segoe UI", sans-serif; overflow: hidden; }
+  body { margin: 0; background: radial-gradient(1400px 900px at 70% 50%, #10234a 0%, #0a1430 45%, #050a1a 100%); color: #eef3ff; font-family: system-ui, "Segoe UI", sans-serif; overflow: hidden; }
   #world { position: absolute; inset: 0; width: 1920px; height: 1080px; }
-  section { padding: 96px 0 0 120px; word-break: auto-phrase; }
-  .card { width: 860px; }
-  .kicker { font-size: 40px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #0c4a6e; animation: rise .7s ease-out both; }
-  h1 { font-size: 120px; line-height: 1.05; margin: 0 0 28px; animation: rise .8s ease-out both; }
-  h2 { font-size: 88px; line-height: 1.05; margin: 12px 0 24px; animation: rise .7s ease-out .15s both; }
-  p { font-size: 46px; line-height: 1.3; margin: 0; animation: rise .7s ease-out .35s both; }
-  .intro .card { width: 1300px; }
-  .intro p { font-size: 52px; animation-delay: .4s; }
-  @keyframes rise { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+  section { padding: 0 0 0 140px; display: flex; flex-direction: column; justify-content: center; word-break: auto-phrase; }
+  .card { width: 840px; }
+  .num { font-size: 150px; font-weight: 800; line-height: 1; letter-spacing: -.04em; background: linear-gradient(120deg, #38bdf8, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; animation: rise .8s cubic-bezier(.2,.8,.2,1) both; }
+  .rule { width: 120px; height: 6px; border-radius: 3px; margin: 28px 0 30px; background: linear-gradient(90deg, #38bdf8, #a78bfa); transform-origin: left; animation: grow .7s cubic-bezier(.2,.8,.2,1) .15s both; }
+  h1 { font-size: 124px; line-height: 1.02; letter-spacing: -.02em; margin: 0; font-weight: 800; animation: rise .9s cubic-bezier(.2,.8,.2,1) both; }
+  h2 { font-size: 92px; line-height: 1.04; letter-spacing: -.015em; margin: 0 0 26px; font-weight: 750; animation: rise .8s cubic-bezier(.2,.8,.2,1) .2s both; }
+  p { font-size: 44px; line-height: 1.35; margin: 0; color: #a9bbe0; animation: rise .8s cubic-bezier(.2,.8,.2,1) .4s both; }
+  .intro .card { width: 900px; }
+  .intro p { font-size: 50px; margin-top: 8px; animation-delay: .5s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(46px); } to { opacity: 1; transform: none; } }
+  @keyframes grow { from { transform: scaleX(0); } to { transform: none; } }
+  .label { font-size: 34px; font-weight: 650; fill: #6f82ab; }
+  .label.on { fill: #eef3ff; }
 </style></head>
 <body>
   <svg id="world" viewBox="0 0 1920 1080" aria-hidden="true">
     <defs>
-      <radialGradient id="sunglow"><stop offset=".55" stop-color="#fef9c3" stop-opacity=".9" /><stop offset="1" stop-color="#fef9c3" stop-opacity="0" /></radialGradient>
-      <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" /></filter>
+      <linearGradient id="arc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8" /><stop offset="1" stop-color="#a78bfa" /></linearGradient>
+      <radialGradient id="core" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#16305f" /><stop offset="1" stop-color="#0b1633" /></radialGradient>
+      <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8" /><stop offset="1" stop-color="#1d4ed8" /></linearGradient>
+      <linearGradient id="sea2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#60a5fa" stop-opacity=".7" /><stop offset="1" stop-color="#1e3a8a" stop-opacity=".7" /></linearGradient>
+      <linearGradient id="drop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bae6fd" stop-opacity="0" /><stop offset="1" stop-color="#bae6fd" /></linearGradient>
+      <radialGradient id="sun"><stop offset="0" stop-color="#fef3c7" /><stop offset=".45" stop-color="#fcd34d" /><stop offset="1" stop-color="#fbbf24" stop-opacity="0" /></radialGradient>
+      <radialGradient id="glow"><stop offset="0" stop-color="#7dd3fc" stop-opacity=".9" /><stop offset="1" stop-color="#7dd3fc" stop-opacity="0" /></radialGradient>
+      <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" /></filter>
+      <filter id="haze" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="40" /></filter>
+      <clipPath id="inside"><circle cx="1380" cy="540" r="222" /></clipPath>
     </defs>
-    <circle id="glow" cx="1690" cy="190" r="150" fill="url(#sunglow)" />
-    <circle cx="1690" cy="190" r="90" fill="#fde047" />
-    <g id="vapor" fill="#ffffff" filter="url(#soft)"></g>
-    <path id="sea" fill="#1d4e89" />
-    <path d="M900 1080 L980 880 Q1100 820 1250 720 L1560 560 L1700 650 L1920 600 L1920 1080 Z" fill="#2f5d3a" />
-    <path d="M1180 1080 Q1480 880 1920 910 L1920 1080 Z" fill="#3d7a4b" />
-    <path d="M1490 596 L1560 560 L1625 600 L1592 612 L1560 596 L1526 614 Z" fill="#f8fafc" />
-    <path id="river" d="M1520 612 C1450 700 1330 700 1260 762 S1100 862 990 906" pathLength="1" fill="none" stroke="#2563eb" stroke-width="16" stroke-linecap="round" stroke-dasharray="1 1" stroke-dashoffset="1" />
-    <path id="flow" d="M1520 612 C1450 700 1330 700 1260 762 S1100 862 990 906" pathLength="1" fill="none" stroke="#bfdbfe" stroke-width="5" stroke-linecap="round" stroke-dasharray=".02 .05" opacity="0" />
-    <g id="rain" stroke="#1e40af" stroke-width="5" stroke-linecap="round"></g>
-    <g id="cloud" opacity="0">
-      <ellipse cx="0" cy="30" rx="215" ry="54" />
-      <circle cx="-110" cy="10" r="62" />
-      <circle cx="-30" cy="-30" r="86" />
-      <circle cx="70" cy="-20" r="72" />
-      <circle cx="140" cy="18" r="56" />
+
+    <!-- Soft light drifting behind everything. -->
+    <circle id="haze1" cx="1500" cy="260" r="260" fill="#2563eb" opacity=".22" filter="url(#haze)" />
+    <circle id="haze2" cx="1150" cy="860" r="220" fill="#7c3aed" opacity=".18" filter="url(#haze)" />
+
+    <!-- The cycle: a track, the arc travelled so far, and a glowing head. -->
+    <g id="ring" opacity="0">
+      <circle cx="1380" cy="540" r="300" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="6" />
+      <circle id="arcline" cx="1380" cy="540" r="300" fill="none" stroke="url(#arc)" stroke-width="8" stroke-linecap="round" pathLength="1" stroke-dasharray="0 1" transform="rotate(135 1380 540)" />
+      <circle id="head" r="34" fill="url(#glow)" />
+      <circle id="headcore" r="9" fill="#ffffff" />
     </g>
+
+    <!-- The scene inside the ring. -->
+    <circle cx="1380" cy="540" r="226" fill="url(#core)" stroke="#ffffff" stroke-opacity=".06" stroke-width="2" id="disc" opacity="0" />
+    <g clip-path="url(#inside)" id="inner" opacity="0">
+      <circle id="sunball" cx="1450" cy="430" r="72" fill="url(#sun)" />
+      <g id="vapor" fill="#bae6fd" filter="url(#blur)"></g>
+      <g id="cloud" filter="url(#blur)">
+        <ellipse cx="0" cy="26" rx="120" ry="34" />
+        <circle cx="-62" cy="8" r="42" />
+        <circle cx="-8" cy="-22" r="58" />
+        <circle cx="56" cy="-8" r="46" />
+        <circle cx="98" cy="16" r="34" />
+      </g>
+      <g id="rain" stroke="url(#drop)" stroke-width="5" stroke-linecap="round"></g>
+      <path id="wave2" fill="url(#sea2)" />
+      <path id="wave1" fill="url(#sea)" />
+    </g>
+
+    <!-- The four steps, clockwise from the lower left. -->
+    <g id="nodes"></g>
+    <text class="label" id="l1" x="1168" y="860" text-anchor="middle">{{step1}}</text>
+    <text class="label" id="l2" x="1168" y="250" text-anchor="middle">{{step2}}</text>
+    <text class="label" id="l3" x="1592" y="250" text-anchor="middle">{{step3}}</text>
+    <text class="label" id="l4" x="1592" y="860" text-anchor="middle">{{step4}}</text>
   </svg>
 
   <section data-scene="intro" data-duration="4" data-label="{{title}}" class="intro">
-    <div class="card"><h1>{{title}}</h1><p>{{subtitle}}</p></div>
+    <div class="card"><h1>{{title}}</h1><div class="rule"></div><p>{{subtitle}}</p></div>
   </section>
   <section data-scene="evaporation" data-duration="5" data-label="{{step1}}" data-transition="fade">
-    <div class="card"><div class="kicker">1 / 4</div><h2>{{step1}}</h2><p>{{text1}}</p></div>
+    <div class="card"><div class="num">01</div><div class="rule"></div><h2>{{step1}}</h2><p>{{text1}}</p></div>
   </section>
   <section data-scene="condensation" data-duration="5" data-label="{{step2}}" data-transition="fade">
-    <div class="card"><div class="kicker">2 / 4</div><h2>{{step2}}</h2><p>{{text2}}</p></div>
+    <div class="card"><div class="num">02</div><div class="rule"></div><h2>{{step2}}</h2><p>{{text2}}</p></div>
   </section>
   <section data-scene="precipitation" data-duration="5" data-label="{{step3}}" data-transition="fade">
-    <div class="card"><div class="kicker">3 / 4</div><h2>{{step3}}</h2><p>{{text3}}</p></div>
+    <div class="card"><div class="num">03</div><div class="rule"></div><h2>{{step3}}</h2><p>{{text3}}</p></div>
   </section>
   <section data-scene="collection" data-duration="5" data-label="{{step4}}" data-transition="fade">
-    <div class="card"><div class="kicker">4 / 4</div><h2>{{step4}}</h2><p>{{text4}}</p></div>
+    <div class="card"><div class="num">04</div><div class="rule"></div><h2>{{step4}}</h2><p>{{text4}}</p></div>
   </section>
 
   <script>
     var NS = 'http://www.w3.org/2000/svg';
     var $ = function (id) { return document.getElementById(id); };
     var lerp = motion.interpolate;
-    function make(parent, tag, n) {
-      var out = [];
-      for (var i = 0; i < n; i++) out.push(parent.appendChild(document.createElementNS(NS, tag)));
-      return out;
+    var CX = 1380, CY = 540, R = 300;
+    function el(parent, tag, attrs) {
+      var e = document.createElementNS(NS, tag);
+      for (var k in attrs) e.setAttribute(k, attrs[k]);
+      return parent.appendChild(e);
     }
-    var wisps = make($('vapor'), 'ellipse', 9);
-    var drops = make($('rain'), 'line', 28);
+    function at(deg, r) {
+      var a = deg * Math.PI / 180;
+      return [CX + r * Math.cos(a), CY + r * Math.sin(a)];
+    }
+    // Simple line icons for the steps, drawn around (0, 0).
+    var ICONS = [
+      'M-20 14c6-5 10-5 16 0s10 5 16 0 M-20 2c6-5 10-5 16 0s10 5 16 0 M0-8v-18 M-8-18l8-8 8 8',
+      'M-22 10a12 12 0 0 1 4-23 16 16 0 0 1 30 2 11 11 0 0 1 2 21z',
+      'M-20-4a10 10 0 0 1 4-18 14 14 0 0 1 26 2 9 9 0 0 1 2 16z M-12 8l-4 12 M0 8l-4 12 M12 8l-4 12',
+      'M-24 4c8-8 16-8 24 0s16 8 24 0 M-24 18c8-8 16-8 24 0s16 8 24 0 M-6-22l12 0 M2-28l6 6-6 6',
+    ];
+    var ANGLES = [135, 225, 315, 405];
+    var nodes = ANGLES.map(function (deg, i) {
+      var p = at(deg, R);
+      var g = el($('nodes'), 'g', { transform: 'translate(' + p[0] + ' ' + p[1] + ')' });
+      var halo = el(g, 'circle', { r: 78, fill: 'url(#glow)', opacity: 0 });
+      var disc = el(g, 'circle', { r: 50, fill: '#0e1b3a', stroke: '#2a3b66', 'stroke-width': 3 });
+      var icon = el(g, 'path', { d: ICONS[i], fill: 'none', stroke: '#6f82ab', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+      return { g: g, halo: halo, disc: disc, icon: icon, x: p[0], y: p[1] };
+    });
+    var labels = [$('l1'), $('l2'), $('l3'), $('l4')];
+    var wisps = [], drops = [];
+    for (var i = 0; i < 22; i++) wisps.push(el($('vapor'), 'circle', { r: 6 }));
+    for (var j = 0; j < 30; j++) drops.push(el($('rain'), 'line', {}));
     var cloud = $('cloud');
-    // The slope the rain lands on: from the shore up to the peak.
-    function ground(x) { return x < 1250 ? 880 - (x - 980) * 160 / 270 : 720 - (x - 1250) * 160 / 310; }
+
+    function wave(y, amp, len, speed, t) {
+      var d = 'M1150 ' + (CY + 240);
+      for (var x = 1150; x <= 1610; x += 10) d += ' L' + x + ' ' + (y + amp * Math.sin(x / len + t * speed)).toFixed(1);
+      return d + ' L1610 ' + (CY + 240) + ' Z';
+    }
 
     motion.on(function (t) {
-      $('glow').setAttribute('r', (150 + 12 * Math.sin(t * 2)).toFixed(1));
+      // Background light drifts slowly.
+      $('haze1').setAttribute('cx', (1500 + 60 * Math.sin(t * 0.3)).toFixed(1));
+      $('haze2').setAttribute('cy', (860 - 50 * Math.sin(t * 0.25)).toFixed(1));
 
-      // The sea, its waves rolling.
-      var d = 'M0 1080';
-      for (var x = 0; x <= 1040; x += 40) d += ' L' + x + ' ' + (880 + 8 * Math.sin(x / 90 + t * 1.5)).toFixed(1);
-      $('sea').setAttribute('d', d + ' L1040 1080 Z');
+      // The ring and the disc come in during the intro; the arc travels one
+      // step per scene and arrives at the next step as its scene begins.
+      var shown = lerp(t, [0.6, 1.8], [0, 1], { ease: 'out' });
+      $('ring').setAttribute('opacity', shown.toFixed(3));
+      $('disc').setAttribute('opacity', shown.toFixed(3));
+      $('inner').setAttribute('opacity', shown.toFixed(3));
+      var f = lerp(t, [4, 9, 14, 19, 24], [0, 0.25, 0.5, 0.75, 1], { ease: 'inOut' });
+      $('arcline').setAttribute('stroke-dasharray', f.toFixed(4) + ' 1');
+      var h = at(135 + 360 * f, R);
+      ['head', 'headcore'].forEach(function (id) { $(id).setAttribute('cx', h[0].toFixed(1)); $(id).setAttribute('cy', h[1].toFixed(1)); });
+      $('head').setAttribute('r', (34 + 6 * Math.sin(t * 4)).toFixed(1));
 
-      // 1. Vapor rises from the sea and drifts toward where the cloud forms.
-      var vapor = lerp(t, [4, 5], [0, 1]) * lerp(t, [13, 14], [1, 0]);
+      nodes.forEach(function (n, k) {
+        var start = 4 + 5 * k;
+        var pop = lerp(t, [0.9 + k * 0.18, 1.5 + k * 0.18], [0, 1], { ease: 'back' });
+        var on = lerp(t, [start - 0.4, start + 0.2], [0, 1]);
+        var current = on * lerp(t, [start + 4.6, start + 5.2], [1, 0.35]);
+        if (k === 3) current = on;
+        n.g.setAttribute('transform', 'translate(' + n.x + ' ' + n.y + ') scale(' + (pop * (1 + 0.12 * current)).toFixed(3) + ')');
+        n.halo.setAttribute('opacity', (current * 0.8).toFixed(3));
+        n.disc.setAttribute('fill', on > 0.5 ? 'url(#arc)' : '#0e1b3a');
+        n.disc.setAttribute('stroke', on > 0.5 ? '#c4b5fd' : '#2a3b66');
+        n.icon.setAttribute('stroke', on > 0.5 ? '#ffffff' : '#6f82ab');
+        labels[k].setAttribute('class', current > 0.5 ? 'label on' : 'label');
+        labels[k].setAttribute('opacity', pop.toFixed(3));
+      });
+
+      // Inside the ring: the sea, with the sun over it while water evaporates.
+      var high = lerp(t, [19, 22], [0, 1], { ease: 'inOut' }) * lerp(t, [23, 24], [1, 0.4]);
+      $('wave1').setAttribute('d', wave(CY + 150 - 14 * high, 12, 46, 2 + 2 * high, t));
+      $('wave2').setAttribute('d', wave(CY + 132 - 14 * high, 14, 60, -1.4, t));
+      var sun = lerp(t, [1.5, 3], [0, 1]) * lerp(t, [9.5, 11], [1, 0]);
+      $('sunball').setAttribute('opacity', sun.toFixed(3));
+      $('sunball').setAttribute('r', (72 + 5 * Math.sin(t * 2)).toFixed(1));
+
+      var vapor = lerp(t, [4, 5], [0, 1]) * lerp(t, [11, 12.5], [1, 0]);
       wisps.forEach(function (w, i) {
-        var phase = ((t - 4) * 0.45 + i / wisps.length) % 1;
-        if (phase < 0) phase += 1;
-        w.setAttribute('cx', (260 + i * 60 + phase * 320 + Math.sin(phase * 7 + i) * 14).toFixed(1));
-        w.setAttribute('cy', (880 - phase * 330).toFixed(1));
-        w.setAttribute('rx', 12 + phase * 10);
-        w.setAttribute('ry', 20 + phase * 12);
-        w.setAttribute('opacity', (Math.sin(phase * Math.PI) * 0.7 * vapor).toFixed(3));
+        var ph = ((t - 4) * 0.42 + motion.random(i)) % 1;
+        if (ph < 0) ph += 1;
+        var x = 1230 + motion.random(i + 40) * 300 + Math.sin(ph * 6 + i) * 10;
+        x += (1380 - x) * ph * 0.6;
+        w.setAttribute('cx', x.toFixed(1));
+        w.setAttribute('cy', (CY + 130 - ph * 230).toFixed(1));
+        w.setAttribute('r', (6 + 8 * ph).toFixed(1));
+        w.setAttribute('opacity', (Math.sin(ph * Math.PI) * vapor).toFixed(3));
       });
 
-      // 2. The cloud gathers, 3. turns grey and rains, then clears for the loop.
-      var formed = lerp(t, [9, 11.5], [0, 1], { ease: 'out' });
-      var grey = lerp(t, [14, 15], [0, 1]) * lerp(t, [20, 21], [1, 0]);
-      var shade = function (a, b) { return Math.round(a + (b - a) * grey); };
-      cloud.setAttribute('fill', 'rgb(' + shade(248, 100) + ',' + shade(250, 116) + ',' + shade(252, 139) + ')');
-      cloud.setAttribute('opacity', (formed * lerp(t, [21.5, 23.5], [1, 0])).toFixed(3));
-      cloud.setAttribute('transform', 'translate(1240 400) scale(' + (0.4 + 0.6 * formed).toFixed(3) + ')');
+      // The cloud gathers from the vapour, turns grey and rains, then clears.
+      var formed = lerp(t, [8.5, 11.5], [0, 1], { ease: 'out' }) * lerp(t, [21.5, 23.5], [1, 0]);
+      var grey = lerp(t, [13.5, 14.5], [0, 1]) * lerp(t, [19.5, 21], [1, 0]);
+      var c = function (a, b) { return Math.round(a + (b - a) * grey); };
+      cloud.setAttribute('fill', 'rgb(' + c(226, 120) + ',' + c(240, 136) + ',' + c(255, 166) + ')');
+      cloud.setAttribute('opacity', formed.toFixed(3));
+      cloud.setAttribute('transform', 'translate(1380 ' + (CY - 92).toFixed(1) + ') scale(' + (0.5 + 0.5 * formed).toFixed(3) + ')');
 
-      var rain = lerp(t, [14.5, 15], [0, 1]) * lerp(t, [19.5, 20.5], [1, 0]);
-      drops.forEach(function (line, i) {
-        var x = 1080 + motion.random(i) * 340;
-        var phase = ((t - 14.5) * 1.6 + motion.random(i + 100)) % 1;
-        if (phase < 0) phase += 1;
-        var y = 460 + phase * (ground(x) - 500);
-        line.setAttribute('x1', x.toFixed(1));
-        line.setAttribute('x2', (x - 6).toFixed(1));
-        line.setAttribute('y1', y.toFixed(1));
-        line.setAttribute('y2', (y + 34).toFixed(1));
-        line.setAttribute('opacity', (rain * 0.85).toFixed(3));
+      var rain = lerp(t, [14.3, 15], [0, 1]) * lerp(t, [19.5, 20.5], [1, 0]);
+      drops.forEach(function (d, i) {
+        var x = 1280 + motion.random(i + 80) * 200;
+        var ph = ((t - 14.3) * 1.7 + motion.random(i + 120)) % 1;
+        if (ph < 0) ph += 1;
+        var y = CY - 60 + ph * 190;
+        d.setAttribute('x1', x.toFixed(1));
+        d.setAttribute('x2', (x - 5).toFixed(1));
+        d.setAttribute('y1', y.toFixed(1));
+        d.setAttribute('y2', (y + 30).toFixed(1));
+        d.setAttribute('opacity', (rain * 0.9).toFixed(3));
       });
-
-      // 4. A river runs down the mountain and back into the sea.
-      $('river').setAttribute('stroke-dashoffset', (1 - lerp(t, [19, 21], [0, 1], { ease: 'inOut' })).toFixed(4));
-      $('flow').setAttribute('opacity', lerp(t, [20.5, 21.2], [0, 0.9]).toFixed(3));
-      $('flow').setAttribute('stroke-dashoffset', (-t * 0.12).toFixed(4));
     });
   </script>
 </body></html>

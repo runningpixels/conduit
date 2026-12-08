@@ -187,6 +187,7 @@
   --area-apps: #f472b6;
   --area-workflows: #6ee7a0;
   --area-research: #7cc4ff;
+  --area-motion: #ff8a65;
   /* Muted text a step heavier on dark, where thin grey letters blur. */
   --muted-weight: 450;
   /* Progress tracks and segmented-control grounds. */
@@ -457,6 +458,7 @@ html[lang^="zh-CN"] {
   --area-apps: #be185d;
   --area-workflows: #147739;
   --area-research: #1767b8;
+  --area-motion: #b42318;
   --muted-weight: 400;
   --track: #e6e9f5;
   --field-bg: #ffffff;

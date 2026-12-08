@@ -1,8 +1,9 @@
 //! First-run examples: a new profile starts with things to look at instead
 //! of empty pages. When onboarding finishes on an empty profile, Conduit adds
 //! the World weather app, the chat it came from, a deck about how language
-//! models work with its chat, a rainy-day plan, and the Morning briefing with
-//! one result waiting, all in the language the user picked.
+//! models work with its chat, a rainy-day plan, an animation of the water
+//! cycle, and the Morning briefing with one result waiting, all in the
+//! language the user picked.
 //!
 //! Everything is written ahead of time (`first_run/<locale>.json`) and stored
 //! through the usual repository functions, so it needs no API key and looks
@@ -56,7 +57,65 @@ pub struct Content {
     pub weather_chat: Chat,
     pub deck: DeckContent,
     pub rainy_chat: Chat,
+    pub motion_chat: MotionChat,
     pub briefing: Briefing,
+}
+
+/// The animation example: a chat that made a motion page about the water
+/// cycle. The page is one template for every language (`first_run/motion.html`)
+/// whose `{{key}}` slots take this language's `text`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MotionChat {
+    pub title: String,
+    pub user: String,
+    pub assistant: String,
+    pub document_title: String,
+    pub text: std::collections::BTreeMap<String, String>,
+}
+
+/// The animation example's page, before its text is filled in.
+const MOTION_TEMPLATE: &str = include_str!("../first_run/motion.html");
+
+impl MotionChat {
+    /// The page in this language: every slot filled, the text escaped.
+    pub fn page(&self, lang: &str) -> Result<String, String> {
+        let mut out = String::with_capacity(MOTION_TEMPLATE.len() + 1024);
+        let mut rest = MOTION_TEMPLATE;
+        while let Some(start) = rest.find("{{") {
+            out.push_str(&rest[..start]);
+            let after = &rest[start + 2..];
+            let end = after
+                .find("}}")
+                .ok_or("The animation example has an unclosed slot.")?;
+            let key = &after[..end];
+            let value = if key == "lang" {
+                lang
+            } else {
+                self.text
+                    .get(key)
+                    .ok_or_else(|| format!("The animation example has no text for \"{key}\"."))?
+            };
+            out.push_str(&escape_html(value));
+            rest = &after[end + 2..];
+        }
+        out.push_str(rest);
+        Ok(out)
+    }
+}
+
+fn escape_html(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            _ => out.push(c),
+        }
+    }
+    out
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -217,8 +276,35 @@ async fn add_all(
     add_weather(state, content, added).await?;
     add_deck(state, request, content, added).await?;
     add_rainy_chat(state, content, added).await?;
+    add_motion_chat(state, request, content, added).await?;
     add_briefing(state, request, content, added).await?;
     Ok(())
+}
+
+async fn add_motion_chat(
+    state: &AppState,
+    request: &SeedRequest,
+    content: &Content,
+    added: &mut Vec<ExampleItem>,
+) -> Result<(), String> {
+    let motion = &content.motion_chat;
+    let page = motion.page(&request.locale)?;
+    let chat = Chat {
+        title: motion.title.clone(),
+        user: motion.user.clone(),
+        assistant: motion.assistant.clone(),
+        document_title: motion.document_title.clone(),
+        document: None,
+    };
+    let conversation = add_chat(
+        state,
+        &chat,
+        "html",
+        crate::agent_tools::WRITE_HTML_TOOL,
+        &page,
+    )
+    .await?;
+    record(&state.db, added, "chat", &conversation).await
 }
 
 async fn record(
@@ -765,6 +851,32 @@ mod tests {
                 assert!(content.briefing.inputs.contains_key(key), "{locale}: {key}");
             }
             assert!(content.briefing.document.contains("](http"), "{locale}");
+            match content.motion_chat.page(locale) {
+                Ok(page) => {
+                    assert!(page.contains("name=\"conduit-motion\""), "{locale}");
+                    assert!(
+                        page.contains(&format!("<html lang=\"{locale}\">")),
+                        "{locale}"
+                    );
+                    assert!(!page.contains("{{"), "{locale}");
+                }
+                Err(e) => problems.push(format!("{locale}: {e}")),
+            }
+            // Every slot the page has, and nothing else.
+            let keys: Vec<&str> = content
+                .motion_chat
+                .text
+                .keys()
+                .map(String::as_str)
+                .collect();
+            assert_eq!(
+                keys,
+                [
+                    "step1", "step2", "step3", "step4", "subtitle", "text1", "text2", "text3",
+                    "text4", "title"
+                ],
+                "{locale}"
+            );
         }
         assert!(problems.is_empty(), "\n{}", problems.join("\n"));
     }
@@ -793,6 +905,18 @@ mod tests {
         let out = with_defaults(&def, &values);
         assert_eq!(out["inputs"][0]["default"], "https://b.test");
         assert_eq!(out["inputs"][1]["default"], "keep");
+    }
+
+    #[test]
+    fn the_animation_text_is_escaped() {
+        let mut motion = content("en").unwrap().motion_chat;
+        motion
+            .text
+            .insert("title".into(), "Rain & <b>\"sun\"</b>".into());
+        let page = motion.page("en").unwrap();
+        assert!(page.contains("<h1>Rain &amp; &lt;b&gt;&quot;sun&quot;&lt;/b&gt;</h1>"));
+        motion.text.remove("step2");
+        assert!(motion.page("en").unwrap_err().contains("step2"));
     }
 
     #[test]

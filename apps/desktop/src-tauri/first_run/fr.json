@@ -142,6 +142,24 @@
     "documentTitle": "Samedi pluvieux à Paris",
     "document": "# Samedi pluvieux à Paris\n\nUne journée lente à l'abri, avec de courts trajets entre les étapes.\n\n## Matin : le musée d'Orsay\n\nCommencez par le **musée d'Orsay**, installé dans une ancienne gare au bord de la Seine. Prenez le temps de voir les impressionnistes, puis montez jusqu'à la grande horloge pour regarder la ville sous la pluie.\n\n## Déjeuner : le Marché des Enfants Rouges\n\nTraversez la Seine jusqu'au **Marché des Enfants Rouges**, dans le Marais. C'est un marché couvert où l'on mange à de petites tables, avec des plats de plusieurs cuisines. Chacun peut y trouver son bonheur.\n\n## Après-midi : les passages couverts\n\nPromenez-vous dans les **passages couverts** du centre de Paris. La **galerie Vivienne** est la plus belle : sol en mosaïque, verrière, librairies anciennes et salons de thé. Vous pouvez y flâner sans ouvrir le parapluie.\n\n## Soir : un film ou un concert\n\nAllez voir un film dans l'un des cinémas du Quartier latin, ou écoutez un concert à la **Philharmonie de Paris**, au parc de la Villette.\n\n## Conseils\n\n- Le métro vous garde presque au sec : chaque étape est à courte distance d'une station.\n- Prenez un petit parapluie : c'est entre les stations que l'on se mouille.\n- Réservez vos places de concert à l'avance et vérifiez les horaires d'ouverture : les lieux changent."
   },
+  "motionChat": {
+    "title": "Le cycle de l'eau en animation",
+    "user": "Fais une courte animation qui explique le cycle de l'eau, pour un exposé à l'école.",
+    "assistant": "Voici une animation de 24 secondes sur le cycle de l'eau, en quatre étapes : évaporation, condensation, précipitations et ruissellement. Appuyez sur lecture, ou faites glisser la barre jusqu'à une étape. Dites-moi si vous voulez changer le texte, les couleurs ou le rythme.",
+    "documentTitle": "Le cycle de l'eau",
+    "text": {
+      "title": "Le cycle de l'eau",
+      "subtitle": "D'où vient la pluie, en quatre étapes",
+      "step1": "Évaporation",
+      "text1": "Le soleil chauffe la mer, et l'eau monte dans l'air sous forme de vapeur.",
+      "step2": "Condensation",
+      "text2": "En altitude, la vapeur refroidit en fines gouttelettes et forme un nuage.",
+      "step3": "Précipitations",
+      "text3": "Les gouttelettes grossissent jusqu'à être assez lourdes pour tomber en pluie.",
+      "step4": "Ruissellement",
+      "text4": "Les rivières ramènent l'eau à la mer, et le cycle recommence."
+    }
+  },
   "briefing": {
     "name": "Briefing matinal",
     "description": "Lit les principales actualités de deux sites et rédige un briefing avec les liens et pourquoi chacune vous concerne.",

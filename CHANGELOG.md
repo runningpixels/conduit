@@ -7,6 +7,36 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+Ask for an animation and Conduit makes one you can play, scrub and, on
+Windows, save as an MP4 video or an animated GIF.
+
+### Added
+
+- **Animations.** Ask for an animated explainer, motion graphics, a title
+  sequence or a video, in any of Conduit's languages, and the assistant
+  writes an animation instead of a still page: scenes of text, shapes and
+  charts that move. It plays in the document panel with a player bar: play
+  and pause, a scrubber, loop, and a mark for each scene that jumps to it.
+  The same moment always looks the same, whether you play it, scrub to it or
+  save it. Ask for changes in the chat ("make the second scene slower") and
+  the animation is rewritten with its scenes kept.
+- **Shapes for screens and phones.** 16:9 unless you ask for square (1:1) or
+  vertical (9:16).
+- **Save as video (Windows).** **Save as video** in the player bar saves the
+  animation as an MP4 at its full size (1920×1080 for 16:9) or as a looping
+  animated GIF (up to 960 pixels on the long side, 15 frames a second). It renders on
+  your computer in the background, with progress and Stop, for animations
+  up to 120 seconds. On macOS and Linux animations play, but can't be saved
+  as video yet.
+- **Animation on Home.** Pick **Animation** under "Make something new" and
+  describe what it should show.
+- **An example animation.** New profiles start with an animation of the
+  water cycle among the examples.
+
+### Changed
+
+- Chat settings open as a dialog, like the model picker.
+
 ## [1.0.0-rc.41] - 2026-11-30
 
 Chats can run commands in your project folder: tests, builds, git and dev

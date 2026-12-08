@@ -566,7 +566,7 @@ export default function App() {
   // The pending text starts a Research run (Home's Research chip), not a reply.
   const [pendingSendResearch, setPendingSendResearch] = useState(false);
   // What the pending text asks to make (Home's maker tiles), in any language.
-  const [pendingSendMake, setPendingSendMake] = useState<'create' | 'image' | null>(null);
+  const [pendingSendMake, setPendingSendMake] = useState<'create' | 'image' | 'motion' | null>(null);
   const consumePendingSend = useCallback(() => {
     setPendingSendText(null);
     setPendingSendResearch(false);
@@ -3713,7 +3713,7 @@ export default function App() {
         return;
       }
       if (!text) return;
-      setPendingSendMake(kind === 'image' ? 'image' : 'create');
+      setPendingSendMake(kind === 'image' ? 'image' : kind === 'motion' ? 'motion' : 'create');
       void openFreshChat(text);
     },
     [handleHomeStartDeck, handleHomeWrite, openSlidesList, openWritingList, openFreshChat],

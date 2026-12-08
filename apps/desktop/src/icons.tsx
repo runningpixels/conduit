@@ -571,6 +571,13 @@ export const ImageIcon = (p: IconProps) => (
     <path d="m20.5 16-5-5-8.5 8.5" />
   </Svg>
 );
+/** An animation: a frame with a play mark in it. */
+export const MotionIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+    <path d="M10 9v6l5-3z" />
+  </Svg>
+);
 /** An app window: a frame with a title bar. */
 export const WindowIcon = (p: IconProps) => (
   <Svg {...p}>

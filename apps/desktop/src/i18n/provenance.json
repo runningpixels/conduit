@@ -4007,7 +4007,13 @@
     "chat.scheduleTask.invalid": "0464620a62e5c76807874040efda7a49a65cd65f",
     "shell.scheduled.setUpInChat": "c11d51c3ef73182017e972e1b8c76d1cc3de3760",
     "shell.scheduled.setUpInChatPrompt": "c1b854057e3eb1c00f016f9028b1169391a81bbd",
-    "shell.scheduled.dialog.setUpInChat": "43d4a28471b819f205f7c22e286eec93f5f20836"
+    "shell.scheduled.dialog.setUpInChat": "43d4a28471b819f205f7c22e286eec93f5f20836",
+    "artifacts.page.kind.board": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "artifacts.page.tab.boards": "118ddffb9d40fc6d7a54ff7b8bc9d740290ac1e4",
+    "artifacts.whiteboard.empty": "5197527b78db203898c939d474c36fa33491693d",
+    "artifacts.whiteboard.updating": "912644229af9eb47b7d0525f8bff8a05dbbfb4c3",
+    "artifacts.whiteboard.writing": "6bd422a7948ede5bba41ca7fa1b9d71346d6a1c9",
+    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d"
   },
   "es": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -8017,7 +8023,13 @@
     "chat.scheduleTask.invalid": "0464620a62e5c76807874040efda7a49a65cd65f",
     "shell.scheduled.setUpInChat": "c11d51c3ef73182017e972e1b8c76d1cc3de3760",
     "shell.scheduled.setUpInChatPrompt": "c1b854057e3eb1c00f016f9028b1169391a81bbd",
-    "shell.scheduled.dialog.setUpInChat": "43d4a28471b819f205f7c22e286eec93f5f20836"
+    "shell.scheduled.dialog.setUpInChat": "43d4a28471b819f205f7c22e286eec93f5f20836",
+    "artifacts.page.kind.board": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "artifacts.page.tab.boards": "118ddffb9d40fc6d7a54ff7b8bc9d740290ac1e4",
+    "artifacts.whiteboard.empty": "5197527b78db203898c939d474c36fa33491693d",
+    "artifacts.whiteboard.updating": "912644229af9eb47b7d0525f8bff8a05dbbfb4c3",
+    "artifacts.whiteboard.writing": "6bd422a7948ede5bba41ca7fa1b9d71346d6a1c9",
+    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d"
   },
   "fr": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -12027,7 +12039,13 @@
     "chat.scheduleTask.invalid": "0464620a62e5c76807874040efda7a49a65cd65f",
     "shell.scheduled.setUpInChat": "c11d51c3ef73182017e972e1b8c76d1cc3de3760",
     "shell.scheduled.setUpInChatPrompt": "c1b854057e3eb1c00f016f9028b1169391a81bbd",
-    "shell.scheduled.dialog.setUpInChat": "43d4a28471b819f205f7c22e286eec93f5f20836"
+    "shell.scheduled.dialog.setUpInChat": "43d4a28471b819f205f7c22e286eec93f5f20836",
+    "artifacts.page.kind.board": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "artifacts.page.tab.boards": "118ddffb9d40fc6d7a54ff7b8bc9d740290ac1e4",
+    "artifacts.whiteboard.empty": "5197527b78db203898c939d474c36fa33491693d",
+    "artifacts.whiteboard.updating": "912644229af9eb47b7d0525f8bff8a05dbbfb4c3",
+    "artifacts.whiteboard.writing": "6bd422a7948ede5bba41ca7fa1b9d71346d6a1c9",
+    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d"
   },
   "ja": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -16037,7 +16055,13 @@
     "chat.scheduleTask.invalid": "0464620a62e5c76807874040efda7a49a65cd65f",
     "shell.scheduled.setUpInChat": "c11d51c3ef73182017e972e1b8c76d1cc3de3760",
     "shell.scheduled.setUpInChatPrompt": "c1b854057e3eb1c00f016f9028b1169391a81bbd",
-    "shell.scheduled.dialog.setUpInChat": "43d4a28471b819f205f7c22e286eec93f5f20836"
+    "shell.scheduled.dialog.setUpInChat": "43d4a28471b819f205f7c22e286eec93f5f20836",
+    "artifacts.page.kind.board": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "artifacts.page.tab.boards": "118ddffb9d40fc6d7a54ff7b8bc9d740290ac1e4",
+    "artifacts.whiteboard.empty": "5197527b78db203898c939d474c36fa33491693d",
+    "artifacts.whiteboard.updating": "912644229af9eb47b7d0525f8bff8a05dbbfb4c3",
+    "artifacts.whiteboard.writing": "6bd422a7948ede5bba41ca7fa1b9d71346d6a1c9",
+    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d"
   },
   "ko": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -20047,7 +20071,13 @@
     "chat.scheduleTask.invalid": "0464620a62e5c76807874040efda7a49a65cd65f",
     "shell.scheduled.setUpInChat": "c11d51c3ef73182017e972e1b8c76d1cc3de3760",
     "shell.scheduled.setUpInChatPrompt": "c1b854057e3eb1c00f016f9028b1169391a81bbd",
-    "shell.scheduled.dialog.setUpInChat": "43d4a28471b819f205f7c22e286eec93f5f20836"
+    "shell.scheduled.dialog.setUpInChat": "43d4a28471b819f205f7c22e286eec93f5f20836",
+    "artifacts.page.kind.board": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "artifacts.page.tab.boards": "118ddffb9d40fc6d7a54ff7b8bc9d740290ac1e4",
+    "artifacts.whiteboard.empty": "5197527b78db203898c939d474c36fa33491693d",
+    "artifacts.whiteboard.updating": "912644229af9eb47b7d0525f8bff8a05dbbfb4c3",
+    "artifacts.whiteboard.writing": "6bd422a7948ede5bba41ca7fa1b9d71346d6a1c9",
+    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d"
   },
   "pt-BR": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -24057,7 +24087,13 @@
     "chat.scheduleTask.invalid": "0464620a62e5c76807874040efda7a49a65cd65f",
     "shell.scheduled.setUpInChat": "c11d51c3ef73182017e972e1b8c76d1cc3de3760",
     "shell.scheduled.setUpInChatPrompt": "c1b854057e3eb1c00f016f9028b1169391a81bbd",
-    "shell.scheduled.dialog.setUpInChat": "43d4a28471b819f205f7c22e286eec93f5f20836"
+    "shell.scheduled.dialog.setUpInChat": "43d4a28471b819f205f7c22e286eec93f5f20836",
+    "artifacts.page.kind.board": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "artifacts.page.tab.boards": "118ddffb9d40fc6d7a54ff7b8bc9d740290ac1e4",
+    "artifacts.whiteboard.empty": "5197527b78db203898c939d474c36fa33491693d",
+    "artifacts.whiteboard.updating": "912644229af9eb47b7d0525f8bff8a05dbbfb4c3",
+    "artifacts.whiteboard.writing": "6bd422a7948ede5bba41ca7fa1b9d71346d6a1c9",
+    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d"
   },
   "zh-CN": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -28067,6 +28103,12 @@
     "chat.scheduleTask.invalid": "0464620a62e5c76807874040efda7a49a65cd65f",
     "shell.scheduled.setUpInChat": "c11d51c3ef73182017e972e1b8c76d1cc3de3760",
     "shell.scheduled.setUpInChatPrompt": "c1b854057e3eb1c00f016f9028b1169391a81bbd",
-    "shell.scheduled.dialog.setUpInChat": "43d4a28471b819f205f7c22e286eec93f5f20836"
+    "shell.scheduled.dialog.setUpInChat": "43d4a28471b819f205f7c22e286eec93f5f20836",
+    "artifacts.page.kind.board": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "artifacts.page.tab.boards": "118ddffb9d40fc6d7a54ff7b8bc9d740290ac1e4",
+    "artifacts.whiteboard.empty": "5197527b78db203898c939d474c36fa33491693d",
+    "artifacts.whiteboard.updating": "912644229af9eb47b7d0525f8bff8a05dbbfb4c3",
+    "artifacts.whiteboard.writing": "6bd422a7948ede5bba41ca7fa1b9d71346d6a1c9",
+    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d"
   }
 }

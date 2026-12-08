@@ -36,6 +36,8 @@ export function documentKindLabel(kind: string, t: Translate): string {
       return t('common.format.image');
     case 'spreadsheet':
       return t('common.format.spreadsheet');
+    case 'whiteboard':
+      return t('common.format.whiteboard');
     case 'document':
       // The fallback a document tool falls back to when its name is unknown.
       return t('common.format.document');

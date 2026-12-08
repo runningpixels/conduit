@@ -4244,5 +4244,11 @@
   "chat.changes.diffFailed": "このファイルの変更を読み込めませんでした。",
   "chat.changes.listLabel": "変更されたファイル",
   "settings.computer.chatCommands.label": "チャットにコマンドの実行を許可する",
-  "settings.computer.chatCommands.help": "作業フォルダーのあるチャットは、テストやビルドなどのコマンドを実行できます。Windows では、チャットのフォルダー内のファイルだけを変更でき、ネットワークにほとんど接続できないサンドボックスの中で実行されます。各チャットで「オフ」「先に確認」「このフォルダーで作業」「フルアクセス」を選べます。"
+  "settings.computer.chatCommands.help": "作業フォルダーのあるチャットは、テストやビルドなどのコマンドを実行できます。Windows では、チャットのフォルダー内のファイルだけを変更でき、ネットワークにほとんど接続できないサンドボックスの中で実行されます。各チャットで「オフ」「先に確認」「このフォルダーで作業」「フルアクセス」を選べます。",
+  "artifacts.page.kind.board": "ホワイトボード",
+  "artifacts.page.tab.boards": "ホワイトボード",
+  "artifacts.whiteboard.empty": "このボードは空です。",
+  "artifacts.whiteboard.updating": "ボードを更新しています…",
+  "artifacts.whiteboard.writing": "ボードを描いています…",
+  "common.format.whiteboard": "ホワイトボード"
 }

@@ -4244,5 +4244,11 @@
   "chat.changes.diffFailed": "Não foi possível carregar as alterações deste arquivo.",
   "chat.changes.listLabel": "Arquivos alterados",
   "settings.computer.chatCommands.label": "Deixar os chats executarem comandos",
-  "settings.computer.chatCommands.help": "Chats com uma pasta de trabalho podem executar comandos, como testes e builds. No Windows, eles rodam em um sandbox que só pode alterar arquivos da pasta do chat e quase não tem acesso à rede. Cada chat escolhe Desligado, Perguntar antes, Trabalhar nesta pasta ou Acesso total."
+  "settings.computer.chatCommands.help": "Chats com uma pasta de trabalho podem executar comandos, como testes e builds. No Windows, eles rodam em um sandbox que só pode alterar arquivos da pasta do chat e quase não tem acesso à rede. Cada chat escolhe Desligado, Perguntar antes, Trabalhar nesta pasta ou Acesso total.",
+  "artifacts.page.kind.board": "Quadro branco",
+  "artifacts.page.tab.boards": "Quadros brancos",
+  "artifacts.whiteboard.empty": "Este quadro está vazio.",
+  "artifacts.whiteboard.updating": "Atualizando o quadro…",
+  "artifacts.whiteboard.writing": "Desenhando o quadro…",
+  "common.format.whiteboard": "Quadro branco"
 }

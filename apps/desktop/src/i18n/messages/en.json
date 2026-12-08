@@ -4244,5 +4244,11 @@
   "chat.changes.diffFailed": "Couldn’t load this file’s changes.",
   "chat.changes.listLabel": "Changed files",
   "settings.computer.chatCommands.label": "Let chats run commands",
-  "settings.computer.chatCommands.help": "Chats with a working folder can run commands such as tests and builds. On Windows they run in a sandbox that can change files only in the chat’s folder and has almost no network access. Each chat chooses Off, Ask first, Work in this folder or Full access."
+  "settings.computer.chatCommands.help": "Chats with a working folder can run commands such as tests and builds. On Windows they run in a sandbox that can change files only in the chat’s folder and has almost no network access. Each chat chooses Off, Ask first, Work in this folder or Full access.",
+  "artifacts.page.kind.board": "Whiteboard",
+  "artifacts.page.tab.boards": "Whiteboards",
+  "artifacts.whiteboard.empty": "This board is empty.",
+  "artifacts.whiteboard.updating": "Updating the board…",
+  "artifacts.whiteboard.writing": "Drawing the board…",
+  "common.format.whiteboard": "Whiteboard"
 }

@@ -105,6 +105,8 @@ const KIND_MIME: Record<ArtifactKind, string> = {
   image: 'image/png',
   // Unreachable likewise: spreadsheets come only from the spreadsheet tools.
   spreadsheet: 'application/json',
+  // And whiteboards only from the whiteboard tools.
+  whiteboard: 'application/json',
 };
 
 const MIN_UNLABELED_BODY = 200;
@@ -120,6 +122,7 @@ const KIND_LABEL: Record<ArtifactKind, string> = {
   // Unreachable here — see the `image` note on `KIND_MIME` above.
   image: 'Image',
   spreadsheet: 'Spreadsheet',
+  whiteboard: 'Whiteboard',
 };
 
 function firstInfoToken(info: string): string {

@@ -225,6 +225,17 @@ describe.each(Object.entries(MODES))('%s mode', (_mode, layers) => {
   )('--%s clears AA on --%s', (area, surface) => {
     expect(contrast(resolve(layers, area), resolve(layers, surface))).toBeGreaterThanOrEqual(AA);
   });
+  // Whiteboard colours: text on its own fill, and the border (a graphic) against the page.
+  const WB = ['gray', 'yellow', 'coral', 'blue', 'green', 'violet', 'teal'] as const;
+  it.each(WB)('--wb-%s-ink clears AA on --wb-%s-fill', (c) => {
+    expect(contrast(resolve(layers, `wb-${c}-ink`), resolve(layers, `wb-${c}-fill`))).toBeGreaterThanOrEqual(AA);
+  });
+  it.each(WB.flatMap((c) => (['bg', 'card'] as const).map((s) => [c, s] as const)))(
+    '--wb-%s-line clears 3:1 on --%s',
+    (c, surface) => {
+      expect(contrast(resolve(layers, `wb-${c}-line`), resolve(layers, surface))).toBeGreaterThanOrEqual(AA_NON_TEXT);
+    },
+  );
 });
 
 /**

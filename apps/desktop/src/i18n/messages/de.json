@@ -4244,5 +4244,11 @@
   "chat.changes.diffFailed": "Die Änderungen dieser Datei konnten nicht geladen werden.",
   "chat.changes.listLabel": "Geänderte Dateien",
   "settings.computer.chatCommands.label": "Chats Befehle ausführen lassen",
-  "settings.computer.chatCommands.help": "Chats mit einem Arbeitsordner können Befehle wie Tests und Builds ausführen. Unter Windows laufen sie in einer Sandbox, die nur im Ordner des Chats Dateien ändern kann und kaum Netzwerkzugriff hat. Jeder Chat wählt Aus, Erst fragen, In diesem Ordner arbeiten oder Vollzugriff."
+  "settings.computer.chatCommands.help": "Chats mit einem Arbeitsordner können Befehle wie Tests und Builds ausführen. Unter Windows laufen sie in einer Sandbox, die nur im Ordner des Chats Dateien ändern kann und kaum Netzwerkzugriff hat. Jeder Chat wählt Aus, Erst fragen, In diesem Ordner arbeiten oder Vollzugriff.",
+  "artifacts.page.kind.board": "Whiteboard",
+  "artifacts.page.tab.boards": "Whiteboards",
+  "artifacts.whiteboard.empty": "Dieses Board ist leer.",
+  "artifacts.whiteboard.updating": "Board wird aktualisiert…",
+  "artifacts.whiteboard.writing": "Board wird gezeichnet…",
+  "common.format.whiteboard": "Whiteboard"
 }

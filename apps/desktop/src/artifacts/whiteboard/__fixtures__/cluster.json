@@ -1,0 +1,136 @@
+{
+  "v": 1,
+  "title": "Feature ideas",
+  "direction": "TB",
+  "rev": 6,
+  "lastModelRev": 6,
+  "items": [
+    {
+      "id": "n1",
+      "type": "sticky",
+      "text": "Dark mode",
+      "color": "yellow",
+      "parent": "f-ux",
+      "by": "model"
+    },
+    {
+      "id": "n2",
+      "type": "sticky",
+      "text": "Faster search",
+      "color": "yellow",
+      "parent": "f-org",
+      "by": "model"
+    },
+    {
+      "id": "n3",
+      "type": "sticky",
+      "text": "Offline sync",
+      "color": "yellow",
+      "parent": "f-sync",
+      "by": "model"
+    },
+    {
+      "id": "n4",
+      "type": "sticky",
+      "text": "Share with a link",
+      "color": "yellow",
+      "parent": "f-share",
+      "by": "model"
+    },
+    {
+      "id": "n5",
+      "type": "sticky",
+      "text": "Export to PDF",
+      "color": "yellow",
+      "parent": "f-share",
+      "by": "model"
+    },
+    {
+      "id": "n6",
+      "type": "sticky",
+      "text": "Keyboard shortcuts",
+      "color": "yellow",
+      "parent": "f-ux",
+      "by": "model"
+    },
+    {
+      "id": "n7",
+      "type": "sticky",
+      "text": "Tags on notes",
+      "color": "yellow",
+      "parent": "f-org",
+      "by": "model"
+    },
+    {
+      "id": "n8",
+      "type": "sticky",
+      "text": "End-to-end encryption",
+      "color": "yellow",
+      "parent": "f-security",
+      "by": "model"
+    },
+    {
+      "id": "n9",
+      "type": "sticky",
+      "text": "Two-factor login",
+      "color": "yellow",
+      "parent": "f-security",
+      "by": "model"
+    },
+    {
+      "id": "n10",
+      "type": "sticky",
+      "text": "Calendar view",
+      "color": "yellow",
+      "parent": "f-ux",
+      "by": "model"
+    },
+    {
+      "id": "n11",
+      "type": "sticky",
+      "text": "Import from Evernote",
+      "color": "yellow",
+      "parent": "f-org",
+      "by": "model"
+    },
+    {
+      "id": "n12",
+      "type": "sticky",
+      "text": "Sync on Linux",
+      "color": "yellow",
+      "parent": "f-sync",
+      "by": "model"
+    },
+    {
+      "id": "f-ux",
+      "type": "frame",
+      "text": "Interface & UX",
+      "by": "model"
+    },
+    {
+      "id": "f-sync",
+      "type": "frame",
+      "text": "Sync & Platforms",
+      "by": "model"
+    },
+    {
+      "id": "f-share",
+      "type": "frame",
+      "text": "Sharing & Export",
+      "by": "model"
+    },
+    {
+      "id": "f-security",
+      "type": "frame",
+      "text": "Security",
+      "by": "model"
+    },
+    {
+      "id": "f-org",
+      "type": "frame",
+      "text": "Search & Organization",
+      "by": "model"
+    }
+  ],
+  "links": []
+}

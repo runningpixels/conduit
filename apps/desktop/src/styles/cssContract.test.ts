@@ -34,6 +34,8 @@ function walk(dir: string, out: string[] = []): string[] {
 
 const cssFiles = [
   ...walk(join(srcRoot, 'styles')).filter((f) => f.endsWith('.css')),
+  // Artifact renderers keep their sheet beside the component (imported from it).
+  ...walk(join(srcRoot, 'artifacts', 'whiteboard')).filter((f) => f.endsWith('.css')),
   // `dev/gallery.css` (the `?route=gallery` layout sheet) is dev-only, but the
   // orphan/dead-rule guards below scan every `.tsx` in `srcRoot` regardless —
   // without this, every gallery-only class would be an unconditional orphan.
@@ -327,6 +329,10 @@ const NOT_IN_MARKUP: Record<string, string> = {
   'react-flow__edge-path': 'React Flow class, set by @xyflow/react',
   'react-flow__handle': 'React Flow class, set by @xyflow/react',
   'react-flow__node': 'React Flow class, set by @xyflow/react',
+  'react-flow__controls': 'React Flow class, set by @xyflow/react',
+  'react-flow__controls-button': 'React Flow class, set by @xyflow/react',
+  'react-flow__minimap': 'React Flow class, set by @xyflow/react',
+  'react-flow__edgelabel-renderer': 'React Flow class, set by @xyflow/react',
 };
 
 describe('no dead rules', () => {

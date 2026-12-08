@@ -30,6 +30,8 @@ const KIND_LABEL: Record<ArtifactKind, string> = {
   image: 'Image',
   // Unreachable for the same reason: spreadsheets come only from the spreadsheet tools.
   spreadsheet: 'Spreadsheet',
+  // Likewise: whiteboards come only from the whiteboard tools.
+  whiteboard: 'Whiteboard',
 };
 
 function candidateLanguage(candidate: ArtifactCandidate): string {

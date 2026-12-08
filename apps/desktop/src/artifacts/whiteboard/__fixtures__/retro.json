@@ -1,0 +1,124 @@
+{
+  "v": 1,
+  "title": "Sprint Retro — Mobile Release",
+  "direction": "LR",
+  "rev": 1,
+  "lastModelRev": 1,
+  "items": [
+    {
+      "id": "went-well",
+      "type": "frame",
+      "text": "Went Well",
+      "by": "model"
+    },
+    {
+      "id": "ww1",
+      "type": "sticky",
+      "text": "Shipped on time with zero rollback",
+      "color": "green",
+      "parent": "went-well",
+      "by": "model"
+    },
+    {
+      "id": "ww2",
+      "type": "sticky",
+      "text": "Crash-free rate held at 99.7% after launch",
+      "color": "green",
+      "parent": "went-well",
+      "by": "model"
+    },
+    {
+      "id": "ww3",
+      "type": "sticky",
+      "text": "Feature flags let us ramp rollout gradually",
+      "color": "green",
+      "parent": "went-well",
+      "by": "model"
+    },
+    {
+      "id": "ww4",
+      "type": "sticky",
+      "text": "QA caught the login bug before store review",
+      "color": "green",
+      "parent": "went-well",
+      "by": "model"
+    },
+    {
+      "id": "to-improve",
+      "type": "frame",
+      "text": "To Improve",
+      "by": "model"
+    },
+    {
+      "id": "ti1",
+      "type": "sticky",
+      "text": "Store review took 3 days and cut it close",
+      "color": "coral",
+      "parent": "to-improve",
+      "by": "model"
+    },
+    {
+      "id": "ti2",
+      "type": "sticky",
+      "text": "Manual regression pass ate a full day",
+      "color": "coral",
+      "parent": "to-improve",
+      "by": "model"
+    },
+    {
+      "id": "ti3",
+      "type": "sticky",
+      "text": "Late API changes forced a rushed UI fix",
+      "color": "coral",
+      "parent": "to-improve",
+      "by": "model"
+    },
+    {
+      "id": "ti4",
+      "type": "sticky",
+      "text": "Release notes written at the last minute",
+      "color": "coral",
+      "parent": "to-improve",
+      "by": "model"
+    },
+    {
+      "id": "actions",
+      "type": "frame",
+      "text": "Actions",
+      "by": "model"
+    },
+    {
+      "id": "ac1",
+      "type": "sticky",
+      "text": "Automate smoke tests on TestFlight builds",
+      "color": "blue",
+      "parent": "actions",
+      "by": "model"
+    },
+    {
+      "id": "ac2",
+      "type": "sticky",
+      "text": "Submit to store 5 days before target date",
+      "color": "blue",
+      "parent": "actions",
+      "by": "model"
+    },
+    {
+      "id": "ac3",
+      "type": "sticky",
+      "text": "Freeze API contract 1 week pre-release",
+      "color": "blue",
+      "parent": "actions",
+      "by": "model"
+    },
+    {
+      "id": "ac4",
+      "type": "sticky",
+      "text": "Draft release notes during code freeze",
+      "color": "blue",
+      "parent": "actions",
+      "by": "model"
+    }
+  ],
+  "links": []
+}

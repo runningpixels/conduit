@@ -8,11 +8,11 @@
 import type { AppSummary, Artifact, ConversationSummary, DeckSummary, DraftSummary } from '../ipc/contracts';
 
 /** The page's tabs, in order. `all` holds every item. */
-export const ARTIFACT_TABS = ['all', 'pages', 'decks', 'documents', 'sheets', 'images'] as const;
+export const ARTIFACT_TABS = ['all', 'pages', 'decks', 'documents', 'sheets', 'boards', 'images'] as const;
 export type ArtifactTab = (typeof ARTIFACT_TABS)[number];
 
 /** What an item is, as its label and thumbnail show it. */
-export type ArtifactItemKind = 'page' | 'app' | 'deck' | 'document' | 'sheet' | 'image' | 'code';
+export type ArtifactItemKind = 'page' | 'app' | 'deck' | 'document' | 'sheet' | 'board' | 'image' | 'code';
 
 export type ArtifactOpen =
   | { type: 'artifact'; conversationId: string; artifactId: string }
@@ -38,6 +38,7 @@ const KIND_OF_ARTIFACT: Record<string, ArtifactItemKind> = {
   markdown: 'document',
   text: 'document',
   spreadsheet: 'sheet',
+  whiteboard: 'board',
   image: 'image',
   code: 'code',
   json: 'code',
@@ -49,6 +50,7 @@ const TAB_OF_KIND: Record<ArtifactItemKind, ArtifactItem['tab']> = {
   deck: 'decks',
   document: 'documents',
   sheet: 'sheets',
+  board: 'boards',
   image: 'images',
   code: null,
 };

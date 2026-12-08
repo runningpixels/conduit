@@ -1,0 +1,130 @@
+{
+  "v": 1,
+  "title": "Refund Process",
+  "direction": "TB",
+  "rev": 1,
+  "lastModelRev": 1,
+  "items": [
+    {
+      "id": "start",
+      "type": "pill",
+      "text": "Customer asks for refund",
+      "by": "model"
+    },
+    {
+      "id": "d30",
+      "type": "diamond",
+      "text": "Within 30 days?",
+      "by": "model"
+    },
+    {
+      "id": "credit",
+      "type": "box",
+      "text": "Offer store credit",
+      "by": "model"
+    },
+    {
+      "id": "end-credit",
+      "type": "pill",
+      "text": "Store credit issued",
+      "color": "yellow",
+      "by": "model"
+    },
+    {
+      "id": "dused",
+      "type": "diamond",
+      "text": "Item used?",
+      "by": "model"
+    },
+    {
+      "id": "refund",
+      "type": "box",
+      "text": "Full refund",
+      "by": "model"
+    },
+    {
+      "id": "end-refund",
+      "type": "pill",
+      "text": "Refund issued",
+      "color": "green",
+      "by": "model"
+    },
+    {
+      "id": "mgr",
+      "type": "box",
+      "text": "Send to manager",
+      "by": "model"
+    },
+    {
+      "id": "dapprove",
+      "type": "diamond",
+      "text": "Manager approves?",
+      "by": "model"
+    },
+    {
+      "id": "end-denied",
+      "type": "pill",
+      "text": "Refund denied",
+      "color": "coral",
+      "by": "model"
+    }
+  ],
+  "links": [
+    {
+      "id": "l-start-d30",
+      "from": "start",
+      "to": "d30"
+    },
+    {
+      "id": "l-d30-credit",
+      "from": "d30",
+      "to": "credit",
+      "label": "No"
+    },
+    {
+      "id": "l-credit-end-credit",
+      "from": "credit",
+      "to": "end-credit"
+    },
+    {
+      "id": "l-d30-dused",
+      "from": "d30",
+      "to": "dused",
+      "label": "Yes"
+    },
+    {
+      "id": "l-dused-refund",
+      "from": "dused",
+      "to": "refund",
+      "label": "No"
+    },
+    {
+      "id": "l-refund-end-refund",
+      "from": "refund",
+      "to": "end-refund"
+    },
+    {
+      "id": "l-dused-mgr",
+      "from": "dused",
+      "to": "mgr",
+      "label": "Yes"
+    },
+    {
+      "id": "l-mgr-dapprove",
+      "from": "mgr",
+      "to": "dapprove"
+    },
+    {
+      "id": "l-dapprove-refund",
+      "from": "dapprove",
+      "to": "refund",
+      "label": "Yes"
+    },
+    {
+      "id": "l-dapprove-end-denied",
+      "from": "dapprove",
+      "to": "end-denied",
+      "label": "No"
+    }
+  ]
+}

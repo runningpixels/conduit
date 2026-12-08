@@ -1,0 +1,139 @@
+{
+  "v": 1,
+  "title": "Small SaaS architecture",
+  "direction": "TB",
+  "rev": 1,
+  "lastModelRev": 1,
+  "items": [
+    {
+      "id": "clients",
+      "type": "frame",
+      "text": "Clients",
+      "by": "model"
+    },
+    {
+      "id": "web",
+      "type": "box",
+      "text": "React web client",
+      "parent": "clients",
+      "by": "model"
+    },
+    {
+      "id": "ios",
+      "type": "box",
+      "text": "iOS app",
+      "parent": "clients",
+      "by": "model"
+    },
+    {
+      "id": "backend",
+      "type": "frame",
+      "text": "Backend",
+      "by": "model"
+    },
+    {
+      "id": "gateway",
+      "type": "box",
+      "text": "API gateway",
+      "parent": "backend",
+      "by": "model"
+    },
+    {
+      "id": "billing",
+      "type": "box",
+      "text": "Billing service",
+      "parent": "backend",
+      "by": "model"
+    },
+    {
+      "id": "notif",
+      "type": "box",
+      "text": "Notifications service",
+      "parent": "backend",
+      "by": "model"
+    },
+    {
+      "id": "data",
+      "type": "frame",
+      "text": "Data layer",
+      "by": "model"
+    },
+    {
+      "id": "pg",
+      "type": "cylinder",
+      "text": "Postgres",
+      "parent": "data",
+      "by": "model"
+    },
+    {
+      "id": "redis",
+      "type": "cylinder",
+      "text": "Redis",
+      "parent": "data",
+      "by": "model"
+    },
+    {
+      "id": "s3",
+      "type": "cylinder",
+      "text": "S3",
+      "parent": "data",
+      "by": "model"
+    }
+  ],
+  "links": [
+    {
+      "id": "l-web-gateway",
+      "from": "web",
+      "to": "gateway",
+      "label": "HTTPS"
+    },
+    {
+      "id": "l-ios-gateway",
+      "from": "ios",
+      "to": "gateway",
+      "label": "HTTPS"
+    },
+    {
+      "id": "l-gateway-billing",
+      "from": "gateway",
+      "to": "billing",
+      "label": "REST"
+    },
+    {
+      "id": "l-gateway-notif",
+      "from": "gateway",
+      "to": "notif",
+      "label": "REST"
+    },
+    {
+      "id": "l-billing-pg",
+      "from": "billing",
+      "to": "pg",
+      "label": "SQL"
+    },
+    {
+      "id": "l-billing-redis",
+      "from": "billing",
+      "to": "redis",
+      "label": "cache"
+    },
+    {
+      "id": "l-billing-s3",
+      "from": "billing",
+      "to": "s3",
+      "label": "invoices"
+    },
+    {
+      "id": "l-notif-pg",
+      "from": "notif",
+      "to": "pg",
+      "label": "state"
+    },
+    {
+      "id": "l-notif-redis",
+      "from": "notif",
+      "to": "redis",
+      "label": "queues"
+    }
+  ]
+}

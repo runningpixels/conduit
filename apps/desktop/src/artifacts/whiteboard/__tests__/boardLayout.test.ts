@@ -1,0 +1,170 @@
+import { describe, expect, it } from 'vitest';
+import { itemSize, layoutBoard, wrapText, type LaidOutItem } from '../boardLayout';
+import { FIXTURES, board, item, link } from './fixtures';
+
+const overlap = (a: LaidOutItem, b: LaidOutItem) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+function pairs<T>(xs: T[]): Array<[T, T]> {
+  return xs.flatMap((a, i) => xs.slice(i + 1).map((b) => [a, b] as [T, T]));
+}
+
+describe('text size estimate', () => {
+  it('counts CJK as wide and wraps by character', () => {
+    const latin = itemSize({ type: 'box', text: 'abcdefghij' });
+    const cjk = itemSize({ type: 'box', text: '这是一个很长的中文标签用来测试换行是否正确' });
+    expect(cjk.lines.length).toBeGreaterThan(latin.lines.length);
+    expect(wrapText('这是一个很长的中文标签', 56).every((l) => [...l].length <= 4)).toBe(true);
+  });
+  it('never returns zero lines', () => {
+    expect(wrapText('', 100)).toEqual(['']);
+  });
+});
+
+describe.each(Object.entries(FIXTURES))('layout of the %s fixture', (_name, b) => {
+  const laid = layoutBoard(b);
+
+  it('is deterministic', () => {
+    expect(layoutBoard(b)).toEqual(laid);
+    expect(layoutBoard(structuredClone(b))).toEqual(laid);
+  });
+  it('lays out every item, with finite boxes', () => {
+    expect(laid.items).toHaveLength(b.items.length);
+    for (const l of laid.items) for (const v of [l.x, l.y, l.w, l.h]) expect(Number.isFinite(v)).toBe(true);
+  });
+  it('overlaps no two top-level nodes', () => {
+    const top = laid.items.filter((l) => !l.parent);
+    for (const [a, c] of pairs(top)) expect(overlap(a, c), `${a.id} / ${c.id}`).toBe(false);
+  });
+  it('overlaps no two siblings inside a frame', () => {
+    for (const f of laid.items.filter((l) => l.item.type === 'frame')) {
+      const kids = laid.items.filter((l) => l.parent === f.id);
+      for (const [a, c] of pairs(kids)) expect(overlap(a, c), `${a.id} / ${c.id}`).toBe(false);
+    }
+  });
+  it('keeps every child inside its frame', () => {
+    for (const l of laid.items.filter((x) => x.parent)) {
+      const f = laid.byId[l.parent!];
+      expect(l.x).toBeGreaterThanOrEqual(f.x);
+      expect(l.y).toBeGreaterThanOrEqual(f.y);
+      expect(l.x + l.w).toBeLessThanOrEqual(f.x + f.w);
+      expect(l.y + l.h).toBeLessThanOrEqual(f.y + f.h);
+      expect(l.x - f.x).toBeCloseTo(l.relX);
+      expect(l.y - f.y).toBeCloseTo(l.relY);
+    }
+  });
+  it('routes every link between existing items', () => {
+    expect(laid.links).toHaveLength(b.links.length);
+    for (const l of laid.links) expect(['top', 'bottom', 'left', 'right']).toContain(l.sourceSide);
+  });
+});
+
+describe('layout rules', () => {
+  it('packs the stickies of an unlinked frame into one column', () => {
+    const b = board([item('f', 'frame'), ...['a', 'b', 'c'].map((id) => item(id, 'sticky', { parent: 'f' }))]);
+    const laid = layoutBoard(b);
+    const kids = ['a', 'b', 'c'].map((id) => laid.byId[id]);
+    expect(new Set(kids.map((k) => k.x)).size).toBe(1);
+    expect(kids[0].y).toBeLessThan(kids[1].y);
+    expect(kids[1].y).toBeLessThan(kids[2].y);
+  });
+  it('uses two columns for a frame of more than six stickies', () => {
+    const ids = Array.from({ length: 8 }, (_, i) => `s${i}`);
+    const laid = layoutBoard(board([item('f', 'frame'), ...ids.map((id) => item(id, 'sticky', { parent: 'f' }))]));
+    expect(new Set(ids.map((id) => laid.byId[id].x)).size).toBe(2);
+  });
+  it('puts unlinked frames in a row with aligned tops', () => {
+    const b = board([item('f1', 'frame'), item('f2', 'frame'), item('f3', 'frame'), item('a', 'sticky', { parent: 'f1' }), item('b', 'sticky', { parent: 'f2' }), item('c', 'sticky', { parent: 'f3' })]);
+    const laid = layoutBoard(b);
+    const fs = ['f1', 'f2', 'f3'].map((id) => laid.byId[id]);
+    expect(new Set(fs.map((f) => f.y)).size).toBe(1);
+    expect(fs[0].x).toBeLessThan(fs[1].x);
+    expect(fs[1].x).toBeLessThan(fs[2].x);
+  });
+  it('wraps unlinked frames after four', () => {
+    const laid = layoutBoard(board(Array.from({ length: 5 }, (_, i) => item(`f${i}`, 'frame'))));
+    expect(laid.byId.f4.y).toBeGreaterThan(laid.byId.f0.y);
+    expect(laid.byId.f4.x).toBe(laid.byId.f0.x);
+  });
+  it('runs top to bottom for TB and left to right for LR', () => {
+    const items = [item('a'), item('b'), item('c')];
+    const links = [link('a', 'b'), link('b', 'c')];
+    const tb = layoutBoard(board(items, links, 'TB'));
+    expect(tb.byId.a.y).toBeLessThan(tb.byId.b.y);
+    expect(tb.byId.b.y).toBeLessThan(tb.byId.c.y);
+    expect(tb.links[0]).toMatchObject({ sourceSide: 'bottom', targetSide: 'top' });
+    const lr = layoutBoard(board(items, links, 'LR'));
+    expect(lr.byId.a.x).toBeLessThan(lr.byId.b.x);
+    expect(lr.byId.b.x).toBeLessThan(lr.byId.c.x);
+    expect(lr.links[0]).toMatchObject({ sourceSide: 'right', targetSide: 'left' });
+  });
+  it('respects pinned x and y, and lays the rest out around them', () => {
+    const b = board([item('a', 'box', { x: 500, y: -300, pinned: true }), item('b'), item('c')], [link('b', 'c')]);
+    const laid = layoutBoard(b);
+    expect(laid.byId.a).toMatchObject({ x: 500, y: -300 });
+    expect(laid.byId.b.y).toBeLessThan(laid.byId.c.y);
+  });
+  it('treats a pinned child position as relative to its frame', () => {
+    const b = board([item('f', 'frame', { x: 100, y: 50 }), item('a', 'box', { parent: 'f', x: 30, y: 60, pinned: true })]);
+    const laid = layoutBoard(b);
+    expect(laid.byId.a).toMatchObject({ x: 130, y: 110, relX: 30, relY: 60 });
+    expect(laid.byId.a.x + laid.byId.a.w).toBeLessThanOrEqual(laid.byId.f.x + laid.byId.f.w);
+  });
+  it('lists children in order inside a frame that has links among them', () => {
+    const b = board([item('f', 'frame'), item('a', 'box', { parent: 'f' }), item('b', 'box', { parent: 'f' }), item('c', 'box', { parent: 'f' })], [link('a', 'b'), link('a', 'c')]);
+    const laid = layoutBoard(b);
+    expect(laid.byId.b.x).toBeLessThan(laid.byId.c.x);
+  });
+  it('orders a frame\'s children by where their outside neighbours are', () => {
+    // x1 sits left of x2 (list order); a is wired to x2 and b to x1, so b must come before a.
+    const b = board(
+      [item('x1'), item('x2'), item('f', 'frame'), item('a', 'box', { parent: 'f' }), item('b', 'box', { parent: 'f' })],
+      [link('x1', 'b'), link('x2', 'a')],
+    );
+    const laid = layoutBoard(b);
+    expect(laid.byId.x1.x).toBeLessThan(laid.byId.x2.x);
+    expect(laid.byId.b.x).toBeLessThan(laid.byId.a.x);
+  });
+  it('spreads the bends of edges that share a gap', () => {
+    const b = board([item('a'), item('b'), item('c'), item('d')], [link('a', 'b', { label: 'one' }), link('a', 'c', { label: 'two' }), link('a', 'd', { label: 'three' })]);
+    const steps = layoutBoard(b).links.map((l) => l.stepPosition);
+    expect(new Set(steps).size).toBe(3);
+    for (const s of steps) {
+      expect(s).toBeGreaterThanOrEqual(0.2);
+      expect(s).toBeLessThanOrEqual(0.8);
+    }
+  });
+  it('bends a wire between frames in the gap, never inside a frame', () => {
+    const laid = layoutBoard(FIXTURES.architecture);
+    let crossing = 0;
+    for (const l of laid.links) {
+      const from = laid.byId[l.link.from];
+      const to = laid.byId[l.link.to];
+      if (!from.parent || !to.parent || from.parent === to.parent) continue;
+      if (l.sourceSide !== 'bottom' || l.targetSide !== 'top') continue;
+      crossing += 1;
+      const start = from.y + from.h;
+      const bend = start + l.stepPosition * (to.y - start);
+      const sourceFrame = laid.byId[from.parent];
+      const targetFrame = laid.byId[to.parent];
+      expect(bend, l.id).toBeGreaterThan(sourceFrame.y + sourceFrame.h);
+      expect(bend, l.id).toBeLessThan(targetFrame.y);
+    }
+    expect(crossing).toBeGreaterThan(2);
+  });
+  it('widens the gap between frames for the labels of the wires that cross it', () => {
+    const laid = layoutBoard(FIXTURES.architecture);
+    const frames = laid.items.filter((i) => i.item.type === 'frame').sort((a, b) => a.y - b.y);
+    const gaps = frames.slice(1).map((f, i) => f.y - (frames[i].y + frames[i].h));
+    // Backend to data carries five labelled wires: room for five labels.
+    expect(Math.max(...gaps)).toBeGreaterThanOrEqual(5 * 26);
+  });
+  it('ignores a parent that is not a frame, and links to nothing', () => {
+    const b = board([item('a'), item('b', 'box', { parent: 'a' }), item('c', 'box', { parent: 'ghost' })], [link('a', 'zzz')]);
+    const laid = layoutBoard(b);
+    expect(laid.items.every((l) => l.parent === null)).toBe(true);
+    expect(laid.links).toHaveLength(0);
+  });
+  it('lays out an empty board', () => {
+    expect(layoutBoard(board([])).bounds).toEqual({ x: 0, y: 0, w: 0, h: 0 });
+  });
+});

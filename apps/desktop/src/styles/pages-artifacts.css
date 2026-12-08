@@ -14,6 +14,7 @@
 .home-page [data-kind="sheet"] { --kind: var(--area-workflows); }
 .artifacts-page [data-kind="image"],
 .home-page [data-kind="image"] { --kind: var(--area-chats); }
+.home-page [data-kind="motion"] { --kind: var(--area-motion); }
 .artifacts-page [data-kind="code"] { --kind: var(--ink-2); }
 
 /* Tabs: a row of pills that scrolls sideways when it does not fit. */

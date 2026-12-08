@@ -142,6 +142,24 @@
     "documentTitle": "Rainy Saturday in New York",
     "document": "# Rainy Saturday in New York\n\nA slow day indoors, with short hops between stops.\n\n## Morning: The Met\n\nStart at the **Metropolitan Museum of Art** on Fifth Avenue when it opens. Pick two or three wings instead of trying to see it all: the Temple of Dendur and the European paintings make a good, unhurried morning.\n\n## Lunch: Chelsea Market\n\nTake the subway down to **Chelsea Market**, a covered food hall with dozens of counters. Tacos, ramen, lobster rolls and bakeries are all under one roof, so nobody has to agree on one place.\n\n## Afternoon: the library and Grand Central\n\nHead to the **New York Public Library** main branch on Fifth Avenue to see the Rose Main Reading Room, then walk two blocks to **Grand Central Terminal** and look up at the ceiling in the main concourse.\n\n## Evening: a show or a film\n\nCatch a Broadway matinee or evening show, or an independent film at **Film Forum** downtown.\n\n## Tips\n\n- The subway keeps you mostly dry: every stop above is a short walk from a station.\n- Bring a compact umbrella; the walk between stations is where you get wet.\n- Check opening hours and book show tickets ahead: places change."
   },
+  "motionChat": {
+    "title": "The water cycle, animated",
+    "user": "Make a short animation that explains the water cycle, for a school presentation.",
+    "assistant": "Here's a 24-second animation of the water cycle in four steps: evaporation, condensation, precipitation and collection. Press play, or drag the bar to any step. Tell me if you'd like different wording, colors or pacing.",
+    "documentTitle": "The water cycle",
+    "text": {
+      "title": "The water cycle",
+      "subtitle": "Where rain comes from, in four steps",
+      "step1": "Evaporation",
+      "text1": "The sun warms the sea, and water rises into the air as vapor.",
+      "step2": "Condensation",
+      "text2": "High up, the vapor cools into tiny droplets and becomes a cloud.",
+      "step3": "Precipitation",
+      "text3": "The droplets join until they are heavy enough to fall as rain.",
+      "step4": "Collection",
+      "text4": "Rivers carry the water back to the sea, and the cycle starts again."
+    }
+  },
   "briefing": {
     "name": "Morning briefing",
     "description": "Reads the top stories from two sites and writes a briefing with links and why each one matters to you.",

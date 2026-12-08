@@ -142,6 +142,24 @@
     "documentTitle": "Sábado lluvioso en Ciudad de México",
     "document": "# Sábado lluvioso en Ciudad de México\n\nUn día sin prisas bajo techo, con trayectos cortos entre una parada y otra.\n\n## Mañana: Museo Nacional de Antropología\n\nEmpieza en el **Museo Nacional de Antropología**, en Chapultepec, cuando abra. Es enorme, así que elige dos o tres salas en lugar de querer verlo todo: la sala Mexica, con la Piedra del Sol, y la de Oaxaca son una buena mañana sin apuro.\n\n## Comida: Mercado de San Juan\n\nVe al **Mercado de San Juan**, en el Centro, un mercado techado con puestos de carnes, quesos, frutas y antojitos. Si prefieres algo más moderno, el **Mercado Roma** reúne muchos puestos de comida en un solo edificio.\n\n## Tarde: Bellas Artes y la Alameda\n\nPasa por el **Palacio de Bellas Artes** para ver su vestíbulo y los murales de Rivera, Orozco y Siqueiros. Está junto a la Alameda Central, así que el siguiente café queda a unos pasos.\n\n## Noche: una película\n\nCierra el día con una función en la **Cineteca Nacional**, que programa cine mexicano e internacional, con una cafetería para esperar la función.\n\n## Consejos\n\n- El Metro te mantiene casi seco: casi todas las paradas de arriba quedan a una caminata corta de una estación.\n- Lleva un paraguas compacto y calzado que no resbale; lo mojado son las caminatas entre estaciones.\n- Si vas a la Cineteca o a un museo en sábado, llega temprano para evitar filas.\n- Revisa los horarios: los lugares cambian."
   },
+  "motionChat": {
+    "title": "El ciclo del agua, animado",
+    "user": "Haz una animación corta que explique el ciclo del agua, para una exposición en la escuela.",
+    "assistant": "Aquí tienes una animación de 24 segundos del ciclo del agua en cuatro pasos: evaporación, condensación, precipitación y escorrentía. Dale a reproducir o arrastra la barra hasta cualquier paso. Dime si quieres cambiar el texto, los colores o el ritmo.",
+    "documentTitle": "El ciclo del agua",
+    "text": {
+      "title": "El ciclo del agua",
+      "subtitle": "De dónde viene la lluvia, en cuatro pasos",
+      "step1": "Evaporación",
+      "text1": "El sol calienta el mar y el agua sube al aire como vapor.",
+      "step2": "Condensación",
+      "text2": "Arriba, el vapor se enfría en gotitas diminutas y forma una nube.",
+      "step3": "Precipitación",
+      "text3": "Las gotitas se juntan hasta que pesan lo suficiente para caer como lluvia.",
+      "step4": "Escorrentía",
+      "text4": "Los ríos llevan el agua de vuelta al mar, y el ciclo vuelve a empezar."
+    }
+  },
   "briefing": {
     "name": "Resumen matutino",
     "description": "Lee las noticias principales de dos sitios y escribe un resumen con enlaces y por qué te importa cada una.",

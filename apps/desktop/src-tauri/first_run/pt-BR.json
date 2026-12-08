@@ -142,6 +142,24 @@
     "documentTitle": "Sábado de chuva em São Paulo",
     "document": "# Sábado de chuva em São Paulo\n\nUm dia calmo em lugares fechados, com deslocamentos curtos.\n\n## Manhã\n\nComece pela **Pinacoteca de São Paulo**, no bairro da Luz. O prédio de tijolos tem pátios cobertos e um acervo de arte brasileira que dá para ver sem pressa. Escolha duas ou três salas e deixe o resto para outra vez.\n\n## Almoço\n\nSiga para o **Mercado Municipal**, no centro. É um mercado coberto com muitas bancas, e o clássico é o sanduíche de mortadela. O pastel de bacalhau também vale a fila.\n\n## Tarde\n\nVá até a Avenida Paulista e passe a tarde no **MASP**, o museu com o famoso vão livre. O acervo reúne arte europeia e brasileira, e dá para ficar horas lá dentro, longe da chuva.\n\n## Noite\n\nTermine com um concerto na **Sala São Paulo**, na antiga estação Júlio Prestes. A sala é uma das mais conhecidas do país, e a orquestra se apresenta lá com frequência.\n\n## Dicas\n\n- O metrô e o trem levam você perto de quase todas as paradas, com caminhadas curtas.\n- Leve um guarda-chuva pequeno: é no trajeto entre a estação e a porta que se molha.\n- Confira os horários e compre os ingressos do concerto com antecedência: os lugares mudam."
   },
+  "motionChat": {
+    "title": "O ciclo da água, animado",
+    "user": "Faça uma animação curta que explique o ciclo da água, para uma apresentação na escola.",
+    "assistant": "Aqui está uma animação de 24 segundos sobre o ciclo da água em quatro etapas: evaporação, condensação, precipitação e escoamento. Aperte o play ou arraste a barra até qualquer etapa. Me diga se quiser mudar o texto, as cores ou o ritmo.",
+    "documentTitle": "O ciclo da água",
+    "text": {
+      "title": "O ciclo da água",
+      "subtitle": "De onde vem a chuva, em quatro etapas",
+      "step1": "Evaporação",
+      "text1": "O sol aquece o mar, e a água sobe para o ar como vapor.",
+      "step2": "Condensação",
+      "text2": "Lá no alto, o vapor esfria, vira gotinhas e forma uma nuvem.",
+      "step3": "Precipitação",
+      "text3": "As gotinhas se juntam até ficarem pesadas o bastante para cair como chuva.",
+      "step4": "Escoamento",
+      "text4": "Os rios levam a água de volta ao mar, e o ciclo recomeça."
+    }
+  },
   "briefing": {
     "name": "Resumo matinal",
     "description": "Lê as principais notícias de dois sites e escreve um resumo com links e por que cada uma importa para você.",

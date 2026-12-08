@@ -265,12 +265,21 @@ describe('HomePage make something new', () => {
   const box = () => screen.getByLabelText('Describe what you want to do');
   const tiles = () => within(screen.getByRole('heading', { name: 'Make something new' }).closest('section') as HTMLElement);
 
-  it('offers six kinds to make, in order', async () => {
+  it('offers seven kinds to make, in order', async () => {
     await renderHome();
     const names = tiles()
       .getAllByRole('button')
       .map((b) => b.querySelector('.home-make-name')?.textContent);
-    expect(names).toEqual(['Page', 'App', 'Deck', 'Document', 'Spreadsheet', 'Image']);
+    expect(names).toEqual(['Page', 'App', 'Deck', 'Document', 'Spreadsheet', 'Image', 'Animation']);
+  });
+
+  it('sends an animation with its lead-in', async () => {
+    const { p } = await renderHome();
+    fireEvent.click(tiles().getByRole('button', { name: /^Animation/ }));
+    expect(box()).toHaveAttribute('placeholder', 'Describe the animation: what it shows, and for how long…');
+    fireEvent.change(box(), { target: { value: 'How a heat pump works' } });
+    fireEvent.keyDown(box(), { key: 'Enter' });
+    expect(p.onMake).toHaveBeenCalledWith('motion', 'Make an animation: How a heat pump works');
   });
 
   it('readies the ask box for the kind picked, and clears it on a second pick or the chip', async () => {

@@ -142,6 +142,24 @@
     "documentTitle": "Verregneter Samstag in Berlin",
     "document": "# Verregneter Samstag in Berlin\n\nEin ruhiger Tag drinnen, mit kurzen Wegen zwischen den Stationen.\n\n## Morgen: Museumsinsel\n\nBeginne auf der **Museumsinsel**, wenn die Museen öffnen. Such dir ein oder zwei Häuser aus, statt alles sehen zu wollen: Das **Pergamonmuseum** und das **Neue Museum** mit der Büste der Nofretete geben einen guten, entspannten Vormittag.\n\n## Mittag: Markthalle Neun\n\nFahr nach Kreuzberg zur **Markthalle Neun**. Unter dem Dach der alten Halle gibt es viele Stände mit Brot, Käse, Suppen und warmen Gerichten. Dort findet jeder etwas, ohne dass ihr euch auf ein Lokal einigen müsst.\n\n## Nachmittag: Bücher und Kultur\n\nGeh zu **Dussmann das KulturKaufhaus** in der Friedrichstraße. Es ist ein riesiges Kaufhaus für Bücher, Musik und Filme, in dem man gut eine Stunde oder zwei zwischen den Regalen verbringt.\n\n## Abend: Konzert oder Kino\n\nHör ein Konzert in der **Philharmonie** oder sieh dir einen Film in einem der Kinos am **Potsdamer Platz** an. Beides liegt dicht beieinander und ist gut mit der Bahn zu erreichen.\n\n## Tipps\n\n- S- und U-Bahn halten dich meist trocken: Die Stationen liegen alle nah an den Orten oben.\n- Nimm einen kleinen Schirm mit; auf den Wegen zwischen den Stationen wirst du nass.\n- Prüfe die Öffnungszeiten und buche Konzertkarten vorab: Orte ändern sich."
   },
+  "motionChat": {
+    "title": "Der Wasserkreislauf als Animation",
+    "user": "Mach eine kurze Animation, die den Wasserkreislauf erklärt, für ein Referat in der Schule.",
+    "assistant": "Hier ist eine 24 Sekunden lange Animation des Wasserkreislaufs in vier Schritten: Verdunstung, Kondensation, Niederschlag und Abfluss. Drück auf Wiedergabe, oder zieh den Regler zu einem Schritt. Sag mir, wenn ich Text, Farben oder Tempo ändern soll.",
+    "documentTitle": "Der Wasserkreislauf",
+    "text": {
+      "title": "Der Wasserkreislauf",
+      "subtitle": "Woher der Regen kommt, in vier Schritten",
+      "step1": "Verdunstung",
+      "text1": "Die Sonne wärmt das Meer, und Wasser steigt als Dampf in die Luft.",
+      "step2": "Kondensation",
+      "text2": "Weiter oben kühlt der Dampf ab und wird zu winzigen Tröpfchen: einer Wolke.",
+      "step3": "Niederschlag",
+      "text3": "Die Tröpfchen wachsen, bis sie schwer genug sind, um als Regen zu fallen.",
+      "step4": "Abfluss",
+      "text4": "Flüsse bringen das Wasser zurück ins Meer, und der Kreislauf beginnt von vorn."
+    }
+  },
   "briefing": {
     "name": "Morgen-Briefing",
     "description": "Liest die wichtigsten Meldungen von zwei Websites und schreibt ein Briefing mit Links und dem, was jede für dich bedeutet.",

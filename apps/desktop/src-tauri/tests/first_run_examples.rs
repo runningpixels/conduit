@@ -65,7 +65,7 @@ async fn a_new_profile_gets_the_examples_once_in_its_language() {
     let outcome = examples::seed(&state, &request("ja")).await.unwrap();
     assert!(outcome.seeded);
     let kinds: Vec<&str> = outcome.items.iter().map(|i| i.kind.as_str()).collect();
-    assert_eq!(kinds, ["app", "chat", "deck", "chat", "workflow"]);
+    assert_eq!(kinds, ["app", "chat", "deck", "chat", "chat", "workflow"]);
     assert!(state.settings().unwrap().examples_seeded);
 
     // The app is World weather, named in Japanese, with its weather sites allowed.
@@ -83,9 +83,10 @@ async fn a_new_profile_gets_the_examples_once_in_its_language() {
         .unwrap();
     assert_eq!(grants.len(), 2, "{grants:?}");
 
-    // Two chats in the sidebar, each with a question, an answer and its document.
+    // Three chats in the sidebar (weather, rainy day, the animation), each with
+    // a question, an answer and its document.
     let chats = conversations::list(&state.db).await.unwrap();
-    assert_eq!(chats.len(), 2);
+    assert_eq!(chats.len(), 3);
     for chat in &chats {
         let messages: i64 =
             sqlx::query_scalar("SELECT COUNT(*) FROM messages WHERE conversation_id = ?")
@@ -122,7 +123,7 @@ async fn a_new_profile_gets_the_examples_once_in_its_language() {
     assert_eq!(stage, "slides");
 
     // The briefing: Japanese defaults, and one unread result dated when it ran.
-    let workflow_id = &outcome.items[4].item_id;
+    let workflow_id = &outcome.items[5].item_id;
     let workflow = repo::get(&state.db, &state.encryption, workflow_id)
         .await
         .unwrap()
@@ -142,7 +143,7 @@ async fn a_new_profile_gets_the_examples_once_in_its_language() {
     let again = examples::seed(&state, &request("ja")).await.unwrap();
     assert!(!again.seeded);
     assert_eq!(count(&state, "SELECT COUNT(*) FROM apps").await, 1);
-    assert_eq!(examples::list(&state.db).await.unwrap().len(), 5);
+    assert_eq!(examples::list(&state.db).await.unwrap().len(), 6);
 }
 
 #[tokio::test]
@@ -172,9 +173,9 @@ async fn removing_all_examples_leaves_nothing_behind() {
     conversations::delete(&state.db, &chat.item_id)
         .await
         .unwrap();
-    assert_eq!(examples::list(&state.db).await.unwrap().len(), 4);
+    assert_eq!(examples::list(&state.db).await.unwrap().len(), 5);
 
-    assert_eq!(examples::remove_all(&state).await.unwrap(), 4);
+    assert_eq!(examples::remove_all(&state).await.unwrap(), 5);
     for table in [
         "apps",
         "conversations",

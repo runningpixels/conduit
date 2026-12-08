@@ -219,7 +219,7 @@ describe.each(Object.entries(MODES))('%s mode', (_mode, layers) => {
   );
   // One colour per area (icons, tiles, labels): legible as text on every surface.
   it.each(
-    (['area-chats', 'area-slides', 'area-writing', 'area-apps', 'area-workflows', 'area-research'] as const).flatMap(
+    (['area-chats', 'area-slides', 'area-writing', 'area-apps', 'area-workflows', 'area-research', 'area-motion'] as const).flatMap(
       (a) => SURFACES.map((s) => [a, s] as const),
     ),
   )('--%s clears AA on --%s', (area, surface) => {

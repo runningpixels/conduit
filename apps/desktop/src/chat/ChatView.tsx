@@ -388,8 +388,9 @@ interface ChatViewProps {
   /// The pending text starts a Research run (Home's Research chip).
   pendingSendResearch?: boolean;
   /// What the pending text asks to make (Home's maker tiles): `create` gives
-  /// the turn the document tools, `image` the image tools, in any language.
-  pendingSendMake?: 'create' | 'image' | null;
+  /// the turn the document tools, `image` the image tools, `motion` the
+  /// document tools and the motion contract, in any language.
+  pendingSendMake?: 'create' | 'image' | 'motion' | null;
   /// An agent to pick in the composer (an agent card's "Ask"), once.
   pendingAgent?: { id: string; name: string } | null;
   /// Clear `pendingAgent` after it has been picked.
@@ -1172,6 +1173,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
     research?: boolean;
     intent?: DocumentTurnIntent;
     image?: boolean;
+    motion?: boolean;
   } | null>(null);
   /** Set when the load consumed `pendingSendText` for this conversation. */
   const pendingConsumedForRef = useRef<string | null>(null);
@@ -1685,6 +1687,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
               history: visible,
               ...(pendingSendResearchRef.current ? { research: true } : {}),
               ...(pendingSendMakeRef.current === 'create' ? { intent: 'create' as const } : {}),
+              ...(pendingSendMakeRef.current === 'motion' ? { intent: 'create' as const, motion: true } : {}),
               ...(pendingSendMakeRef.current === 'image' ? { image: true } : {}),
             });
           }

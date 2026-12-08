@@ -1624,9 +1624,6 @@ pub enum ArtifactKind {
     /// A workbook spec (`ArtifactContent::Json`) that the app computes and
     /// writes as .xlsx; see `src-tauri/src/sheets`.
     Spreadsheet,
-    /// A board of items, frames and links (`ArtifactContent::Json`) that the
-    /// renderer lays out; see `src-tauri/src/whiteboard`.
-    Whiteboard,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

@@ -7,6 +7,8 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.0.0-rc.42] - 2026-12-07
+
 Ask for an animation and Conduit makes one you can play, scrub and, on
 Windows, save as an MP4 video or an animated GIF.
 

@@ -145,6 +145,20 @@ viva**: peça uma mudança ("adicione uma linha para a auditoria de segurança",
 
 ![Uma planilha "Orçamento de lançamento do Ferry 1.0" aberta ao lado do chat: previsto, real, diferença e participação no orçamento para sete itens, uma linha "Auditoria de segurança" que o assistente acabou de adicionar a pedido, e uma linha de total cujas fórmulas agora a incluem](./docs/assets/screenshot-spreadsheet.webp)
 
+### Animações
+
+Peça uma explicação animada, motion graphics, uma sequência de abertura ou um
+vídeo curto, ou escolha **Animação** no Início, e o assistente escreve uma
+animação: cenas de texto, formas e gráficos que se movem, tocadas ao lado do
+chat com play, pausa, barra de tempo, repetição e uma marca por cena. O mesmo
+instante sempre aparece igual, não importa como você chega nele, e você muda a
+animação pedindo ("deixe a segunda cena mais lenta"). 16:9, quadrada ou
+vertical.
+
+No Windows, **Salvar como vídeo** gera a animação no seu computador como MP4
+ou como GIF animado em loop, com até 120 segundos. No macOS e no Linux as
+animações tocam no app, mas ainda não podem ser salvas como vídeo.
+
 ### Respostas a partir dos seus próprios documentos
 
 **Documentos** reúne coleções dos seus arquivos (texto simples, Markdown, CSV, HTML,
@@ -502,7 +516,7 @@ Veja o [`CHANGELOG.md`](./CHANGELOG.md) para tudo o que muda em cada versão.
 
 ## Situação
 
-**v1.0.0-rc.41 — versão candidata.** Os instaladores para Windows, macOS (Apple
+**v1.0.0-rc.42 — versão candidata.** Os instaladores para Windows, macOS (Apple
 silicon e Intel) e Linux estão na
 [página de versões](https://github.com/runningpixels/conduit/releases). Eles não
 são assinados no nível do sistema operacional, então a primeira execução exibe um
@@ -540,6 +554,7 @@ Esta é a versão candidata da 1.0: tudo o que está abaixo funciona, e o que fa
 | Seus agentes — definidos uma vez, usados em chats, fluxos e rotinas; ajudantes ao mesmo tempo; abrir, parar ou redirecionar um; memória, documentos e revisão de documentos | Funcionando |
 | Tarefas agendadas — uma página para tarefas, rotinas e fluxos agendados; configuradas em um formulário ou no chat; cada execução como chat, documento ou arquivo | Funcionando |
 | Comandos no chat — testes, builds e git na pasta do chat; Perguntar antes, Trabalhar nesta pasta ou Acesso total; Desfazer das alterações de arquivos de um turno; servidores de desenvolvimento em segundo plano | Funcionando, desligado por padrão; com sandbox só no Windows |
+| Animações — cenas em movimento com barra de reprodução; alteradas pedindo; salvas como MP4 ou GIF animado | Funcionando; salvar como vídeo só no Windows |
 | Uso do computador — agentes executam comandos e alteram arquivos em uma pasta que você escolhe, com aprovação, regras de comando e uma aba Permissões | Funcionando, desligado por padrão; os comandos ficam confinados à pasta só no Windows |
 | Apps pessoais — salvar uma página, nove apps iniciais, armazenamento por app, configurações, acesso ao modelo e limites de uso; instalar no computador e abrir em janela própria | Funcionando; instalação verificada só no Windows |
 | Exemplos de primeiro uso em um perfil novo | Funcionando |
@@ -547,7 +562,7 @@ Esta é a versão candidata da 1.0: tudo o que está abaixo funciona, e o que fa
 | Exportação do Slides — HTML e PowerPoint em todas as plataformas, PDF no Windows | Funcionando |
 | Início e navegação — campo de pedido, precisa de você, novidades, continue de onde parou, blocos de áreas, barra agrupada, `Ctrl+1`…`9` | Funcionando |
 | Interface em oito idiomas | Funcionando |
-| Pipeline de atualização/empacotamento, com atualizações automáticas opcionais | Funcionando — a 1.0.0-rc.41 foi compilada, assinada e publicada nos quatro alvos; a atualização foi verificada em uma instalação real do Windows, ainda não no macOS nem no Linux |
+| Pipeline de atualização/empacotamento, com atualizações automáticas opcionais | Funcionando — a 1.0.0-rc.42 foi compilada, assinada e publicada nos quatro alvos; a atualização foi verificada em uma instalação real do Windows, ainda não no macOS nem no Linux |
 | Assinatura de código do SO | Não feita — os pacotes não são assinados |
 | Sincronização na nuvem / contas | Não planejado neste repositório |
 

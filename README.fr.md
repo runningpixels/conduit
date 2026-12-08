@@ -153,6 +153,21 @@ et l'assistant modifie ces cellules.
 
 ![Un tableur « Budget de lancement de Ferry 1.0 » ouvert à côté de la conversation : prévu, réel, écart et part du budget pour sept postes, une ligne « Audit de sécurité » que l'assistant vient d'ajouter à la demande, et une ligne de total dont les formules l'incluent désormais](./docs/assets/screenshot-spreadsheet.webp)
 
+### Animations
+
+Demandez une explication animée, du motion design, un générique ou une courte
+vidéo, ou choisissez **Animation** dans l'Accueil, et l'assistant écrit une
+animation : des scènes de texte, de formes et de graphiques qui bougent, lues
+à côté de la conversation avec lecture, pause, barre de défilement, boucle et
+un repère par scène. Un même instant s'affiche toujours pareil, quelle que soit
+la façon d'y arriver, et vous la modifiez en le demandant (« ralentis la
+deuxième scène »). 16:9, carré ou vertical.
+
+Sous Windows, **Enregistrer en vidéo** la rend sur votre ordinateur en MP4 ou
+en GIF animé qui tourne en boucle, jusqu'à 120 secondes. Sous macOS et Linux,
+les animations se lisent dans l'application mais ne peuvent pas encore être
+enregistrées en vidéo.
+
 ### Des réponses tirées de vos propres documents
 
 **Documents** réunit des collections de vos fichiers (texte brut, Markdown, CSV, HTML,
@@ -549,7 +564,7 @@ Voir [`CHANGELOG.md`](./CHANGELOG.md) pour le détail de chaque version.
 
 ## État
 
-**v1.0.0-rc.41 — version candidate.** Les installateurs pour Windows, macOS (Apple
+**v1.0.0-rc.42 — version candidate.** Les installateurs pour Windows, macOS (Apple
 silicon et Intel) et Linux se trouvent sur la
 [page des versions](https://github.com/runningpixels/conduit/releases). Ils ne
 sont pas signés au niveau du système, si bien que le premier lancement affiche
@@ -587,6 +602,7 @@ C'est la version candidate de la 1.0 : tout ce qui suit fonctionne, et il reste
 | Vos agents — définis une fois, utilisés dans les discussions, les flux et les routines ; assistants en parallèle ; en ouvrir, arrêter ou réorienter un ; mémoire, documents et relecture de documents | Fonctionnel |
 | Tâches planifiées — une page pour les tâches, routines et flux planifiés ; création dans un formulaire ou dans une conversation ; chaque exécution en conversation, document ou fichier | Fonctionnel |
 | Commandes dans la conversation — tests, builds et git dans le dossier de la conversation ; Demander d'abord, Travailler dans ce dossier ou Accès complet ; Annuler les modifications de fichiers d'un tour ; serveurs de développement en arrière-plan | Fonctionnel, désactivé par défaut ; avec sandbox sous Windows uniquement |
+| Animations — des scènes qui bougent, avec une barre de lecture ; modifiées en le demandant ; enregistrées en MP4 ou en GIF animé | Fonctionnel ; enregistrement en vidéo sous Windows uniquement |
 | Utilisation de l'ordinateur — les agents exécutent des commandes et modifient des fichiers dans un dossier que vous choisissez, avec approbation, règles de commande et un onglet Autorisations | Fonctionnel, désactivé par défaut ; les commandes ne sont confinées au dossier que sous Windows |
 | Apps personnelles — enregistrer une page, neuf apps de départ, stockage par app, réglages, accès au modèle et limites d'utilisation ; installation sur l'ordinateur et ouverture dans sa propre fenêtre | Fonctionnel ; installation vérifiée sous Windows uniquement |
 | Exemples au premier lancement dans un nouveau profil | Fonctionnel |
@@ -594,7 +610,7 @@ C'est la version candidate de la 1.0 : tout ce qui suit fonctionne, et il reste
 | Export des présentations — HTML et PowerPoint sur toutes les plateformes, PDF sous Windows | Fonctionnel |
 | Accueil et navigation — zone de saisie, À vous, résultats récents, reprise, tuiles des espaces, barre regroupée, `Ctrl+1`…`9` | Fonctionnel |
 | Interface en huit langues | Fonctionnel |
-| Chaîne de mise à jour et de packaging, avec mises à jour automatiques facultatives | Fonctionnel — la 1.0.0-rc.41 est compilée, signée et publiée sur les quatre cibles ; la mise à jour a été vérifiée sur une vraie installation Windows, pas encore sur macOS ni Linux |
+| Chaîne de mise à jour et de packaging, avec mises à jour automatiques facultatives | Fonctionnel — la 1.0.0-rc.42 est compilée, signée et publiée sur les quatre cibles ; la mise à jour a été vérifiée sur une vraie installation Windows, pas encore sur macOS ni Linux |
 | Signature de code au niveau du système | Non fait — les bundles ne sont pas signés |
 | Synchronisation cloud / comptes | Non prévu dans ce dépôt |
 

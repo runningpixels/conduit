@@ -152,6 +152,20 @@ bearbeitet genau diese Zellen.
 
 ![Eine Tabelle „Ferry 1.0 Launch-Budget“ neben dem Chat: geplant, tatsächlich, Differenz und Anteil am Budget für sieben Posten, eine Zeile „Sicherheitsaudit“, die der Assistent gerade auf Wunsch hinzugefügt hat, und eine Summenzeile, deren Formeln sie jetzt einschließen](./docs/assets/screenshot-spreadsheet.webp)
 
+### Animationen
+
+Bitten Sie um ein animiertes Erklärvideo, Motion Graphics, einen Vorspann oder
+ein kurzes Video, oder wählen Sie **Animation** auf der Startseite, und der
+Assistent schreibt eine Animation: Szenen aus Text, Formen und Diagrammen, die
+sich bewegen, abgespielt neben dem Chat mit Wiedergabe, Pause, Zeitleiste,
+Schleife und einer Marke pro Szene. Derselbe Moment sieht immer gleich aus, wie
+auch immer Sie dorthin springen, und Sie ändern die Animation per Bitte („mach
+die zweite Szene langsamer“). 16:9, quadratisch oder hochkant.
+
+Unter Windows rendert **Als Video speichern** sie auf Ihrem Computer als MP4
+oder als animiertes GIF in Schleife, bis 120 Sekunden. Unter macOS und Linux
+laufen Animationen in der App, lassen sich aber noch nicht als Video speichern.
+
 ### Antworten aus Ihren eigenen Dokumenten
 
 **Dokumente** enthält Sammlungen Ihrer eigenen Dateien (Klartext, Markdown, CSV, HTML,
@@ -537,7 +551,7 @@ Siehe [`CHANGELOG.md`](./CHANGELOG.md) für alles, was in jeder Version enthalte
 
 ## Status
 
-**v1.0.0-rc.41 — Release Candidate.** Installationsprogramme für Windows, macOS (Apple
+**v1.0.0-rc.42 — Release Candidate.** Installationsprogramme für Windows, macOS (Apple
 Silicon und Intel) und Linux liegen auf der
 [Releases-Seite](https://github.com/runningpixels/conduit/releases). Sie sind
 nicht vom Betriebssystem signiert, daher zeigt der erste Start eine Gatekeeper-
@@ -575,6 +589,7 @@ gilt.
 | Ihre Agenten — einmal angelegt, genutzt in Chat, Workflows und Routinen; Helfer arbeiten gleichzeitig; einen öffnen, stoppen oder umlenken; Gedächtnis, Dokumente und Dokumentprüfung | Funktioniert |
 | Geplante Aufgaben — eine Seite für Aufgaben, Routinen und geplante Workflows; Einrichtung im Formular oder im Chat; jeder Lauf als Chat, Dokument oder Datei | Funktioniert |
 | Befehle im Chat — Tests, Builds und git im Ordner des Chats; Erst fragen, In diesem Ordner arbeiten oder Vollzugriff; Rückgängig für die Dateiänderungen eines Zugs; Dev-Server im Hintergrund | Funktioniert, standardmäßig aus; Sandbox nur unter Windows |
+| Animationen — Szenen in Bewegung mit Wiedergabeleiste; per Bitte geändert; als MP4 oder animiertes GIF gespeichert | Funktioniert; Speichern als Video nur unter Windows |
 | Computernutzung — Agenten führen Befehle aus und ändern Dateien in einem von Ihnen gewählten Ordner, mit Freigabe, Befehlsregeln und einem Reiter Berechtigungen | Funktioniert, standardmäßig aus; Befehle sind nur unter Windows auf den Ordner beschränkt |
 | Persönliche Apps — eine Seite speichern, neun Starter-Apps, Speicher pro App, Einstellungen, Modellzugriff und Nutzungslimits; auf dem Computer installieren und im eigenen Fenster öffnen | Funktioniert; Installation nur unter Windows geprüft |
 | Erste Beispiele in einem neuen Profil | Funktioniert |
@@ -582,7 +597,7 @@ gilt.
 | Folien-Export — HTML und PowerPoint auf jeder Plattform, PDF unter Windows | Funktioniert |
 | Start und Navigation — Eingabefeld, Braucht dich, neue Ergebnisse, Weitermachen, Bereichskacheln, gruppierte Navigationsleiste, `Ctrl+1`…`9` | Funktioniert |
 | Oberfläche in acht Sprachen | Funktioniert |
-| Update-/Paketierungs-Pipeline, mit optionalen automatischen Updates | Funktioniert — 1.0.0-rc.41 für alle vier Ziele gebaut, signiert und veröffentlicht; das Update auf einer echten Windows-Installation geprüft, auf macOS und Linux noch nicht |
+| Update-/Paketierungs-Pipeline, mit optionalen automatischen Updates | Funktioniert — 1.0.0-rc.42 für alle vier Ziele gebaut, signiert und veröffentlicht; das Update auf einer echten Windows-Installation geprüft, auf macOS und Linux noch nicht |
 | Code-Signierung durch das Betriebssystem | Nicht erledigt — die Bundles sind unsigniert |
 | Cloud-Synchronisierung / Konten | In diesem Repository nicht geplant |
 

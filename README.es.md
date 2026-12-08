@@ -144,6 +144,20 @@ hoja viva**: pide un cambio («añade una fila para la auditoría de seguridad»
 
 ![Una hoja de cálculo «Presupuesto de lanzamiento de Ferry 1.0» abierta junto al chat: previsto, real, diferencia y porcentaje del presupuesto para siete partidas, una fila «Auditoría de seguridad» que el asistente acaba de añadir a petición, y una fila de totales cuyas fórmulas ya la incluyen](./docs/assets/screenshot-spreadsheet.webp)
 
+### Animaciones
+
+Pide una explicación animada, motion graphics, una secuencia de títulos o un
+vídeo corto, o elige **Animación** en Inicio, y el asistente escribe una
+animación: escenas de texto, formas y gráficos que se mueven, que se
+reproducen junto al chat con reproducir, pausa, barra de tiempo, bucle y una
+marca por escena. El mismo instante se ve siempre igual, llegues como llegues,
+y la cambias pidiéndolo ("haz más lenta la segunda escena"). 16:9, cuadrada o
+vertical.
+
+En Windows, **Guardar como vídeo** la genera en tu computadora como MP4 o como
+GIF animado en bucle, de hasta 120 segundos. En macOS y Linux las animaciones
+se reproducen en la app, pero aún no se pueden guardar como vídeo.
+
 ### Respuestas a partir de tus propios documentos
 
 **Documentos** contiene colecciones de tus archivos (texto plano, Markdown, CSV, HTML,
@@ -509,7 +523,7 @@ Consulta [`CHANGELOG.md`](./CHANGELOG.md) para ver todo lo incluido en cada vers
 
 ## Estado
 
-**v1.0.0-rc.41 — versión candidata.** Los instaladores para Windows, macOS
+**v1.0.0-rc.42 — versión candidata.** Los instaladores para Windows, macOS
 (Apple silicon e Intel) y Linux están en la
 [página de versiones](https://github.com/runningpixels/conduit/releases). No
 están firmados por el sistema operativo, así que el primer arranque muestra un
@@ -547,6 +561,7 @@ falta es comprobarlo en instalaciones reales antes de darla por final.
 | Tus agentes — definidos una vez y usados en chats, flujos de trabajo y rutinas; ayudantes a la vez; abrir, detener o redirigir uno; memoria, documentos y revisión de documentos | Funciona |
 | Tareas programadas — una página para tareas, rutinas y flujos programados; se configuran en un formulario o en el chat; cada ejecución como chat, documento o archivo | Funciona |
 | Comandos en el chat — pruebas, compilaciones y git en la carpeta del chat; Preguntar antes, Trabajar en esta carpeta o Acceso total; Deshacer los cambios de archivos de un turno; servidores de desarrollo en segundo plano | Funciona, desactivado de forma predeterminada; con sandbox solo en Windows |
+| Animaciones — escenas en movimiento con barra de reproducción; se cambian pidiéndolo; se guardan como MP4 o GIF animado | Funciona; guardar como vídeo solo en Windows |
 | Uso del ordenador — los agentes ejecutan comandos y cambian archivos en una carpeta que eliges, con aprobación, reglas de comandos y una pestaña Permisos | Funciona, desactivado de forma predeterminada; los comandos se confinan a la carpeta solo en Windows |
 | Apps personales — guardar una página, nueve apps de inicio, almacenamiento por app, ajustes, acceso al modelo y límites de uso; instalar en el equipo y abrir en su propia ventana | Funciona; la instalación solo se ha comprobado en Windows |
 | Ejemplos de primer uso en un perfil nuevo | Funciona |
@@ -554,7 +569,7 @@ falta es comprobarlo en instalaciones reales antes de darla por final.
 | Exportación de Diapositivas — HTML y PowerPoint en todas las plataformas, PDF en Windows | Funciona |
 | Inicio y navegación — campo de petición, te necesita, novedades, continúa donde lo dejaste, mosaicos de áreas, barra agrupada, `Ctrl+1`…`9` | Funciona |
 | Interfaz en ocho idiomas | Funciona |
-| Canal de actualización y empaquetado, con actualizaciones automáticas opcionales | Funciona — 1.0.0-rc.41 compilada, firmada y publicada en los cuatro destinos; la actualización se ha comprobado en una instalación real de Windows, aún no en macOS ni Linux |
+| Canal de actualización y empaquetado, con actualizaciones automáticas opcionales | Funciona — 1.0.0-rc.42 compilada, firmada y publicada en los cuatro destinos; la actualización se ha comprobado en una instalación real de Windows, aún no en macOS ni Linux |
 | Firma de código del SO | Sin hacer — los paquetes no están firmados |
 | Sincronización en la nube / cuentas | No previsto en este repositorio |
 

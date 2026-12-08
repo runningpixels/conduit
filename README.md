@@ -21,7 +21,7 @@ Conduit is an open-source desktop app for working with large language models.
 Bring your own key for any of twenty-three providers, or run a local model with
 Ollama or LM Studio, and ask for things you can keep: a **personal app** that
 pulls live data and installs like any other app, a **slide deck** you edit by asking, a **spreadsheet** whose formulas
-recalculate, an **answer cited from
+recalculate, an **animation** you can save as an MP4 on Windows, an **answer cited from
 your own documents**, a **research report** whose every finding is checked
 against the page it came from, a **scheduled task** that briefs you every morning, a
 **workflow** that runs on a schedule or when
@@ -142,6 +142,19 @@ edits those cells.
   or Google Sheets.
 
 ![A "Ferry 1.0 Launch Budget" spreadsheet open beside the chat: planned, actual, difference and share of budget for seven items, a "Security audit" row the assistant just added on request, and a total row whose formulas now include it](./docs/assets/screenshot-spreadsheet.webp)
+
+### Animations
+
+Ask for an animated explainer, motion graphics, a title sequence or a short
+video, or pick **Animation** on Home, and the assistant writes an animation:
+scenes of text, shapes and charts that move, played beside the chat with
+play, pause, a scrubber, loop and a mark for each scene. The same moment
+always looks the same, however you reach it, and you change it by asking
+("make the second scene slower"). 16:9, square or vertical.
+
+On Windows, **Save as video** renders it on your computer as an MP4 or a
+looping animated GIF, up to 120 seconds. On macOS and Linux animations play
+in the app but can't be saved as video yet.
 
 ### Answers from your own documents
 
@@ -477,7 +490,7 @@ See [`CHANGELOG.md`](./CHANGELOG.md) for everything in each release.
 
 ## Status
 
-**v1.0.0-rc.41 — release candidate.** Installers for Windows, macOS (Apple silicon and
+**v1.0.0-rc.42 — release candidate.** Installers for Windows, macOS (Apple silicon and
 Intel) and Linux are on the [releases page](https://github.com/runningpixels/conduit/releases).
 They are not OS-code-signed, so the first launch shows a Gatekeeper or
 SmartScreen warning. Building from source works too.
@@ -513,6 +526,7 @@ left is checking it on real installs before calling it final.
 | Your agents — defined once, used in chat, workflows and routines; helpers side by side; open, stop or redirect one; memory, documents and document review | Working |
 | Scheduled tasks — one page for tasks, routines and scheduled workflows; set up in a form or in chat; each run as a chat, document or file | Working |
 | Commands in chat — tests, builds and git in the chat's folder; Ask first, Work in this folder or Full access; Undo of a turn's file changes; background dev servers | Working, off by default; sandboxed on Windows only |
+| Animations — scenes that move, with a player bar; changed by asking; saved as MP4 or animated GIF | Working; saving as video on Windows only |
 | Computer use — agents run commands and change files in a folder you choose, with approval, command rules and a Permissions tab | Working, off by default; commands are confined to the folder on Windows only |
 | Personal apps — save a page, nine starter apps, per-app storage, settings, model access and usage limits; install on the computer and open in its own window | Working; installing checked on Windows only |
 | First-run examples in a new profile | Working |
@@ -520,7 +534,7 @@ left is checking it on real installs before calling it final.
 | Slides export — HTML and PowerPoint on every platform, PDF on Windows | Working |
 | Home and navigation — ask box, needs-you, fresh results, pick up, area tiles, grouped rail, `Ctrl+1`…`9` | Working |
 | Interface in eight languages | Working |
-| Update/packaging pipeline, with opt-in automatic updates | Working — 1.0.0-rc.41 built, signed and published on all four targets; updating checked on a real Windows install, not yet on macOS or Linux |
+| Update/packaging pipeline, with opt-in automatic updates | Working — 1.0.0-rc.42 built, signed and published on all four targets; updating checked on a real Windows install, not yet on macOS or Linux |
 | OS code-signing | Not done — bundles are unsigned |
 | Cloud sync / accounts | Not planned in this repository |
 

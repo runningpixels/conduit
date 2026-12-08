@@ -158,6 +158,8 @@ En Windows, **Guardar como vídeo** la genera en tu computadora como MP4 o como
 GIF animado en bucle, de hasta 120 segundos. En macOS y Linux las animaciones
 se reproducen en la app, pero aún no se pueden guardar como vídeo.
 
+![La animación del ciclo del agua abierta junto al chat, en pausa en el paso 03, «Precipitation»: a la izquierda un número de paso grande con su título y a la derecha un anillo con cuatro nodos y un arco que avanza, con lluvia cayendo de una nube gris dentro, y debajo la barra con reproducir, el tiempo, una línea de tiempo con una marca por escena, repetir y «Save as video»](./docs/assets/screenshot-motion.webp)
+
 ### Respuestas a partir de tus propios documentos
 
 **Documentos** contiene colecciones de tus archivos (texto plano, Markdown, CSV, HTML,

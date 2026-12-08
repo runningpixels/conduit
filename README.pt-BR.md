@@ -159,6 +159,8 @@ No Windows, **Salvar como vídeo** gera a animação no seu computador como MP4
 ou como GIF animado em loop, com até 120 segundos. No macOS e no Linux as
 animações tocam no app, mas ainda não podem ser salvas como vídeo.
 
+![A animação do ciclo da água aberta ao lado do chat, pausada na etapa 03, "Precipitation": à esquerda um número de etapa grande com o título e à direita um anel com quatro nós e um arco em movimento, com chuva caindo de uma nuvem cinza dentro dele; abaixo a barra com reproduzir, o tempo, uma linha do tempo com uma marca por cena, repetir e "Save as video"](./docs/assets/screenshot-motion.webp)
+
 ### Respostas a partir dos seus próprios documentos
 
 **Documentos** reúne coleções dos seus arquivos (texto simples, Markdown, CSV, HTML,

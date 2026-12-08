@@ -156,6 +156,8 @@ On Windows, **Save as video** renders it on your computer as an MP4 or a
 looping animated GIF, up to 120 seconds. On macOS and Linux animations play
 in the app but can't be saved as video yet.
 
+![The water-cycle animation open beside the chat, paused on step 03, “Precipitation”: a large step number and heading on the left, and on the right a ring with four step nodes and a travelling arc, with rain falling from a grey cloud inside it, and the player bar below with play, the time, a scrubber with a mark for each scene, loop and Save as video](./docs/assets/screenshot-motion.webp)
+
 ### Answers from your own documents
 
 **Documents** holds collections of your files (plain text, Markdown, CSV, HTML,

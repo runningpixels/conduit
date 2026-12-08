@@ -1,15 +1,16 @@
 //! Motion export: a motion page (`<meta name="conduit-motion">`, see
-//! `src/artifacts/motion/`) saved as an MP4 video.
+//! `src/artifacts/motion/`) saved as an MP4 video or an animated GIF.
 //!
 //! The renderer sends the same document its player shows (`assembleArtifactDoc`
 //! with the motion runtime) and never a path (ADR-008). On Windows a small
 //! pool of hidden webviews loads it from the artifact origin; each one seeks
 //! its share of the frames through the runtime's virtual clock
 //! (`__conduitMotion.seek(t)`) and captures them over the DevTools protocol at
-//! the exact stage size. The PNGs are put back in order and encoded to H.264
-//! by Media Foundation, into a temporary file that is renamed over the picked
-//! path only when the video is complete. Other platforms report that export
-//! is not available yet.
+//! the exact stage size (a GIF at a smaller one). The PNGs are put back in
+//! order and encoded, to H.264 by Media Foundation or to a GIF
+//! (`gif_encode`), into a temporary file that is renamed over the picked path
+//! only when it is complete. Other platforms report that export is not
+//! available yet.
 //!
 //! Measured (2026-12, real model pages at 1080p): 4–6 frames a second per
 //! webview, about 13 with three, so a 20 s clip takes about 45 s.
@@ -27,6 +28,29 @@ pub const MAX_PIXELS: u64 = 3840 * 2160;
 /// Hidden webviews rendering at once. Measured near-linear up to three; each
 /// costs 100–150 MB while the export runs.
 pub const MAX_RENDERERS: usize = 3;
+/// A GIF's long side, at most: full-size GIF frames are large and slow to
+/// quantise, and GIFs are shared where they are shown small.
+pub const GIF_MAX_SIDE: u32 = 960;
+/// A GIF's frame rate, at most: GIF delays are whole hundredths of a second
+/// and every frame costs a palette.
+pub const GIF_MAX_FPS: u32 = 15;
+
+/// What the export writes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ExportFormat {
+    Mp4,
+    Gif,
+}
+
+impl ExportFormat {
+    pub fn extension(self) -> &'static str {
+        match self {
+            Self::Mp4 => "mp4",
+            Self::Gif => "gif",
+        }
+    }
+}
 
 #[cfg(not(windows))]
 pub const UNAVAILABLE: &str = "Saving an animation as a video is available on Windows for now.";
@@ -41,16 +65,39 @@ pub struct MotionInfo {
     pub height: f64,
 }
 
-/// The video to make: checked sizes and the frame count.
+/// The file to make: checked sizes and the frame count. `width` and `height`
+/// are the stage the page lays out on; `out_width` and `out_height` the
+/// frames written (smaller for a GIF).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ExportSpec {
+    pub format: ExportFormat,
     pub width: u32,
     pub height: u32,
+    pub out_width: u32,
+    pub out_height: u32,
     pub fps: u32,
     pub frames: u32,
 }
 
 impl ExportSpec {
+    /// An MP4 at the stage size.
+    pub fn mp4(width: u32, height: u32, fps: u32, frames: u32) -> Self {
+        Self {
+            format: ExportFormat::Mp4,
+            width,
+            height,
+            out_width: width,
+            out_height: height,
+            fps,
+            frames,
+        }
+    }
+
+    /// How much a capture is scaled from the stage: 1 for an MP4.
+    pub fn capture_scale(&self) -> f64 {
+        self.out_width as f64 / self.width as f64
+    }
+
     /// The time of frame `i`, in seconds: exactly `i / fps`.
     pub fn time_of(&self, i: u32) -> f64 {
         i as f64 / self.fps as f64
@@ -67,7 +114,7 @@ impl ExportSpec {
 
 /// Check what the page reports and turn it into a spec. The model wrote the
 /// page, so nothing it says is trusted past these bounds.
-pub fn plan(info: &MotionInfo) -> Result<ExportSpec, String> {
+pub fn plan(info: &MotionInfo, format: ExportFormat) -> Result<ExportSpec, String> {
     let ok = |v: f64| v.is_finite() && v > 0.0;
     if !ok(info.duration) || !ok(info.fps) || !ok(info.width) || !ok(info.height) {
         return Err("This animation has no length to export.".to_string());
@@ -88,13 +135,23 @@ pub fn plan(info: &MotionInfo) -> Result<ExportSpec, String> {
     if width < 16 || height < 16 || !width.is_multiple_of(2) || !height.is_multiple_of(2) {
         return Err("This animation's size can't be saved as a video.".to_string());
     }
-    let fps = info.fps.round().clamp(1.0, 60.0) as u32;
+    let mut fps = info.fps.round().clamp(1.0, 60.0) as u32;
+    let (mut out_width, mut out_height) = (width, height);
+    if format == ExportFormat::Gif {
+        fps = fps.min(GIF_MAX_FPS);
+        let scale = (GIF_MAX_SIDE as f64 / width.max(height) as f64).min(1.0);
+        out_width = ((width as f64 * scale).round() as u32).max(1);
+        out_height = ((height as f64 * scale).round() as u32).max(1);
+    }
     // The last frame starts before the end: a 10 s clip at 30 fps is frames
     // 0..300, the last at 9.967 s.
     let frames = ((info.duration * fps as f64) - 1e-6).ceil().max(1.0) as u32;
     Ok(ExportSpec {
+        format,
         width,
         height,
+        out_width,
+        out_height,
         fps,
         frames,
     })
@@ -142,8 +199,25 @@ impl Reorder {
     }
 }
 
+/// PNG bytes → (width, height, top-down opaque RGBA).
+pub fn decode_png(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>), String> {
+    let (w, h, bgra) = decode_png_with(bytes, |src| [src[0], src[1], src[2], 255])?;
+    Ok((w, h, bgra))
+}
+
 /// PNG bytes → top-down BGRA of exactly `w * h * 4`, opaque.
 pub fn png_to_bgra(bytes: &[u8], w: u32, h: u32) -> Result<Vec<u8>, String> {
+    let (fw, fh, bgra) = decode_png_with(bytes, |src| [src[2], src[1], src[0], 255])?;
+    if fw != w || fh != h {
+        return Err(format!("a frame came out {fw}x{fh}, not {w}x{h}"));
+    }
+    Ok(bgra)
+}
+
+fn decode_png_with(
+    bytes: &[u8],
+    pixel: impl Fn(&[u8]) -> [u8; 4],
+) -> Result<(u32, u32, Vec<u8>), String> {
     let mut dec = png::Decoder::new(Cursor::new(bytes));
     dec.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     let mut reader = dec
@@ -153,12 +227,7 @@ pub fn png_to_bgra(bytes: &[u8], w: u32, h: u32) -> Result<Vec<u8>, String> {
     let info = reader
         .next_frame(&mut buf)
         .map_err(|e| format!("a frame couldn't be read: {e}"))?;
-    if info.width != w || info.height != h {
-        return Err(format!(
-            "a frame came out {}x{}, not {w}x{h}",
-            info.width, info.height
-        ));
-    }
+    let (w, h) = (info.width, info.height);
     let px = (w * h) as usize;
     let step = match info.color_type {
         png::ColorType::Rgba => 4,
@@ -172,9 +241,9 @@ pub fn png_to_bgra(bytes: &[u8], w: u32, h: u32) -> Result<Vec<u8>, String> {
         .iter_mut()
         .zip(buf.chunks_exact(step))
     {
-        *dst = [src[2], src[1], src[0], 255];
+        *dst = pixel(src);
     }
-    Ok(out)
+    Ok((w, h, out))
 }
 
 /// Sent over the export's progress channel.
@@ -270,10 +339,12 @@ pub fn outcome(rendered: Option<String>, encoded: Result<(), String>) -> Result<
 }
 
 #[cfg(windows)]
-pub use windows_export::export_mp4;
+pub use windows_export::export;
 
 #[cfg(windows)]
 pub mod encode;
+
+pub mod gif_encode;
 
 #[cfg(windows)]
 mod windows_export {
@@ -288,8 +359,9 @@ mod windows_export {
     use windows::core::HSTRING;
 
     use super::{
-        encode::Mp4Writer, first_error, frames_for, outcome, partial_path, plan, png_to_bgra,
-        pool_size, ExportPhase, ExportProgress, ExportSpec, MotionInfo, Reorder, CANCELLED,
+        decode_png, encode::Mp4Writer, first_error, frames_for, gif_encode::GifWriter, outcome,
+        partial_path, plan, png_to_bgra, pool_size, ExportFormat, ExportPhase, ExportProgress,
+        ExportSpec, MotionInfo, Reorder, CANCELLED,
     };
     use crate::artifact_frames::{ArtifactFrames, SCHEME};
 
@@ -453,7 +525,10 @@ mod windows_export {
                 "format": "png",
                 "fromSurface": true,
                 "optimizeForSpeed": true,
-                "clip": { "x": 0, "y": 0, "width": spec.width, "height": spec.height, "scale": 1 },
+                "clip": {
+                    "x": 0, "y": 0, "width": spec.width, "height": spec.height,
+                    "scale": spec.capture_scale(),
+                },
             })
             .to_string();
             let reply: serde_json::Value =
@@ -473,12 +548,13 @@ mod windows_export {
         }
     }
 
-    /// Save the motion page `html` as an MP4 at `path`.
-    pub async fn export_mp4(
+    /// Save the motion page `html` at `path` as `format`.
+    pub async fn export(
         app: &tauri::AppHandle,
         browser_args: &str,
         html: String,
         path: &Path,
+        format: ExportFormat,
         cancel: Arc<AtomicBool>,
         progress: impl Fn(ExportProgress) + Send + Sync + 'static,
     ) -> Result<(), String> {
@@ -491,6 +567,7 @@ mod windows_export {
             browser_args,
             &token,
             &partial,
+            format,
             &cancel,
             progress,
             &mut renderers,
@@ -504,7 +581,7 @@ mod windows_export {
         match result {
             Ok(()) => std::fs::rename(&partial, path).map_err(|e| {
                 let _ = std::fs::remove_file(&partial);
-                format!("Couldn't save the video: {e}")
+                format!("Couldn't save the file: {e}")
             }),
             Err(error) => {
                 let _ = std::fs::remove_file(&partial);
@@ -513,11 +590,13 @@ mod windows_export {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn run(
         app: &tauri::AppHandle,
         browser_args: &str,
         token: &str,
         partial: &Path,
+        format: ExportFormat,
         cancel: &Arc<AtomicBool>,
         progress: impl Fn(ExportProgress) + Send + Sync + 'static,
         renderers: &mut Vec<Renderer>,
@@ -535,7 +614,7 @@ mod windows_export {
             frames_total: 0,
         });
         renderers.push(Renderer::open(app, browser_args, &url).await?);
-        let spec = plan(&renderers[0].info().await?)?;
+        let spec = plan(&renderers[0].info().await?, format)?;
         let cores = std::thread::available_parallelism()
             .map(|n| n.get())
             .unwrap_or(2);
@@ -566,7 +645,13 @@ mod windows_export {
         let encoder_cancel = cancel.clone();
         let target = partial.to_path_buf();
         let encoder = tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
-            let mut writer = Mp4Writer::create(&target, &spec)?;
+            let mut mp4 = match spec.format {
+                ExportFormat::Mp4 => Some(Mp4Writer::create(&target, &spec)?),
+                ExportFormat::Gif => None,
+            };
+            // Opened on the first frame, at its own size: a scaled capture
+            // may round a pixel differently from the plan.
+            let mut gif: Option<GifWriter> = None;
             let mut order = Reorder::default();
             let mut written = 0u32;
             while written < spec.frames {
@@ -578,8 +663,18 @@ mod windows_export {
                     if encoder_cancel.load(Ordering::SeqCst) {
                         return Err(CANCELLED.to_string());
                     }
-                    let bgra = png_to_bgra(&png, spec.width, spec.height)?;
-                    writer.write(index, &bgra)?;
+                    if let Some(writer) = mp4.as_mut() {
+                        let bgra = png_to_bgra(&png, spec.out_width, spec.out_height)?;
+                        writer.write(index, &bgra)?;
+                    } else {
+                        let (w, h, rgba) = decode_png(&png)?;
+                        if gif.is_none() {
+                            gif = Some(GifWriter::create(&target, w, h, spec.fps)?);
+                        }
+                        if let Some(writer) = gif.as_mut() {
+                            writer.write(index, rgba)?;
+                        }
+                    }
                     written += 1;
                     if written.is_multiple_of(PROGRESS_EVERY) || written == spec.frames {
                         encoder_progress(ExportProgress {
@@ -595,7 +690,13 @@ mod windows_export {
                 frames_done: written,
                 frames_total: spec.frames,
             });
-            writer.finish()
+            if let Some(writer) = mp4 {
+                writer.finish()?;
+            }
+            if let Some(writer) = gif {
+                writer.finish()?;
+            }
+            Ok(())
         });
 
         let rendered = {
@@ -647,6 +748,47 @@ mod windows_export {
 mod tests {
     use super::*;
 
+    fn plan_mp4(info: &MotionInfo) -> Result<ExportSpec, String> {
+        plan(info, ExportFormat::Mp4)
+    }
+
+    #[test]
+    fn a_gif_is_smaller_and_slower_than_the_stage() {
+        let gif = plan(&info(10.0, 30.0, 1920.0, 1080.0), ExportFormat::Gif).unwrap();
+        assert_eq!(
+            (gif.out_width, gif.out_height, gif.fps, gif.frames),
+            (960, 540, 15, 150)
+        );
+        assert_eq!(gif.capture_scale(), 0.5);
+        let tall = plan(&info(4.0, 24.0, 1080.0, 1920.0), ExportFormat::Gif).unwrap();
+        assert_eq!(
+            (tall.out_width, tall.out_height, tall.fps, tall.frames),
+            (540, 960, 15, 60)
+        );
+        // A small stage is not scaled up, and a slow page keeps its rate.
+        let small = plan(&info(2.0, 10.0, 640.0, 360.0), ExportFormat::Gif).unwrap();
+        assert_eq!(
+            (small.out_width, small.out_height, small.fps),
+            (640, 360, 10)
+        );
+        assert_eq!(ExportFormat::Gif.extension(), "gif");
+    }
+
+    #[test]
+    fn png_frames_decode_to_rgba_at_their_own_size() {
+        let mut bytes = Vec::new();
+        {
+            let mut enc = png::Encoder::new(&mut bytes, 1, 2);
+            enc.set_color(png::ColorType::Rgb);
+            let mut w = enc.write_header().unwrap();
+            w.write_image_data(&[10, 20, 30, 40, 50, 60]).unwrap();
+        }
+        assert_eq!(
+            decode_png(&bytes).unwrap(),
+            (1, 2, vec![10, 20, 30, 255, 40, 50, 60, 255])
+        );
+    }
+
     fn info(duration: f64, fps: f64, width: f64, height: f64) -> MotionInfo {
         MotionInfo {
             duration,
@@ -658,42 +800,41 @@ mod tests {
 
     #[test]
     fn a_clip_has_one_frame_per_tick_ending_before_its_end() {
-        let spec = plan(&info(10.0, 30.0, 1920.0, 1080.0)).unwrap();
-        assert_eq!(
-            spec,
-            ExportSpec {
-                width: 1920,
-                height: 1080,
-                fps: 30,
-                frames: 300
-            }
-        );
+        let spec = plan_mp4(&info(10.0, 30.0, 1920.0, 1080.0)).unwrap();
+        assert_eq!(spec, ExportSpec::mp4(1920, 1080, 30, 300));
+        assert_eq!(spec.capture_scale(), 1.0);
         assert!((spec.time_of(299) - 9.966_666).abs() < 1e-5);
         // 15.2 s at 30 fps: 456 frames, the last at 15.167 s.
-        assert_eq!(plan(&info(15.2, 30.0, 1080.0, 1920.0)).unwrap().frames, 456);
+        assert_eq!(
+            plan_mp4(&info(15.2, 30.0, 1080.0, 1920.0)).unwrap().frames,
+            456
+        );
         // A fraction of a frame still gets a frame.
-        assert_eq!(plan(&info(0.01, 30.0, 1080.0, 1080.0)).unwrap().frames, 1);
+        assert_eq!(
+            plan_mp4(&info(0.01, 30.0, 1080.0, 1080.0)).unwrap().frames,
+            1
+        );
     }
 
     #[test]
     fn what_the_page_reports_is_bounded() {
-        assert!(plan(&info(121.0, 30.0, 1920.0, 1080.0))
+        assert!(plan_mp4(&info(121.0, 30.0, 1920.0, 1080.0))
             .unwrap_err()
             .contains("120 seconds"));
-        assert!(plan(&info(120.0, 30.0, 1920.0, 1080.0)).is_ok());
-        assert!(plan(&info(10.0, 30.0, 3840.0, 3840.0))
+        assert!(plan_mp4(&info(120.0, 30.0, 1920.0, 1080.0)).is_ok());
+        assert!(plan_mp4(&info(10.0, 30.0, 3840.0, 3840.0))
             .unwrap_err()
             .contains("4K"));
-        assert!(plan(&info(10.0, 30.0, 3840.0, 2160.0)).is_ok());
-        assert!(plan(&info(10.0, 30.0, 1921.0, 1080.0)).is_err());
-        assert!(plan(&info(0.0, 30.0, 1920.0, 1080.0)).is_err());
-        assert!(plan(&info(f64::NAN, 30.0, 1920.0, 1080.0)).is_err());
-        assert_eq!(plan(&info(1.0, 240.0, 1920.0, 1080.0)).unwrap().fps, 60);
+        assert!(plan_mp4(&info(10.0, 30.0, 3840.0, 2160.0)).is_ok());
+        assert!(plan_mp4(&info(10.0, 30.0, 1921.0, 1080.0)).is_err());
+        assert!(plan_mp4(&info(0.0, 30.0, 1920.0, 1080.0)).is_err());
+        assert!(plan_mp4(&info(f64::NAN, 30.0, 1920.0, 1080.0)).is_err());
+        assert_eq!(plan_mp4(&info(1.0, 240.0, 1920.0, 1080.0)).unwrap().fps, 60);
     }
 
     #[test]
     fn bitrate_scales_with_pixels_per_second() {
-        let at = |w, h, fps| plan(&info(1.0, fps, w, h)).unwrap().bitrate();
+        let at = |w, h, fps| plan_mp4(&info(1.0, fps, w, h)).unwrap().bitrate();
         assert_eq!(at(1920.0, 1080.0, 30.0), 12_000_000);
         assert_eq!(at(1080.0, 1080.0, 30.0), 6_750_000);
         assert_eq!(at(3840.0, 2160.0, 60.0), 40_000_000);

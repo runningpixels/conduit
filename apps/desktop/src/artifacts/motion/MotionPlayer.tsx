@@ -5,12 +5,13 @@
 /// Keys while the bar has focus: Space or K plays/pauses, ←/→ move one frame,
 /// Shift+←/→ one second, Home/End jump to the ends.
 
-import { useCallback, type KeyboardEvent } from 'react';
+import { useCallback, useRef, useState, type KeyboardEvent } from 'react';
 import { useT } from '../../i18n';
 import { CloseIcon, DownloadIcon, LoopIcon, PauseIcon, PlayIcon } from '../../icons';
 import { formatMotionTime } from './motionMeta';
 import type { MotionPlayer as Player } from './useMotionPlayer';
 import { exportFraction, type MotionExporter } from './useMotionExport';
+import { Menu } from '../../workspace/Menu';
 
 export interface MotionPlayerProps {
   player: Player;
@@ -55,6 +56,8 @@ export function MotionPlayer({ player, exporter }: MotionPlayerProps) {
   );
 
   const ready = info != null;
+  const [saveMenuOpen, setSaveMenuOpen] = useState(false);
+  const saveTriggerRef = useRef<HTMLButtonElement>(null);
   const exportState = exporter?.state ?? { status: 'idle' as const };
   const saving = exportState.status === 'saving';
   const percent = saving ? Math.floor(exportFraction(exportState.progress) * 100) : 0;
@@ -167,16 +170,44 @@ export function MotionPlayer({ player, exporter }: MotionPlayerProps) {
             <CloseIcon />
           </button>
         ) : (
-          <button
-            type="button"
-            className="icon-btn motion-player-save"
-            aria-label={t('artifacts.motion.saveVideo')}
-            title={t('artifacts.motion.saveVideo')}
-            onClick={exporter.save}
-            disabled={!ready}
-          >
-            <DownloadIcon />
-          </button>
+          <span className="motion-player-save-wrap">
+            <button
+              ref={saveTriggerRef}
+              type="button"
+              className="icon-btn motion-player-save"
+              aria-label={t('artifacts.motion.saveVideo')}
+              title={t('artifacts.motion.saveVideo')}
+              aria-haspopup="menu"
+              aria-expanded={saveMenuOpen}
+              onClick={() => setSaveMenuOpen((open) => !open)}
+              disabled={!ready}
+            >
+              <DownloadIcon />
+            </button>
+            <Menu
+              open={saveMenuOpen}
+              onClose={() => setSaveMenuOpen(false)}
+              triggerRef={saveTriggerRef}
+              className="menu motion-player-save-menu"
+              label={t('artifacts.motion.saveVideo')}
+              dismissOnOutsidePress
+            >
+              {(['mp4', 'gif'] as const).map((format) => (
+                <button
+                  key={format}
+                  className="menu-item"
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setSaveMenuOpen(false);
+                    exporter.save(format);
+                  }}
+                >
+                  {t(format === 'gif' ? 'artifacts.motion.saveGif' : 'artifacts.motion.saveMp4')}
+                </button>
+              ))}
+            </Menu>
+          </span>
         ))}
     </div>
   );

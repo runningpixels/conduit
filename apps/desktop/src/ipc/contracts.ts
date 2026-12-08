@@ -653,6 +653,9 @@ export interface KnowledgeImportProgress {
   chunksTotal: number;
 }
 
+/** What a motion page is saved as (`motion_export.rs`). */
+export type MotionExportFormat = 'mp4' | 'gif';
+
 /** Progress of a motion page being saved as a video (`motion_export.rs`). */
 export interface MotionExportProgress {
   phase: 'preparing' | 'rendering' | 'finishing';

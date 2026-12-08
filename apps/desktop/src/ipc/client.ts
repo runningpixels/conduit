@@ -126,6 +126,7 @@ import type {
   KnowledgeDocument,
   KnowledgeImportOutcome,
   KnowledgeImportProgress,
+  MotionExportFormat,
   MotionExportProgress,
   KnowledgePassage,
   SearchMessagesRequest,
@@ -675,7 +676,7 @@ export async function exportDeckPptx(
 }
 
 /**
- * Saves a motion page as an MP4 through the native save dialog (Windows).
+ * Saves a motion page as an MP4 or a GIF through the native save dialog (Windows).
  * `html` is the document the player shows (`assembleArtifactDoc` with the
  * motion runtime). Resolves the saved path, or null when the dialog is
  * dismissed or the export is cancelled with `cancelMotionExport(jobId)`.
@@ -683,6 +684,7 @@ export async function exportDeckPptx(
 export async function exportMotionVideo(
   jobId: string,
   html: string,
+  format: MotionExportFormat,
   title: string,
   dialogTitle: string,
   filterName: string,
@@ -693,6 +695,7 @@ export async function exportMotionVideo(
   return invokeCommand<string | null>('export_motion_video', {
     jobId,
     html,
+    format,
     title,
     dialogTitle,
     filterName,

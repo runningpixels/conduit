@@ -1,5 +1,5 @@
 /// Artifacts (rail destination): everything you have made, in one place —
-/// pages and apps, decks, documents, spreadsheets and images, from every chat
+/// pages and apps, decks, documents, spreadsheets, whiteboards and images, from every chat
 /// and from Slides, Writing and Apps.
 ///
 /// Tabs by kind (each with its count), a search over titles and the chats

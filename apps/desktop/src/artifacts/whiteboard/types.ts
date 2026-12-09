@@ -25,7 +25,7 @@ export const ITEM_TYPES: readonly ItemType[] = [
 export const ITEM_COLORS: readonly ItemColor[] = ['gray', 'yellow', 'coral', 'blue', 'green', 'violet', 'teal'];
 
 export interface BoardItem {
-  /** Readable slug, `[a-z0-9-]{1,40}`, unique among items and links. */
+  /** Readable slug, `[a-z0-9_-]{1,40}`, unique among items and links. */
   id: string;
   type: ItemType;
   /** At most 280 characters. For a frame, its title. */

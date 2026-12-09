@@ -6,7 +6,7 @@
 //! The model calls an item's group `frame`; it is stored as `parent`. A
 //! `parent` from the model is read the same way.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use serde_json::Value;
 
@@ -32,6 +32,9 @@ struct Ctx {
     more: usize,
     /// Ids of items added in this call (empty-frame check).
     added: HashSet<String>,
+    /// Ids the model gave that weren't valid, and the id each item got
+    /// instead, so links and frames written with the given id still land.
+    renamed: HashMap<String, String>,
 }
 
 /// A JSON scalar as text: strings as they are, numbers and booleans written
@@ -66,7 +69,25 @@ impl Ctx {
             problems: Vec::new(),
             more: 0,
             added: HashSet::new(),
+            renamed: HashMap::new(),
         }
+    }
+
+    /// The item `id` refers to: an id renamed in this call maps to its new
+    /// id, and an id that isn't on the board but whose slug is ("API
+    /// Gateway" for `api-gateway`) maps to that. Anything else is returned
+    /// as given, for the caller to report.
+    fn resolve(&self, id: &str) -> String {
+        if let Some(to) = self.renamed.get(id) {
+            return to.clone();
+        }
+        if self.board.item(id).is_none() {
+            let slugged = slug(id);
+            if !slugged.is_empty() && self.board.item(&slugged).is_some() {
+                return slugged;
+            }
+        }
+        id.to_string()
     }
 
     fn problem(&mut self, msg: impl Into<String>) {
@@ -113,9 +134,14 @@ impl Ctx {
         let id = if !is_valid_id(&given) {
             let base = if given.is_empty() { &text } else { &given };
             let id = self.free_id(&slug(base));
-            self.problem(format!(
-                "id \"{given}\" is not a lowercase slug (a-z, 0-9, -); used \"{id}\""
-            ));
+            if given.is_empty() {
+                self.problem(format!("an item had no id; used \"{id}\""));
+            } else {
+                self.problem(format!(
+                    "id \"{given}\" is not a lowercase slug (a-z, 0-9, - or _); used \"{id}\" (links and frames that use \"{given}\" were pointed at it)"
+                ));
+                self.renamed.insert(given, id.clone());
+            }
             id
         } else if self.id_taken(&given) {
             let id = self.free_id(&given);
@@ -200,7 +226,8 @@ impl Ctx {
         let id = if is_valid_id(&given) && !self.id_taken(&given) {
             given
         } else {
-            self.free_id(&clip(&format!("l-{from}-{to}"), super::spec::MAX_ID))
+            let base = format!("l-{}-{}", slug(&from), slug(&to));
+            self.free_id(clip(&base, super::spec::MAX_ID).trim_end_matches('-'))
         };
         let label = opt_text(raw, "label")
             .map(|l| clip(l.trim(), MAX_LABEL))
@@ -247,6 +274,19 @@ impl Ctx {
     /// don't nest), frames made in this call aren't empty, links point at
     /// items that exist, and no link is there twice.
     fn finish(&mut self) {
+        // Point frames and links written with a renamed or unslugged id at
+        // the item first, so the checks below see what the model meant.
+        for n in 0..self.board.items.len() {
+            if let Some(parent) = self.board.items[n].parent.clone() {
+                self.board.items[n].parent = Some(self.resolve(&parent));
+            }
+        }
+        for n in 0..self.board.links.len() {
+            let from = self.resolve(&self.board.links[n].from);
+            let to = self.resolve(&self.board.links[n].to);
+            self.board.links[n].from = from;
+            self.board.links[n].to = to;
+        }
         for n in 0..self.board.items.len() {
             let (id, kind, Some(parent)) = (
                 self.board.items[n].id.clone(),
@@ -306,6 +346,13 @@ impl Ctx {
             if let Some(missing) = missing {
                 self.problem(format!(
                     "link {} -> {}: {missing} doesn't exist; link dropped",
+                    link.from, link.to
+                ));
+                continue;
+            }
+            if link.from == link.to {
+                self.problem(format!(
+                    "link {} -> {}: an item can't link to itself",
                     link.from, link.to
                 ));
                 continue;
@@ -410,7 +457,7 @@ pub fn edit(board: &Board, ops: &Value) -> Result<Applied, String> {
                 }
             }
             "update" => {
-                let id = opt_text(op, "id").unwrap_or_default();
+                let id = ctx.resolve(&opt_text(op, "id").unwrap_or_default());
                 if ctx.board.item(&id).is_none() {
                     ctx.problem(format!("{at}: no item \"{id}\""));
                     continue;
@@ -447,7 +494,7 @@ pub fn edit(board: &Board, ops: &Value) -> Result<Applied, String> {
                 item.by = Some(Author::Model);
             }
             "remove" => {
-                let ids: HashSet<String> = ids_of(op).into_iter().collect();
+                let ids: HashSet<String> = ids_of(op).iter().map(|id| ctx.resolve(id)).collect();
                 if ids.is_empty() {
                     ctx.problem(format!("{at}: give ids to remove"));
                 }
@@ -470,8 +517,8 @@ pub fn edit(board: &Board, ops: &Value) -> Result<Applied, String> {
             "link" => ctx.add_link(op),
             "unlink" => {
                 let id = opt_text(op, "id").filter(|s| !s.is_empty());
-                let from = text_of(op.get("from"));
-                let to = text_of(op.get("to"));
+                let from = ctx.resolve(&text_of(op.get("from")));
+                let to = ctx.resolve(&text_of(op.get("to")));
                 let before = ctx.board.links.len();
                 ctx.board.links.retain(|l| match &id {
                     Some(id) => &l.id != id,
@@ -484,7 +531,7 @@ pub fn edit(board: &Board, ops: &Value) -> Result<Applied, String> {
             }
             "move" => {
                 let frame = frame_field(op).unwrap_or_default();
-                let ids = ids_of(op);
+                let ids: Vec<String> = ids_of(op).iter().map(|id| ctx.resolve(id)).collect();
                 if ids.is_empty() {
                     ctx.problem(format!("{at}: give ids to move"));
                 }
@@ -590,6 +637,78 @@ mod tests {
         assert_eq!(ids, ["api-gateway", "db", "db-2", "no-id-here"]);
         assert_eq!(out.problems.len(), 3, "{:?}", out.problems);
         assert!(out.problems[1].contains("added as \"db-2\""));
+    }
+
+    #[test]
+    fn links_and_frames_follow_a_renamed_id() {
+        // A live DeepSeek run wrote "escalate_q"-style ids before they were
+        // valid; the rename dropped every link that used them.
+        let out = create(
+            "T",
+            None,
+            Some(&json!([
+                { "id": "start", "type": "pill", "text": "Start" },
+                { "id": "escalate_q", "type": "diamond", "text": "Escalate?" },
+                { "id": "Support Team", "type": "frame", "text": "Support" },
+                { "id": "Agent", "type": "box", "text": "Agent", "frame": "Support Team" }
+            ])),
+            Some(&json!([
+                { "from": "start", "to": "escalate_q" },
+                { "from": "escalate_q", "to": "Agent", "label": "Yes" }
+            ])),
+        );
+        let b = &out.board;
+        assert!(b.item("escalate_q").is_some(), "underscores are valid ids");
+        assert_eq!(
+            b.item("agent").unwrap().parent.as_deref(),
+            Some("support-team")
+        );
+        let ends: Vec<(&str, &str)> = b
+            .links
+            .iter()
+            .map(|l| (l.from.as_str(), l.to.as_str()))
+            .collect();
+        assert_eq!(ends, [("start", "escalate_q"), ("escalate_q", "agent")]);
+        let all = out.problems.join(
+            "
+",
+        );
+        assert!(!all.contains("dropped"), "{all}");
+        assert!(!all.contains("doesn't exist"), "{all}");
+        assert_eq!(out.problems.len(), 2, "{all}");
+    }
+
+    #[test]
+    fn edits_find_items_by_an_unslugged_id() {
+        let board = create(
+            "T",
+            None,
+            Some(&json!([
+                { "id": "api-gateway", "type": "box", "text": "API" },
+                { "id": "db", "type": "cylinder", "text": "DB" }
+            ])),
+            None,
+        )
+        .board;
+        let out = edit(
+            &board,
+            &json!([
+                { "op": "link", "from": "API Gateway", "to": "db" },
+                { "op": "update", "id": "API Gateway", "color": "blue" },
+                { "op": "link", "from": "API Gateway", "to": "api-gateway" }
+            ]),
+        )
+        .unwrap();
+        assert_eq!(
+            out.board.item("api-gateway").unwrap().color,
+            Some(Color::Blue)
+        );
+        assert_eq!(out.board.links.len(), 1);
+        assert_eq!(out.board.links[0].from, "api-gateway");
+        assert_eq!(
+            out.problems,
+            ["link api-gateway -> api-gateway: an item can't link to itself"]
+        );
     }
 
     #[test]

@@ -4013,7 +4013,9 @@
     "artifacts.whiteboard.empty": "5197527b78db203898c939d474c36fa33491693d",
     "artifacts.whiteboard.updating": "912644229af9eb47b7d0525f8bff8a05dbbfb4c3",
     "artifacts.whiteboard.writing": "6bd422a7948ede5bba41ca7fa1b9d71346d6a1c9",
-    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d"
+    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "artifacts.page.subtitle": "1f7a36176c563c7cad50ce78876c83f2acb66a83",
+    "artifacts.page.emptyBody": "549e8aee4ef204aa3eafc6531ededf0df7065408"
   },
   "es": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -8029,7 +8031,9 @@
     "artifacts.whiteboard.empty": "5197527b78db203898c939d474c36fa33491693d",
     "artifacts.whiteboard.updating": "912644229af9eb47b7d0525f8bff8a05dbbfb4c3",
     "artifacts.whiteboard.writing": "6bd422a7948ede5bba41ca7fa1b9d71346d6a1c9",
-    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d"
+    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "artifacts.page.subtitle": "1f7a36176c563c7cad50ce78876c83f2acb66a83",
+    "artifacts.page.emptyBody": "549e8aee4ef204aa3eafc6531ededf0df7065408"
   },
   "fr": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -12045,7 +12049,9 @@
     "artifacts.whiteboard.empty": "5197527b78db203898c939d474c36fa33491693d",
     "artifacts.whiteboard.updating": "912644229af9eb47b7d0525f8bff8a05dbbfb4c3",
     "artifacts.whiteboard.writing": "6bd422a7948ede5bba41ca7fa1b9d71346d6a1c9",
-    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d"
+    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "artifacts.page.subtitle": "1f7a36176c563c7cad50ce78876c83f2acb66a83",
+    "artifacts.page.emptyBody": "549e8aee4ef204aa3eafc6531ededf0df7065408"
   },
   "ja": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -16061,7 +16067,9 @@
     "artifacts.whiteboard.empty": "5197527b78db203898c939d474c36fa33491693d",
     "artifacts.whiteboard.updating": "912644229af9eb47b7d0525f8bff8a05dbbfb4c3",
     "artifacts.whiteboard.writing": "6bd422a7948ede5bba41ca7fa1b9d71346d6a1c9",
-    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d"
+    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "artifacts.page.subtitle": "1f7a36176c563c7cad50ce78876c83f2acb66a83",
+    "artifacts.page.emptyBody": "549e8aee4ef204aa3eafc6531ededf0df7065408"
   },
   "ko": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -20077,7 +20085,9 @@
     "artifacts.whiteboard.empty": "5197527b78db203898c939d474c36fa33491693d",
     "artifacts.whiteboard.updating": "912644229af9eb47b7d0525f8bff8a05dbbfb4c3",
     "artifacts.whiteboard.writing": "6bd422a7948ede5bba41ca7fa1b9d71346d6a1c9",
-    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d"
+    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "artifacts.page.subtitle": "1f7a36176c563c7cad50ce78876c83f2acb66a83",
+    "artifacts.page.emptyBody": "549e8aee4ef204aa3eafc6531ededf0df7065408"
   },
   "pt-BR": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -24093,7 +24103,9 @@
     "artifacts.whiteboard.empty": "5197527b78db203898c939d474c36fa33491693d",
     "artifacts.whiteboard.updating": "912644229af9eb47b7d0525f8bff8a05dbbfb4c3",
     "artifacts.whiteboard.writing": "6bd422a7948ede5bba41ca7fa1b9d71346d6a1c9",
-    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d"
+    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "artifacts.page.subtitle": "1f7a36176c563c7cad50ce78876c83f2acb66a83",
+    "artifacts.page.emptyBody": "549e8aee4ef204aa3eafc6531ededf0df7065408"
   },
   "zh-CN": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -28109,6 +28121,8 @@
     "artifacts.whiteboard.empty": "5197527b78db203898c939d474c36fa33491693d",
     "artifacts.whiteboard.updating": "912644229af9eb47b7d0525f8bff8a05dbbfb4c3",
     "artifacts.whiteboard.writing": "6bd422a7948ede5bba41ca7fa1b9d71346d6a1c9",
-    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d"
+    "common.format.whiteboard": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "artifacts.page.subtitle": "1f7a36176c563c7cad50ce78876c83f2acb66a83",
+    "artifacts.page.emptyBody": "549e8aee4ef204aa3eafc6531ededf0df7065408"
   }
 }

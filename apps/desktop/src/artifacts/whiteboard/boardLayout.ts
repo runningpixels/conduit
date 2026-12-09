@@ -314,12 +314,13 @@ function layoutOnce(
   const loose = free.filter((n) => !linked.has(n.id) && n.item.type !== 'frame');
   const looseFrames = free.filter((n) => !linked.has(n.id) && n.item.type === 'frame');
   const graphNodes = free.filter((n) => linked.has(n.id));
-  // Labelled wires between two top-level nodes share one gap: give the gap
-  // room for their labels to sit one above the other (see routeLinks).
+  // Labelled wires between two top-level nodes share one gap, whichever way
+  // they run: give the gap room for their labels to sit one above the other
+  // (see routeLinks).
   const labelled = new Map<string, number>();
   for (const l of links) {
     if (!l.label) continue;
-    const k = `${top(l.from)}\u0000${top(l.to)}`;
+    const k = [top(l.from), top(l.to)].sort().join('\u0000');
     labelled.set(k, (labelled.get(k) ?? 0) + 1);
   }
   let busiest = 0;
@@ -458,30 +459,39 @@ function routeLinks(links: BoardLink[], box: Record<string, B>, dir: 'TB' | 'LR'
       const [sourceSide, targetSide] = sidesFor(box[link.from], box[link.to], dir);
       return { id: link.id, link, sourceSide, targetSide, stepPosition: 0.5 };
     });
-  // Edges that cross the same gap of the board share it: spread their bends
-  // so neither the wires nor their labels pile up. Within a gap, edges that go
-  // the same way bend in the order that keeps them from crossing. A bend is
-  // kept in the clear band between the frames the wire leaves and enters.
+  // Edges that cross the same gap of the board share it, whichever way they
+  // run: each gets its own row for its bend, evenly spaced across the gap, so
+  // neither the wires nor their labels pile up. Within a gap, edges that go
+  // the same way bend in the order that keeps them from crossing; edges
+  // running back the other way take the rows after them. A bend is kept in
+  // the clear band between the frames the wire leaves and enters.
   const groups = new Map<string, { l: LaidOutLink; band: [number, number] }[]>();
   for (const l of out) {
     const band = clearBand(l, box, parentOf);
-    const key = [l.sourceSide, l.targetSide, Math.round(band[0] / 16), Math.round(band[1] / 16)].join('|');
+    const axis = l.sourceSide === 'top' || l.sourceSide === 'bottom' ? 'y' : 'x';
+    const [lo, hi] = band[0] <= band[1] ? band : [band[1], band[0]];
+    const key = [axis, Math.round(lo / 16), Math.round(hi / 16)].join('|');
     groups.set(key, [...(groups.get(key) ?? []), { l, band }]);
   }
   for (const group of groups.values()) {
     const info = group.map(({ l, band }) => {
       const s = alongCentre(box[l.link.from], l.sourceSide);
       const t = alongCentre(box[l.link.to], l.targetSide);
-      return { l, band, s, d: Math.sign(Math.round(t - s)) };
+      return { l, band, s, d: Math.sign(Math.round(t - s)), back: band[1] < band[0] ? 1 : 0 };
     });
     // Leftward first (earliest bend: the leftmost source), then straight, then rightward (the rightmost source first).
     const rank = (d: number) => (d < 0 ? 0 : d === 0 ? 1 : 2);
-    info.sort((p, q) => rank(p.d) - rank(q.d) || (p.d > 0 ? q.s - p.s : p.s - q.s) || (p.l.id < q.l.id ? -1 : 1));
+    info.sort(
+      (p, q) =>
+        p.back - q.back || rank(p.d) - rank(q.d) || (p.d > 0 ? q.s - p.s : p.s - q.s) || (p.l.id < q.l.id ? -1 : 1),
+    );
     info.forEach((p, i) => {
-      const share = info.length < 2 ? 0.5 : 0.2 + (0.6 * i) / (info.length - 1);
+      const share = (i + 1) / (info.length + 1);
       const start = edgeCoord(box[p.l.link.from], p.l.sourceSide);
       const end = edgeCoord(box[p.l.link.to], p.l.targetSide);
-      const at = p.band[0] + share * (p.band[1] - p.band[0]);
+      const lo = Math.min(p.band[0], p.band[1]);
+      const hi = Math.max(p.band[0], p.band[1]);
+      const at = lo + share * (hi - lo);
       const step = end === start ? 0.5 : (at - start) / (end - start);
       p.l.stepPosition = Math.round(Math.min(1, Math.max(0, step)) * 1000) / 1000;
     });

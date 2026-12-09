@@ -253,13 +253,14 @@ impl Board {
     }
 }
 
-/// A valid item or link id: a lowercase slug of 1 to 40 characters.
+/// A valid item or link id: 1 to 40 lowercase ASCII letters, digits, dashes
+/// or underscores (models write `escalate_q` as often as `escalate-q`).
 pub fn is_valid_id(id: &str) -> bool {
     !id.is_empty()
         && id.chars().count() <= MAX_ID
         && id
             .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
 }
 
 /// `text` as a slug: lowercase ASCII letters, digits and dashes, at most 40
@@ -345,6 +346,7 @@ mod tests {
     fn ids_and_slugs() {
         assert!(is_valid_id("went-well"));
         assert!(is_valid_id("s1"));
+        assert!(is_valid_id("escalate_q"));
         assert!(!is_valid_id(""));
         assert!(!is_valid_id("Went well"));
         assert!(!is_valid_id(&"a".repeat(41)));

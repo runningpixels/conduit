@@ -158,6 +158,41 @@ describe('layout rules', () => {
     // Backend to data carries five labelled wires: room for five labels.
     expect(Math.max(...gaps)).toBeGreaterThanOrEqual(5 * 26);
   });
+  it('gives wires running both ways through one gap their own rows', () => {
+    // From a live run: services write down into the data layer while Kafka
+    // feeds the notification service back up; their labels sat on one another.
+    const b = board(
+      [
+        item('backend', 'frame'),
+        item('data', 'frame'),
+        item('order', 'box', { parent: 'backend' }),
+        item('pay', 'box', { parent: 'backend' }),
+        item('notify', 'box', { parent: 'backend' }),
+        item('pg', 'cylinder', { parent: 'data' }),
+        item('kafka', 'box', { parent: 'data' }),
+      ],
+      [
+        link('order', 'pg', { label: 'read/write' }),
+        link('pay', 'pg', { label: 'transactions' }),
+        link('order', 'kafka', { label: 'events' }),
+        link('pay', 'kafka', { label: 'payments' }),
+        link('kafka', 'notify', { label: 'consume' }),
+      ],
+    );
+    const laid = layoutBoard(b);
+    const edge = (n: (typeof laid.items)[number], side: string) =>
+      side === 'top' ? n.y : side === 'bottom' ? n.y + n.h : side === 'left' ? n.x : n.x + n.w;
+    const bends = laid.links.map((l) => {
+      const start = edge(laid.byId[l.link.from], l.sourceSide);
+      const end = edge(laid.byId[l.link.to], l.targetSide);
+      return start + l.stepPosition * (end - start);
+    });
+    expect(bends).toHaveLength(5);
+    const sorted = [...bends].sort((a, z) => a - z);
+    for (let i = 1; i < sorted.length; i += 1) {
+      expect(sorted[i] - sorted[i - 1]).toBeGreaterThanOrEqual(20);
+    }
+  });
   it('ignores a parent that is not a frame, and links to nothing', () => {
     const b = board([item('a'), item('b', 'box', { parent: 'a' }), item('c', 'box', { parent: 'ghost' })], [link('a', 'zzz')]);
     const laid = layoutBoard(b);

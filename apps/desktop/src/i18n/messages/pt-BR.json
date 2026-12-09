@@ -59,7 +59,7 @@
   "app.status.switchProviderFailed": "Falha ao trocar de provedor",
   "app.status.switchedProvider": "Alterado para {provider}",
   "app.windowTitle": "{title} — {appName}",
-  "artifacts.page.emptyBody": "As páginas, apps, apresentações, documentos, planilhas e imagens que você criar aparecem aqui.",
+  "artifacts.page.emptyBody": "As páginas, apps, apresentações, documentos, planilhas, quadros brancos e imagens que você criar aparecem aqui.",
   "artifacts.page.emptyTitle": "Nada criado ainda",
   "artifacts.page.fromChat": "de “{chat}”",
   "artifacts.page.kind.app": "App",
@@ -75,7 +75,7 @@
   "artifacts.page.sort.label": "Ordenar por",
   "artifacts.page.sort.name": "Nome",
   "artifacts.page.sort.recent": "Recentes",
-  "artifacts.page.subtitle": "Tudo o que você criou: páginas, apps, apresentações, documentos, planilhas e imagens.",
+  "artifacts.page.subtitle": "Tudo o que você criou: páginas, apps, apresentações, documentos, planilhas, quadros brancos e imagens.",
   "artifacts.page.tab.all": "Tudo",
   "artifacts.page.tab.decks": "Apresentações",
   "artifacts.page.tab.documents": "Documentos",
@@ -4244,5 +4244,11 @@
   "chat.changes.diffFailed": "Não foi possível carregar as alterações deste arquivo.",
   "chat.changes.listLabel": "Arquivos alterados",
   "settings.computer.chatCommands.label": "Deixar os chats executarem comandos",
-  "settings.computer.chatCommands.help": "Chats com uma pasta de trabalho podem executar comandos, como testes e builds. No Windows, eles rodam em um sandbox que só pode alterar arquivos da pasta do chat e quase não tem acesso à rede. Cada chat escolhe Desligado, Perguntar antes, Trabalhar nesta pasta ou Acesso total."
+  "settings.computer.chatCommands.help": "Chats com uma pasta de trabalho podem executar comandos, como testes e builds. No Windows, eles rodam em um sandbox que só pode alterar arquivos da pasta do chat e quase não tem acesso à rede. Cada chat escolhe Desligado, Perguntar antes, Trabalhar nesta pasta ou Acesso total.",
+  "artifacts.page.kind.board": "Quadro branco",
+  "artifacts.page.tab.boards": "Quadros brancos",
+  "artifacts.whiteboard.empty": "Este quadro está vazio.",
+  "artifacts.whiteboard.updating": "Atualizando o quadro…",
+  "artifacts.whiteboard.writing": "Desenhando o quadro…",
+  "common.format.whiteboard": "Quadro branco"
 }

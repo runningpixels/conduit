@@ -75,5 +75,6 @@ pub mod validation;
 pub mod vision;
 pub mod web_page;
 pub mod webview_args;
+pub mod whiteboard;
 pub mod workflows;
 pub mod workspace_tools;

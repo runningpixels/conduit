@@ -28,6 +28,7 @@ describe('artifact items', () => {
     [
       artifact('h', 'html', { updatedAt: '2026-11-05T10:00:00Z' }),
       artifact('s', 'spreadsheet'),
+      artifact('b', 'whiteboard'),
       artifact('i', 'image'),
       artifact('m', 'markdown'),
       artifact('j', 'json', { title: '  ' }),
@@ -39,7 +40,8 @@ describe('artifact items', () => {
   );
 
   it('sorts every kind into its tab; code and data only show under All', () => {
-    expect(countByTab(items)).toEqual({ all: 8, pages: 2, decks: 1, documents: 2, sheets: 1, images: 1 });
+    expect(countByTab(items)).toEqual({ all: 9, pages: 2, decks: 1, documents: 2, sheets: 1, boards: 1, images: 1 });
+    expect(items.find((i) => i.key === 'artifact:b')).toMatchObject({ kind: 'board', tab: 'boards' });
     const json = items.find((i) => i.key === 'artifact:j')!;
     expect(json.tab).toBeNull();
     expect(json.title).toBeNull();
@@ -53,7 +55,7 @@ describe('artifact items', () => {
 
   it('filters by tab and search (title or chat), newest first or by name', () => {
     expect(filterArtifactItems(items, 'pages', '', 'recent', 'Untitled').map((i) => i.key)).toEqual(['artifact:h', 'app:a']);
-    expect(filterArtifactItems(items, 'all', 'budget', 'recent', 'Untitled')).toHaveLength(5);
+    expect(filterArtifactItems(items, 'all', 'budget', 'recent', 'Untitled')).toHaveLength(6);
     expect(filterArtifactItems(items, 'documents', '', 'name', 'Untitled').map((i) => i.title)).toEqual(['Draft w', 'markdown m']);
   });
 });
@@ -77,7 +79,7 @@ describe('ArtifactsPage', () => {
     renderPage();
     expect(await screen.findByRole('button', { name: /html h/ })).toBeInTheDocument();
     const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
-    expect(tabs).toEqual(['All4', 'Pages & apps2', 'Decks1', 'Documents0', 'Spreadsheets1', 'Images0']);
+    expect(tabs).toEqual(['All4', 'Pages & apps2', 'Decks1', 'Documents0', 'Spreadsheets1', 'Whiteboards0', 'Images0']);
     expect(screen.getByText(/Page · .* · from “Budget chat”/)).toBeInTheDocument();
   });
 

@@ -59,7 +59,7 @@
   "app.status.switchProviderFailed": "プロバイダーを切り替えられませんでした",
   "app.status.switchedProvider": "{provider} に切り替えました",
   "app.windowTitle": "{title} — {appName}",
-  "artifacts.page.emptyBody": "作ったページ、アプリ、プレゼン、ドキュメント、スプレッドシート、画像がここに表示されます。",
+  "artifacts.page.emptyBody": "作ったページ、アプリ、プレゼン、ドキュメント、スプレッドシート、ホワイトボード、画像がここに表示されます。",
   "artifacts.page.emptyTitle": "まだ何も作っていません",
   "artifacts.page.fromChat": "「{chat}」から",
   "artifacts.page.kind.app": "アプリ",
@@ -75,7 +75,7 @@
   "artifacts.page.sort.label": "並べ替え",
   "artifacts.page.sort.name": "名前",
   "artifacts.page.sort.recent": "新しい順",
-  "artifacts.page.subtitle": "これまでに作ったもの：ページ、アプリ、プレゼン、ドキュメント、スプレッドシート、画像。",
+  "artifacts.page.subtitle": "これまでに作ったもの：ページ、アプリ、プレゼン、ドキュメント、スプレッドシート、ホワイトボード、画像。",
   "artifacts.page.tab.all": "すべて",
   "artifacts.page.tab.decks": "プレゼン",
   "artifacts.page.tab.documents": "ドキュメント",
@@ -4244,5 +4244,11 @@
   "chat.changes.diffFailed": "このファイルの変更を読み込めませんでした。",
   "chat.changes.listLabel": "変更されたファイル",
   "settings.computer.chatCommands.label": "チャットにコマンドの実行を許可する",
-  "settings.computer.chatCommands.help": "作業フォルダーのあるチャットは、テストやビルドなどのコマンドを実行できます。Windows では、チャットのフォルダー内のファイルだけを変更でき、ネットワークにほとんど接続できないサンドボックスの中で実行されます。各チャットで「オフ」「先に確認」「このフォルダーで作業」「フルアクセス」を選べます。"
+  "settings.computer.chatCommands.help": "作業フォルダーのあるチャットは、テストやビルドなどのコマンドを実行できます。Windows では、チャットのフォルダー内のファイルだけを変更でき、ネットワークにほとんど接続できないサンドボックスの中で実行されます。各チャットで「オフ」「先に確認」「このフォルダーで作業」「フルアクセス」を選べます。",
+  "artifacts.page.kind.board": "ホワイトボード",
+  "artifacts.page.tab.boards": "ホワイトボード",
+  "artifacts.whiteboard.empty": "このボードは空です。",
+  "artifacts.whiteboard.updating": "ボードを更新しています…",
+  "artifacts.whiteboard.writing": "ボードを描いています…",
+  "common.format.whiteboard": "ホワイトボード"
 }

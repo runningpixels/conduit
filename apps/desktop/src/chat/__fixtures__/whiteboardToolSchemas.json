@@ -1,0 +1,311 @@
+{
+  "create_whiteboard": {
+    "description": "Create a new whiteboard: boxes, sticky notes, frames and arrows, shown in a panel beside the chat. Give the structure only; Conduit lays everything out, so never give positions or sizes.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "TB",
+            "LR"
+          ],
+          "description": "Flow direction for arrows: TB top to bottom (default), LR left to right (timelines, mind maps, pipelines)."
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Short lowercase slug you choose, unique on the board, e.g. \"api\", \"went-well\", \"s1\". Use it later to link, edit or move the item."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "box",
+                  "rounded",
+                  "pill",
+                  "ellipse",
+                  "diamond",
+                  "cylinder",
+                  "sticky",
+                  "text",
+                  "frame"
+                ],
+                "description": "box/rounded: steps and components. pill: start/end. diamond: a decision. cylinder: a database or store. ellipse: a state or concept. sticky: a note (retros, brainstorms). text: a free label. frame: a titled area that groups other items."
+              },
+              "text": {
+                "type": "string",
+                "description": "What the item says. Keep it short: a few words, at most two short lines. For a frame, its title."
+              },
+              "color": {
+                "type": "string",
+                "enum": [
+                  "gray",
+                  "yellow",
+                  "coral",
+                  "blue",
+                  "green",
+                  "violet",
+                  "teal"
+                ],
+                "description": "Optional. Use colour to mean something (e.g. one colour per team or theme); stickies default to yellow, the rest to gray."
+              },
+              "frame": {
+                "type": "string",
+                "description": "Optional id of the frame this item sits inside (for grouping only; arrows show other relationships). Frames cannot go inside frames."
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "text"
+            ]
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "description": "id of the item the arrow starts at"
+              },
+              "to": {
+                "type": "string",
+                "description": "id of the item the arrow points to"
+              },
+              "label": {
+                "type": "string",
+                "description": "Optional short label on the arrow, e.g. \"Yes\", \"HTTPS\""
+              },
+              "style": {
+                "type": "string",
+                "enum": [
+                  "solid",
+                  "dashed"
+                ]
+              },
+              "arrow": {
+                "type": "string",
+                "enum": [
+                  "end",
+                  "both",
+                  "none"
+                ],
+                "description": "Arrowheads. Default end."
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ]
+          }
+        }
+      },
+      "required": [
+        "title",
+        "items"
+      ]
+    }
+  },
+  "read_whiteboard": {
+    "description": "Read a whiteboard as text: every item with its id, type, text, colour and frame, then every arrow.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "artifact_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact_id"
+      ]
+    }
+  },
+  "edit_whiteboard": {
+    "description": "Change an existing whiteboard with a list of ops, applied in order to the latest version (including anything the user changed). Refer to items by id. Never give positions; Conduit places new items next to what they link to.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "artifact_id": {
+          "type": "string"
+        },
+        "ops": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "enum": [
+                  "add",
+                  "update",
+                  "remove",
+                  "link",
+                  "unlink",
+                  "move",
+                  "arrange",
+                  "set"
+                ],
+                "description": "add: new items and/or links. update: change one item (id + text/type/color/frame). remove: delete items or links by id (their arrows go too). link: one arrow (from, to, label...). unlink: remove the arrow from -> to. move: put items (ids) into a frame (frame), or out of frames with frame \"\". arrange: re-run the automatic layout. set: change the board title or direction."
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Short lowercase slug you choose, unique on the board, e.g. \"api\", \"went-well\", \"s1\". Use it later to link, edit or move the item."
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "box",
+                        "rounded",
+                        "pill",
+                        "ellipse",
+                        "diamond",
+                        "cylinder",
+                        "sticky",
+                        "text",
+                        "frame"
+                      ],
+                      "description": "box/rounded: steps and components. pill: start/end. diamond: a decision. cylinder: a database or store. ellipse: a state or concept. sticky: a note (retros, brainstorms). text: a free label. frame: a titled area that groups other items."
+                    },
+                    "text": {
+                      "type": "string",
+                      "description": "What the item says. Keep it short: a few words, at most two short lines. For a frame, its title."
+                    },
+                    "color": {
+                      "type": "string",
+                      "enum": [
+                        "gray",
+                        "yellow",
+                        "coral",
+                        "blue",
+                        "green",
+                        "violet",
+                        "teal"
+                      ],
+                      "description": "Optional. Use colour to mean something (e.g. one colour per team or theme); stickies default to yellow, the rest to gray."
+                    },
+                    "frame": {
+                      "type": "string",
+                      "description": "Optional id of the frame this item sits inside (for grouping only; arrows show other relationships). Frames cannot go inside frames."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "text"
+                  ]
+                },
+                "description": "for add"
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "description": "id of the item the arrow starts at"
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "id of the item the arrow points to"
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "Optional short label on the arrow, e.g. \"Yes\", \"HTTPS\""
+                    },
+                    "style": {
+                      "type": "string",
+                      "enum": [
+                        "solid",
+                        "dashed"
+                      ]
+                    },
+                    "arrow": {
+                      "type": "string",
+                      "enum": [
+                        "end",
+                        "both",
+                        "none"
+                      ],
+                      "description": "Arrowheads. Default end."
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to"
+                  ]
+                },
+                "description": "for add"
+              },
+              "id": {
+                "type": "string",
+                "description": "for update"
+              },
+              "ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "for remove and move"
+              },
+              "text": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "color": {
+                "type": "string"
+              },
+              "frame": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "style": {
+                "type": "string"
+              },
+              "arrow": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "direction": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "op"
+            ]
+          }
+        }
+      },
+      "required": [
+        "artifact_id",
+        "ops"
+      ]
+    }
+  }
+}

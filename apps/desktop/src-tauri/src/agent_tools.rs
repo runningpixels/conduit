@@ -181,6 +181,18 @@ pub fn is_sheet_write_tool(name: &str) -> bool {
     )
 }
 
+// Whiteboard tools (offered on a board request, or in a chat that has a
+// whiteboard; `read_whiteboard` is read-only). Their descriptions and schemas
+// are `src/chat/__fixtures__/whiteboardToolSchemas.json`, read by both sides.
+pub const CREATE_WHITEBOARD_TOOL: &str = "create_whiteboard";
+pub const READ_WHITEBOARD_TOOL: &str = "read_whiteboard";
+pub const EDIT_WHITEBOARD_TOOL: &str = "edit_whiteboard";
+
+/// True for the whiteboard tools that change a board.
+pub fn is_whiteboard_write_tool(name: &str) -> bool {
+    matches!(name, CREATE_WHITEBOARD_TOOL | EDIT_WHITEBOARD_TOOL)
+}
+
 pub struct AgentToolContext<'a> {
     pub db: &'a sqlx::SqlitePool,
     pub artifacts_dir: &'a Path,
@@ -1035,7 +1047,37 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
             read_spreadsheet_schema(),
             PermissionLevel::ReadOnly,
         ),
+        whiteboard_tool(CREATE_WHITEBOARD_TOOL, PermissionLevel::SideEffectful),
+        whiteboard_tool(READ_WHITEBOARD_TOOL, PermissionLevel::ReadOnly),
+        whiteboard_tool(EDIT_WHITEBOARD_TOOL, PermissionLevel::SideEffectful),
     ]
+}
+
+/// The whiteboard tools' descriptions and schemas, shared word for word with
+/// agentTools.ts.
+static WHITEBOARD_TOOL_SCHEMAS: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| {
+    serde_json::from_str(include_str!(
+        "../../src/chat/__fixtures__/whiteboardToolSchemas.json"
+    ))
+    .expect("whiteboardToolSchemas.json is valid JSON")
+});
+
+fn whiteboard_tool(name: &str, permission_level: PermissionLevel) -> ToolDefinition {
+    let entry = &WHITEBOARD_TOOL_SCHEMAS[name];
+    ToolDefinition {
+        tool_id: name.to_string(),
+        name: name.to_string(),
+        description: entry["description"]
+            .as_str()
+            .expect("every whiteboard tool has a description")
+            .to_string(),
+        input_schema: entry["input_schema"].clone(),
+        permission_level: Some(permission_level),
+        display_group: Some("Whiteboards".to_string()),
+        tenant_scope: None,
+        kind: None,
+        host_config: None,
+    }
 }
 
 fn sheet_tool(
@@ -1113,6 +1155,9 @@ pub fn is_builtin_tool_name(name: &str) -> bool {
             | ADD_CHART_TOOL
             | DELETE_CHART_TOOL
             | READ_SPREADSHEET_TOOL
+            | CREATE_WHITEBOARD_TOOL
+            | READ_WHITEBOARD_TOOL
+            | EDIT_WHITEBOARD_TOOL
     )
 }
 
@@ -1565,6 +1610,27 @@ async fn dispatch_builtin_tool(
         READ_SPREADSHEET_TOOL => {
             let input: ReadSpreadsheetInput = parse_args(tool_name, arguments)?;
             read_spreadsheet(ctx, input).await
+        }
+        // ---------------------------------------------------------------------
+        // Whiteboard tools
+        // ---------------------------------------------------------------------
+        CREATE_WHITEBOARD_TOOL => {
+            let input: CreateWhiteboardInput = parse_args(tool_name, arguments)?;
+            create_whiteboard(ctx, input).await
+        }
+        READ_WHITEBOARD_TOOL => {
+            let input: WhiteboardIdInput = parse_args(tool_name, arguments)?;
+            let (artifact, board) = load_whiteboard(ctx, &input.artifact_id).await?;
+            Ok(serde_json::json!({
+                "ok": true,
+                "artifact_id": artifact.id,
+                "kind": crate::whiteboard::ARTIFACT_KIND,
+                "board": crate::whiteboard::compact::compact(&board, &artifact.id),
+            }))
+        }
+        EDIT_WHITEBOARD_TOOL => {
+            let input: EditWhiteboardInput = parse_args(tool_name, arguments)?;
+            edit_whiteboard(ctx, input).await
         }
         _ => Err(format!("Unknown builtin tool: {tool_name}")),
     }
@@ -3170,6 +3236,123 @@ async fn read_spreadsheet(
         out["truncated"] = Value::Bool(true);
     }
     Ok(out)
+}
+
+// -----------------------------------------------------------------------------
+// Whiteboard tools
+// -----------------------------------------------------------------------------
+
+#[derive(Debug, Deserialize)]
+struct CreateWhiteboardInput {
+    #[serde(default)]
+    title: Option<String>,
+    #[serde(default)]
+    direction: Option<String>,
+    #[serde(default)]
+    items: Option<Value>,
+    #[serde(default)]
+    links: Option<Value>,
+}
+
+#[derive(Debug, Deserialize)]
+struct WhiteboardIdInput {
+    artifact_id: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct EditWhiteboardInput {
+    artifact_id: String,
+    #[serde(default)]
+    ops: Value,
+}
+
+async fn load_whiteboard(
+    ctx: &AgentToolContext<'_>,
+    artifact_id: &str,
+) -> Result<(Artifact, crate::whiteboard::spec::Board), String> {
+    let artifact = artifacts::get(ctx.db, ctx.encryption, artifact_id)
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| format!("artifact '{artifact_id}' not found"))?;
+    ensure_kind(&artifact, crate::whiteboard::ARTIFACT_KIND)?;
+    let board = crate::whiteboard::board_of(&artifact)?;
+    Ok((artifact, board))
+}
+
+/// Save a board and describe the write: its size and the problems the model
+/// should fix in its next call.
+async fn commit_whiteboard(
+    ctx: &AgentToolContext<'_>,
+    artifact_id: &str,
+    applied: crate::whiteboard::ops::Applied,
+    created: bool,
+) -> Result<Value, String> {
+    let board = applied.board;
+    let saved = artifacts::set_content(
+        ctx.db,
+        ctx.artifacts_dir,
+        ctx.encryption,
+        artifact_id,
+        Some(crate::whiteboard::ARTIFACT_MIME),
+        &ArtifactContent::Json {
+            json: board.to_value(),
+        },
+    )
+    .await
+    .map_err(|e| e.to_string())?;
+    let mut out = serde_json::json!({
+        "ok": true,
+        "artifact_id": saved.id,
+        "kind": crate::whiteboard::ARTIFACT_KIND,
+        "title": board.title,
+        "rev": board.rev,
+        "items": board.items.len(),
+        "links": board.links.len(),
+        "problems": applied.problems,
+    });
+    if created {
+        out["created"] = Value::Bool(true);
+    }
+    Ok(out)
+}
+
+async fn create_whiteboard(
+    ctx: &AgentToolContext<'_>,
+    input: CreateWhiteboardInput,
+) -> Result<Value, String> {
+    let title = resolve_title(input.title, None).unwrap_or_else(|| "Whiteboard".to_string());
+    let applied = crate::whiteboard::ops::create(
+        &title,
+        input.direction.as_deref(),
+        input.items.as_ref(),
+        input.links.as_ref(),
+    );
+    let artifact = artifacts::create(
+        ctx.db,
+        ctx.conversation_id,
+        crate::whiteboard::ARTIFACT_KIND,
+        Some(applied.board.title.as_str()),
+        ctx.source_message_id.as_deref(),
+    )
+    .await
+    .map_err(|e| e.to_string())?;
+    commit_whiteboard(ctx, &artifact.id, applied, true).await
+}
+
+async fn edit_whiteboard(
+    ctx: &AgentToolContext<'_>,
+    input: EditWhiteboardInput,
+) -> Result<Value, String> {
+    let (artifact, board) = load_whiteboard(ctx, &input.artifact_id).await?;
+    let mut applied = crate::whiteboard::ops::edit(&board, &input.ops)?;
+    if applied.board.title != board.title {
+        // Models send titles HTML-escaped ("Q&amp;A") as often as not.
+        applied.board.title = decode_title_entities(&applied.board.title);
+        artifacts::set_title(ctx.db, &artifact.id, &applied.board.title)
+            .await
+            .map_err(|e| e.to_string())?;
+    }
+    commit_whiteboard(ctx, &artifact.id, applied, false).await
 }
 
 fn ensure_kind(artifact: &Artifact, expected: &str) -> Result<(), String> {
@@ -5124,7 +5307,53 @@ mod tests {
         // + 6 spreadsheet tools = 49
         // + add_chart, delete_chart = 51
         // + schedule_task, list_scheduled_tasks = 53
-        assert_eq!(defs.len(), 53);
+        // + 3 whiteboard tools = 56
+        assert_eq!(defs.len(), 56);
+    }
+
+    #[test]
+    fn whiteboard_tools_are_a_registered_whiteboards_group() {
+        let names = [
+            CREATE_WHITEBOARD_TOOL,
+            READ_WHITEBOARD_TOOL,
+            EDIT_WHITEBOARD_TOOL,
+        ];
+        let defs = builtin_tool_definitions();
+        for name in names {
+            assert!(is_builtin_tool_name(name), "{name} is not builtin");
+            let def = defs.iter().find(|d| d.name == name).expect(name);
+            assert_eq!(def.display_group.as_deref(), Some("Whiteboards"), "{name}");
+            assert!(!def.description.is_empty(), "{name}");
+            assert_eq!(def.input_schema["type"], "object", "{name}");
+            let write = name != READ_WHITEBOARD_TOOL;
+            let expected = if write {
+                PermissionLevel::SideEffectful
+            } else {
+                PermissionLevel::ReadOnly
+            };
+            assert_eq!(def.permission_level, Some(expected), "{name}");
+            assert_eq!(is_whiteboard_write_tool(name), write, "{name}");
+            assert_eq!(crate::stream_manager::saves_writing(name), write, "{name}");
+            assert!(
+                !crate::stream_manager::is_document_content_tool(name),
+                "{name}"
+            );
+            assert!(
+                !crate::stream_manager::is_document_write_tool(name),
+                "{name}"
+            );
+        }
+        assert_eq!(
+            defs.iter()
+                .filter(|d| d.display_group.as_deref() == Some("Whiteboards"))
+                .count(),
+            names.len()
+        );
+        // The model's word for an item's group is `frame`, never `parent`
+        // (the W0 spike: models read `parent` as the idea above in a mind map).
+        let schemas = serde_json::to_string(&*WHITEBOARD_TOOL_SCHEMAS).unwrap();
+        assert!(schemas.contains("\"frame\""));
+        assert!(!schemas.contains("\"parent\""));
     }
 
     #[test]

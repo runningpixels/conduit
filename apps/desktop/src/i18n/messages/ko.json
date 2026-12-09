@@ -59,7 +59,7 @@
   "app.status.switchProviderFailed": "공급자를 전환하지 못했습니다",
   "app.status.switchedProvider": "{provider}(으)로 전환했습니다",
   "app.windowTitle": "{title} — {appName}",
-  "artifacts.page.emptyBody": "만든 페이지, 앱, 프레젠테이션, 문서, 스프레드시트, 이미지가 여기에 표시됩니다.",
+  "artifacts.page.emptyBody": "만든 페이지, 앱, 프레젠테이션, 문서, 스프레드시트, 화이트보드, 이미지가 여기에 표시됩니다.",
   "artifacts.page.emptyTitle": "아직 만든 것이 없습니다",
   "artifacts.page.fromChat": "‘{chat}’에서",
   "artifacts.page.kind.app": "앱",
@@ -75,7 +75,7 @@
   "artifacts.page.sort.label": "정렬",
   "artifacts.page.sort.name": "이름",
   "artifacts.page.sort.recent": "최근",
-  "artifacts.page.subtitle": "지금까지 만든 모든 것: 페이지, 앱, 프레젠테이션, 문서, 스프레드시트, 이미지.",
+  "artifacts.page.subtitle": "지금까지 만든 모든 것: 페이지, 앱, 프레젠테이션, 문서, 스프레드시트, 화이트보드, 이미지.",
   "artifacts.page.tab.all": "전체",
   "artifacts.page.tab.decks": "프레젠테이션",
   "artifacts.page.tab.documents": "문서",
@@ -4244,5 +4244,11 @@
   "chat.changes.diffFailed": "이 파일의 변경 사항을 불러오지 못했습니다.",
   "chat.changes.listLabel": "변경된 파일",
   "settings.computer.chatCommands.label": "채팅이 명령을 실행하도록 허용",
-  "settings.computer.chatCommands.help": "작업 폴더가 있는 채팅은 테스트나 빌드 같은 명령을 실행할 수 있습니다. Windows에서는 채팅 폴더의 파일만 바꿀 수 있고 네트워크에 거의 연결되지 않는 샌드박스에서 실행됩니다. 각 채팅은 끔, 먼저 묻기, 이 폴더에서 작업, 전체 접근 중에서 고릅니다."
+  "settings.computer.chatCommands.help": "작업 폴더가 있는 채팅은 테스트나 빌드 같은 명령을 실행할 수 있습니다. Windows에서는 채팅 폴더의 파일만 바꿀 수 있고 네트워크에 거의 연결되지 않는 샌드박스에서 실행됩니다. 각 채팅은 끔, 먼저 묻기, 이 폴더에서 작업, 전체 접근 중에서 고릅니다.",
+  "artifacts.page.kind.board": "화이트보드",
+  "artifacts.page.tab.boards": "화이트보드",
+  "artifacts.whiteboard.empty": "이 보드는 비어 있습니다.",
+  "artifacts.whiteboard.updating": "보드를 업데이트하는 중…",
+  "artifacts.whiteboard.writing": "보드를 그리는 중…",
+  "common.format.whiteboard": "화이트보드"
 }

@@ -329,7 +329,9 @@ function ArtifactPendingState({
             <p className="artifact-pending-copy">
               {pending.kind === 'spreadsheet'
                 ? t(isEdit ? 'artifacts.spreadsheet.updating' : 'artifacts.spreadsheet.writing')
-                : t('workspace.documentPanel.pending.body', { action: actionLabel, kind: pending.kind })}
+                : pending.kind === 'whiteboard'
+                  ? t(isEdit ? 'artifacts.whiteboard.updating' : 'artifacts.whiteboard.writing')
+                  : t('workspace.documentPanel.pending.body', { action: actionLabel, kind: pending.kind })}
             </p>
             <PendingWriteProgress pending={pending} className="artifact-pending-progress" />
           </div>

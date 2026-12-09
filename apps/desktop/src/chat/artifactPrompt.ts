@@ -35,6 +35,7 @@ export function CONDUIT_ARTIFACT_SYSTEM_APPENDIX(
 ): string {
   const offersDocumentTools = toolNames.some((name) => /^(write|edit)_\w+_document$|^patch_document$/.test(name));
   const offersSpreadsheetTools = toolNames.some((name) => name === 'create_spreadsheet' || name === 'update_cells');
+  const offersWhiteboardTools = toolNames.some((name) => name === 'create_whiteboard' || name === 'edit_whiteboard');
   return [
     'Fenced code blocks in assistant replies render inline in chat first.',
     'Use labeled fences: html/htm, markdown/md, json, text, or a language tag for code.',
@@ -48,7 +49,24 @@ export function CONDUIT_ARTIFACT_SYSTEM_APPENDIX(
         ]
       : offersSpreadsheetTools
         ? ['Make a spreadsheet, workbook or Excel file with the spreadsheet tools (create_spreadsheet, or update_cells and the other spreadsheet tools for one already in the chat), never as a fence or a CSV in the reply.']
-        : ['No document tools are available for this message: write any page, app or document as a single labeled fence in the reply.']),
+        : offersWhiteboardTools
+          ? []
+          : ['No document tools are available for this message: write any page, app or document as a single labeled fence in the reply.']),
+    // Wording tried on cheap models in the whiteboard spike (W0): every board
+    // came out valid with it.
+    ...(offersWhiteboardTools
+      ? [
+          `Whiteboards: boards of boxes, sticky notes, frames and arrows, shown in a panel beside the chat. Make a whiteboard, flowchart, mind map, retro or brainstorm board or architecture diagram with create_whiteboard, and change one already in the chat with edit_whiteboard; never as a Mermaid fence in the reply.`,
+          `- Give structure, never positions: ${appName()} lays the board out.`,
+          '- Flowcharts: pill for start/end, box for steps, diamond for decisions with labelled arrows ("Yes"/"No").',
+          '- Architecture: one frame per layer or system, boxes inside, cylinder for databases, arrows labelled with what flows.',
+          '- Retros and brainstorms: a frame per column or theme, one sticky per idea, no arrows.',
+          '- Mind maps: direction LR, the main idea first, arrows from each idea to its sub-ideas.',
+          '- Keep item text short (a few words) and in the language the user writes in. Choose readable ids you can refer to later.',
+          '- When editing, keep everything the user made unless they ask otherwise, and reuse existing ids.',
+          "- After a whiteboard tool call, tell the user in one or two sentences what you drew or changed. Don't repeat the board in text.",
+        ]
+      : []),
     'Answer capability and explanatory questions in prose; do not create or edit artifacts to demonstrate.',
     ...(offersDocumentTools
       ? ['When a document artifact is already in scope and the user asks to revise it, prefer patch_document (or edit_*_document for a rewrite) over creating a new document.']

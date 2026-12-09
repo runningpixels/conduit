@@ -59,7 +59,7 @@
   "app.status.switchProviderFailed": "Échec du changement de fournisseur",
   "app.status.switchedProvider": "Basculé vers {provider}",
   "app.windowTitle": "{title} — {appName}",
-  "artifacts.page.emptyBody": "Les pages, apps, présentations, documents, feuilles de calcul et images que vous créez apparaissent ici.",
+  "artifacts.page.emptyBody": "Les pages, apps, présentations, documents, feuilles de calcul, tableaux blancs et images que vous créez apparaissent ici.",
   "artifacts.page.emptyTitle": "Rien de créé pour l’instant",
   "artifacts.page.fromChat": "de « {chat} »",
   "artifacts.page.kind.app": "App",
@@ -75,7 +75,7 @@
   "artifacts.page.sort.label": "Trier par",
   "artifacts.page.sort.name": "Nom",
   "artifacts.page.sort.recent": "Récents",
-  "artifacts.page.subtitle": "Tout ce que vous avez créé : pages, apps, présentations, documents, feuilles de calcul et images.",
+  "artifacts.page.subtitle": "Tout ce que vous avez créé : pages, apps, présentations, documents, feuilles de calcul, tableaux blancs et images.",
   "artifacts.page.tab.all": "Tout",
   "artifacts.page.tab.decks": "Présentations",
   "artifacts.page.tab.documents": "Documents",
@@ -4244,5 +4244,11 @@
   "chat.changes.diffFailed": "Impossible de charger les modifications de ce fichier.",
   "chat.changes.listLabel": "Fichiers modifiés",
   "settings.computer.chatCommands.label": "Laisser les conversations exécuter des commandes",
-  "settings.computer.chatCommands.help": "Les conversations avec un dossier de travail peuvent exécuter des commandes, comme des tests et des compilations. Sous Windows, elles s’exécutent dans un bac à sable qui ne peut modifier que les fichiers du dossier de la conversation et n’a presque pas d’accès au réseau. Chaque conversation choisit Désactivé, Demander d’abord, Travailler dans ce dossier ou Accès complet."
+  "settings.computer.chatCommands.help": "Les conversations avec un dossier de travail peuvent exécuter des commandes, comme des tests et des compilations. Sous Windows, elles s’exécutent dans un bac à sable qui ne peut modifier que les fichiers du dossier de la conversation et n’a presque pas d’accès au réseau. Chaque conversation choisit Désactivé, Demander d’abord, Travailler dans ce dossier ou Accès complet.",
+  "artifacts.page.kind.board": "Tableau blanc",
+  "artifacts.page.tab.boards": "Tableaux blancs",
+  "artifacts.whiteboard.empty": "Ce tableau est vide.",
+  "artifacts.whiteboard.updating": "Mise à jour du tableau…",
+  "artifacts.whiteboard.writing": "Dessin du tableau…",
+  "common.format.whiteboard": "Tableau blanc"
 }

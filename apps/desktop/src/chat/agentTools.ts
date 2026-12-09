@@ -11,9 +11,13 @@ import type { Translate } from '../i18n';
 import { documentKindLabel } from '../lib/documentKind';
 import { CONTENT_FIELD_BY_TOOL } from './documentWriteScan';
 import sheetToolSchemas from './__fixtures__/sheetToolSchemas.json';
+import whiteboardToolSchemas from './__fixtures__/whiteboardToolSchemas.json';
+import { compactBoard } from '../artifacts/whiteboard/compactBoard';
+import { parseBoard } from '../artifacts/whiteboard/parseBoard';
 
 const DOCUMENT_TOOL_GROUP = 'Documents';
 const SHEET_TOOL_GROUP = 'Spreadsheets';
+const WHITEBOARD_TOOL_GROUP = 'Whiteboards';
 const BRAND_TOOL_GROUP = 'Branding';
 const IMAGE_TOOL_GROUP = 'Images';
 const DECK_TOOL_GROUP = 'Slides';
@@ -262,6 +266,29 @@ function spreadsheetToolDefinitions(): ToolDefinition[] {
     inputSchema: fixture[name].input_schema,
     permissionLevel: name === 'read_spreadsheet' ? ('readOnly' as const) : ('sideEffectful' as const),
     displayGroup: SHEET_TOOL_GROUP,
+  }));
+}
+
+/** The whiteboard tools, in the order they are offered. */
+const WHITEBOARD_TOOL_ORDER = ['create_whiteboard', 'read_whiteboard', 'edit_whiteboard'] as const;
+
+/**
+ * The whiteboard tools, from `__fixtures__/whiteboardToolSchemas.json`: Rust
+ * compiles in the same file, so the two sides can't drift. Only
+ * `read_whiteboard` is read-only.
+ */
+function whiteboardToolDefinitions(): ToolDefinition[] {
+  const fixture = whiteboardToolSchemas as Record<
+    string,
+    { description: string; input_schema: Record<string, unknown> }
+  >;
+  return WHITEBOARD_TOOL_ORDER.map((name) => ({
+    toolId: name,
+    name,
+    description: fixture[name].description,
+    inputSchema: fixture[name].input_schema,
+    permissionLevel: name === 'read_whiteboard' ? ('readOnly' as const) : ('sideEffectful' as const),
+    displayGroup: WHITEBOARD_TOOL_GROUP,
   }));
 }
 
@@ -923,6 +950,7 @@ export function builtinToolDefinitions(): ToolDefinition[] {
     displayGroup: DECK_TOOL_GROUP,
   },
   ...spreadsheetToolDefinitions(),
+  ...whiteboardToolDefinitions(),
   // Draft tools (Writing): offered only in a draft's chat
   {
     toolId: 'read_draft',
@@ -1050,7 +1078,12 @@ export function builtinToolDefinitions(): ToolDefinition[] {
  */
 export const DOCUMENT_TOOL_NAMES = new Set(
   builtinToolDefinitions()
-    .filter((tool) => tool.displayGroup === DOCUMENT_TOOL_GROUP || tool.displayGroup === SHEET_TOOL_GROUP)
+    .filter(
+      (tool) =>
+        tool.displayGroup === DOCUMENT_TOOL_GROUP ||
+        tool.displayGroup === SHEET_TOOL_GROUP ||
+        tool.displayGroup === WHITEBOARD_TOOL_GROUP,
+    )
     .map((tool) => tool.name),
 );
 
@@ -1068,10 +1101,25 @@ export function isSpreadsheetTool(name: string): boolean {
   return SPREADSHEET_TOOL_NAMES.has(name);
 }
 
+/** The Whiteboards group. Like the spreadsheet tools, they produce an
+ *  artifact (`whiteboard`), so the panel and tool cards treat them as
+ *  document tools. */
+export const WHITEBOARD_TOOL_NAMES = new Set<string>(WHITEBOARD_TOOL_ORDER);
+export const CREATE_WHITEBOARD_TOOL_NAME = 'create_whiteboard';
+export const READ_WHITEBOARD_TOOL_NAME = 'read_whiteboard';
+
+export function isWhiteboardTool(name: string): boolean {
+  return WHITEBOARD_TOOL_NAMES.has(name);
+}
+
 /** Document tools that create or edit content (excludes export and reads). */
 export const DOCUMENT_CONTENT_TOOL_NAMES = new Set(
   [...DOCUMENT_TOOL_NAMES].filter(
-    (name) => name !== 'export_document' && name !== 'read_document' && name !== READ_SPREADSHEET_TOOL_NAME,
+    (name) =>
+      name !== 'export_document' &&
+      name !== 'read_document' &&
+      name !== READ_SPREADSHEET_TOOL_NAME &&
+      name !== READ_WHITEBOARD_TOOL_NAME,
   ),
 );
 
@@ -1106,7 +1154,10 @@ export function isDocumentContentTool(name: string): boolean {
 }
 
 export function isDocumentCreateTool(name: string): boolean {
-  return (name.startsWith('write_') || name === CREATE_SPREADSHEET_TOOL_NAME) && DOCUMENT_CONTENT_TOOL_NAMES.has(name);
+  return (
+    (name.startsWith('write_') || name === CREATE_SPREADSHEET_TOOL_NAME || name === CREATE_WHITEBOARD_TOOL_NAME) &&
+    DOCUMENT_CONTENT_TOOL_NAMES.has(name)
+  );
 }
 
 /** `patch_document`: a targeted change to a document that already exists. */
@@ -1116,6 +1167,7 @@ export function isDocumentPatchTool(name: string): boolean {
 
 export function documentToolArtifactKind(toolName: string): Artifact['kind'] {
   if (SPREADSHEET_TOOL_NAMES.has(toolName)) return 'spreadsheet';
+  if (WHITEBOARD_TOOL_NAMES.has(toolName)) return 'whiteboard';
   if (toolName.includes('html')) return 'html';
   if (toolName.includes('markdown')) return 'markdown';
   if (toolName.includes('json')) return 'json';
@@ -1470,6 +1522,114 @@ export function selectBuiltinSpreadsheetTools(mode: 'create' | 'edit'): ToolDefi
   );
 }
 
+/** Board words: a whiteboard, a flowchart, a mind map, sticky notes, a retro
+ *  or brainstorm board, an architecture diagram. Plain "diagram" is not one:
+ *  it stays a Mermaid fence in the reply. "board" alone is not one either
+ *  (a board meeting, a dashboard, a keyboard). */
+const WHITEBOARD_REGEX =
+  /\bwhite\s?-?boards?\b|\bflow\s?-?charts?\b|\bmind\s?-?maps?\b|\bsticky\s+notes?\b|\bstickies\b|\bpost-?its?\b|\b(retro|retrospective|brainstorm|brainstorming|kanban|idea|ideas|planning|story|mood|affinity)\s+boards?\b|\barchitecture\s+(diagram|sketch|map)s?\b|\bsystem\s+diagrams?\b/i;
+/** The same asks in the app's other languages. No `\b` around CJK words. */
+const WHITEBOARD_I18N_REGEX = new RegExp(
+  [
+    // de (Whiteboard and Mindmap are caught above)
+    '\\bflussdiagramm',
+    '\\bablaufdiagramm',
+    '\\bhaftnotiz',
+    '\\b(retro|retrospektive|brainstorming)-?board',
+    '\\barchitekturdiagramm',
+    '\\bmind-?map',
+    // fr
+    '\\btableau blanc',
+    '\\blogigramme',
+    '\\bdiagramme de flux',
+    '\\bcarte mentale',
+    '\\bnotes? autocollantes?',
+    "\\bdiagramme d[’']architecture",
+    // es
+    '\\bpizarra',
+    '\\bdiagrama de flujo',
+    '\\bmapa mental',
+    '\\bnotas adhesivas',
+    '\\bdiagrama de arquitectura',
+    // pt-BR (mapa mental is under es)
+    '\\bquadro branco',
+    '\\bfluxograma',
+    '\\bnotas adesivas',
+    '\\bdiagrama de arquitetura',
+    // ja, ko, zh-CN
+    'ホワイトボード|フローチャート|マインドマップ|付箋|アーキテクチャ図',
+    '화이트보드|순서도|플로차트|마인드맵|포스트잇|아키텍처 다이어그램',
+    '白板|流程图|思维导图|便利贴|架构图',
+  ].join('|'),
+  'i',
+);
+
+/** The turn asks for a whiteboard, flowchart, mind map, sticky notes, a
+ *  retro or brainstorm board or an architecture diagram, in English or the
+ *  app's other languages. */
+export function looksLikeWhiteboardRequest(prompt: string): boolean {
+  const text = prompt.trim();
+  if (!text) return false;
+  return WHITEBOARD_REGEX.test(text) || WHITEBOARD_I18N_REGEX.test(text);
+}
+
+/** A whiteboard is open in the panel or listed for this chat. */
+export function hasWhiteboardInScope(
+  listed: readonly Pick<Artifact, 'kind'>[],
+  preferred?: Pick<Artifact, 'kind'> | null,
+): boolean {
+  return preferred?.kind === 'whiteboard' || listed.some((artifact) => artifact.kind === 'whiteboard');
+}
+
+/** Boards up to this many items go into the prompt whole, so the model can
+ *  edit without a `read_whiteboard` round first. */
+const WHITEBOARD_SCOPE_MAX_ITEMS = 80;
+
+/**
+ * Names the whiteboards of this chat with their `artifact_id`s, for a turn
+ * that is offered the whiteboard tools. The one open in the panel comes
+ * first, and when its board is loaded and small it is included in the
+ * compact form `read_whiteboard` returns. Undefined when there is none.
+ */
+export function whiteboardScopePrompt(
+  listed: readonly Pick<Artifact, 'id' | 'kind' | 'title'>[],
+  preferred?: Pick<Artifact, 'id' | 'kind' | 'title' | 'contentJson'> | null,
+): string | undefined {
+  const boards: Pick<Artifact, 'id' | 'kind' | 'title'>[] = listed.filter((artifact) => artifact.kind === 'whiteboard');
+  if (preferred?.kind === 'whiteboard' && !boards.some((artifact) => artifact.id === preferred.id)) {
+    boards.unshift(preferred);
+  }
+  if (boards.length === 0) return undefined;
+  const ordered = [...boards].sort((a, b) => Number(b.id === preferred?.id) - Number(a.id === preferred?.id));
+  const lines = ordered
+    .slice(0, 5)
+    .map((artifact) => `- ${artifact.title ? `"${clipNoteValue(artifact.title)}" ` : ''}(artifact_id ${artifact.id})`);
+  const out = [
+    'Whiteboards in this chat (use the artifact_id with edit_whiteboard to change one, and read_whiteboard to see one that is not shown below):',
+    ...lines,
+  ];
+  const board = preferred?.kind === 'whiteboard' ? parseBoard(preferred.contentJson) : null;
+  if (preferred && board && board.items.length <= WHITEBOARD_SCOPE_MAX_ITEMS) {
+    out.push('', 'The board open in the panel, as read_whiteboard returns it:', compactBoard(board, preferred.id));
+  }
+  return out.join('\n');
+}
+
+/**
+ * The whiteboard tools for a turn: all three for a board request, read and
+ * edit in a chat that already has one, and only read when the turn makes
+ * something else (a document from the board).
+ */
+export function selectBuiltinWhiteboardTools(mode: 'create' | 'edit' | 'read'): ToolDefinition[] {
+  return builtinToolDefinitions().filter(
+    (tool) =>
+      tool.displayGroup === WHITEBOARD_TOOL_GROUP &&
+      (mode === 'create' ||
+        (mode === 'edit' && tool.name !== CREATE_WHITEBOARD_TOOL_NAME) ||
+        tool.name === READ_WHITEBOARD_TOOL_NAME),
+  );
+}
+
 /** Document write and edit tools: left out of a deck-request turn so the model
  *  cannot take the document path instead of `start_deck`. */
 function isDocumentWriteOrEditTool(name: string): boolean {
@@ -1602,6 +1762,11 @@ export function selectBuiltinTurnTools(
    *  is not a request for a new document gets `read_spreadsheet` and the
    *  spreadsheet edit tools, in any language. */
   spreadsheetInScope?: boolean,
+  /** A whiteboard is open in the panel or listed for this chat: a turn gets
+   *  `read_whiteboard`, and `edit_whiteboard` unless it makes a new document. */
+  whiteboardInScope?: boolean,
+  /** The turn asks for a board whatever its wording (an app-authored prompt). */
+  whiteboardOverride?: boolean,
 ): { intent: DocumentTurnIntent; tools: ToolDefinition[] } {
   if (draftStage) {
     const webTools =
@@ -1655,16 +1820,27 @@ export function selectBuiltinTurnTools(
     : spreadsheetInScope === true && intent !== 'create'
       ? selectBuiltinSpreadsheetTools('edit')
       : [];
+  // A board request does the same with the whiteboard tools. A chat that has a
+  // board gets read and edit on any other turn, and read alone on a turn that
+  // makes something else (a document or deck from the board).
+  const whiteboardRequest = whiteboardOverride === true || looksLikeWhiteboardRequest(prompt);
+  const whiteboardTools = whiteboardRequest
+    ? selectBuiltinWhiteboardTools('create')
+    : whiteboardInScope === true
+      ? selectBuiltinWhiteboardTools(intent === 'create' ? 'read' : 'edit')
+      : [];
+  const replacesDocumentTools = spreadsheetRequest || whiteboardRequest;
   return {
     intent,
     tools: [
-      ...(deckRequest || spreadsheetRequest
+      ...(deckRequest || replacesDocumentTools
         ? documentTools.filter(
-            (tool) => !isDocumentWriteOrEditTool(tool.name) && !(spreadsheetRequest && isDocumentPatchTool(tool.name)),
+            (tool) => !isDocumentWriteOrEditTool(tool.name) && !(replacesDocumentTools && isDocumentPatchTool(tool.name)),
           )
         : documentTools),
       ...startDeckTools,
       ...spreadsheetTools,
+      ...whiteboardTools,
       ...selectBuiltinBrandTools(looksLikeBrandThemeRequest(prompt)),
       ...selectBuiltinImageTools(
         imageOverride === true || looksLikeImageGenerationRequest(prompt),
@@ -1751,7 +1927,8 @@ function artifactsWrittenByTurn(
 function documentLabel(kind: string | undefined, title: string | undefined, artifactId: string | undefined): string {
   const named = title ? ` "${clipNoteValue(title)}"` : '';
   const id = artifactId ? ` (artifact_id ${artifactId})` : '';
-  return kind === 'spreadsheet' ? `spreadsheet${named}${id}` : `${kindWord(kind)} document${named}${id}`;
+  if (kind === 'spreadsheet' || kind === 'whiteboard') return `${kind}${named}${id}`;
+  return `${kindWord(kind)} document${named}${id}`;
 }
 
 function describeToolCallForHistory(
@@ -1772,6 +1949,10 @@ function describeToolCallForHistory(
   if (isSpreadsheetTool(tc.name)) {
     const verb = tc.name === READ_SPREADSHEET_TOOL_NAME ? 'read' : 'changed';
     return `${tc.name}: ${verb} ${documentLabel('spreadsheet', stringArg(tc, 'title') ?? listed?.title, artifactId)}`;
+  }
+  if (isWhiteboardTool(tc.name)) {
+    const verb = tc.name === READ_WHITEBOARD_TOOL_NAME ? 'read' : 'changed';
+    return `${tc.name}: ${verb} ${documentLabel('whiteboard', listed?.title, artifactId)}`;
   }
   if (tc.name.startsWith('edit_') && KIND_BY_TOOL[tc.name]) {
     return `${tc.name}: rewrote ${documentLabel(KIND_BY_TOOL[tc.name], stringArg(tc, 'title') ?? listed?.title, artifactId)}`;
@@ -1978,6 +2159,9 @@ const KIND_BY_TOOL: Record<string, string> = {
   add_chart: 'spreadsheet',
   delete_chart: 'spreadsheet',
   read_spreadsheet: 'spreadsheet',
+  create_whiteboard: 'whiteboard',
+  edit_whiteboard: 'whiteboard',
+  read_whiteboard: 'whiteboard',
 };
 
 const ACTION_BY_TOOL: Record<string, string> = {
@@ -1989,6 +2173,9 @@ const ACTION_BY_TOOL: Record<string, string> = {
   add_chart: 'edit',
   delete_chart: 'edit',
   read_spreadsheet: 'read',
+  create_whiteboard: 'create',
+  edit_whiteboard: 'edit',
+  read_whiteboard: 'read',
   write_html_document: 'create',
   edit_html_document: 'edit',
   write_markdown_document: 'create',

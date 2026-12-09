@@ -59,7 +59,7 @@
   "app.status.switchProviderFailed": "No se pudo cambiar de proveedor",
   "app.status.switchedProvider": "Se cambió a {provider}",
   "app.windowTitle": "{title} — {appName}",
-  "artifacts.page.emptyBody": "Aquí aparecen las páginas, apps, presentaciones, documentos, hojas de cálculo e imágenes que crees.",
+  "artifacts.page.emptyBody": "Aquí aparecen las páginas, apps, presentaciones, documentos, hojas de cálculo, pizarras e imágenes que crees.",
   "artifacts.page.emptyTitle": "Todavía no has creado nada",
   "artifacts.page.fromChat": "de «{chat}»",
   "artifacts.page.kind.app": "App",
@@ -75,7 +75,7 @@
   "artifacts.page.sort.label": "Ordenar por",
   "artifacts.page.sort.name": "Nombre",
   "artifacts.page.sort.recent": "Recientes",
-  "artifacts.page.subtitle": "Todo lo que has creado: páginas, apps, presentaciones, documentos, hojas de cálculo e imágenes.",
+  "artifacts.page.subtitle": "Todo lo que has creado: páginas, apps, presentaciones, documentos, hojas de cálculo, pizarras e imágenes.",
   "artifacts.page.tab.all": "Todo",
   "artifacts.page.tab.decks": "Presentaciones",
   "artifacts.page.tab.documents": "Documentos",
@@ -4244,5 +4244,11 @@
   "chat.changes.diffFailed": "No se pudieron cargar los cambios de este archivo.",
   "chat.changes.listLabel": "Archivos cambiados",
   "settings.computer.chatCommands.label": "Dejar que los chats ejecuten comandos",
-  "settings.computer.chatCommands.help": "Los chats con una carpeta de trabajo pueden ejecutar comandos, como pruebas y compilaciones. En Windows se ejecutan en un entorno aislado que solo puede cambiar archivos de la carpeta del chat y casi no tiene acceso a la red. Cada chat elige Desactivado, Preguntar antes, Trabajar en esta carpeta o Acceso total."
+  "settings.computer.chatCommands.help": "Los chats con una carpeta de trabajo pueden ejecutar comandos, como pruebas y compilaciones. En Windows se ejecutan en un entorno aislado que solo puede cambiar archivos de la carpeta del chat y casi no tiene acceso a la red. Cada chat elige Desactivado, Preguntar antes, Trabajar en esta carpeta o Acceso total.",
+  "artifacts.page.kind.board": "Pizarra",
+  "artifacts.page.tab.boards": "Pizarras",
+  "artifacts.whiteboard.empty": "Esta pizarra está vacía.",
+  "artifacts.whiteboard.updating": "Actualizando la pizarra…",
+  "artifacts.whiteboard.writing": "Dibujando la pizarra…",
+  "common.format.whiteboard": "Pizarra"
 }

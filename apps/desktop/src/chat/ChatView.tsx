@@ -206,6 +206,8 @@ import {
   isDocumentContentTool,
   hasSpreadsheetInScope,
   spreadsheetScopePrompt,
+  hasWhiteboardInScope,
+  whiteboardScopePrompt,
   selectBuiltinTurnTools,
   selectBuiltinWebTools,
   selectTurnWebTools,
@@ -1122,6 +1124,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
           undefined,
           undefined,
           hasSpreadsheetInScope(artifacts, activeArtifact),
+          hasWhiteboardInScope(artifacts, activeArtifact),
         ).tools;
   };
   const [turns, setTurns] = useState<ChatTurn[]>([]);
@@ -2720,6 +2723,9 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
       knowledgeContext.text,
       toolDefinitions.some((tool) => tool.name === 'read_spreadsheet')
         ? spreadsheetScopePrompt(artifacts, activeArtifact)
+        : undefined,
+      toolDefinitions.some((tool) => tool.name === 'read_whiteboard')
+        ? whiteboardScopePrompt(artifacts, activeArtifact)
         : undefined,
     );
     const built = buildProviderRequest(

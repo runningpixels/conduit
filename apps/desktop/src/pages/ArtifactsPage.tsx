@@ -1,5 +1,5 @@
 /// Artifacts (rail destination): everything you have made, in one place —
-/// pages and apps, decks, documents, spreadsheets and images, from every chat
+/// pages and apps, decks, documents, spreadsheets, whiteboards and images, from every chat
 /// and from Slides, Writing and Apps.
 ///
 /// Tabs by kind (each with its count), a search over titles and the chats
@@ -13,7 +13,7 @@ import { useT } from '../i18n';
 import { useFormatters } from '../i18n/formatters';
 import { listAllArtifacts, listDecks, listDrafts } from '../ipc/client';
 import type { AppSummary, Artifact, ConversationSummary, DeckSummary, DraftSummary } from '../ipc/contracts';
-import { FileIcon, ImageIcon, SearchIcon, SheetIcon, SlidesIcon, WindowIcon, WritingIcon } from '../icons';
+import { BoardIcon, FileIcon, ImageIcon, SearchIcon, SheetIcon, SlidesIcon, WindowIcon, WritingIcon } from '../icons';
 import { PageEmpty, PageFrame } from '../shell/PageFrame';
 import {
   ARTIFACT_TABS,
@@ -41,6 +41,7 @@ const KIND_ICONS: Record<ArtifactItemKind, ReactNode> = {
   deck: <SlidesIcon />,
   document: <WritingIcon />,
   sheet: <SheetIcon />,
+  board: <BoardIcon />,
   image: <ImageIcon />,
   code: <FileIcon />,
 };

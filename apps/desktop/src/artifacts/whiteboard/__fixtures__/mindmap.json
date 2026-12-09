@@ -1,0 +1,251 @@
+{
+  "v": 1,
+  "title": "Product Launch Plan",
+  "direction": "LR",
+  "rev": 1,
+  "lastModelRev": 1,
+  "items": [
+    {
+      "id": "launch",
+      "type": "rounded",
+      "text": "Product Launch",
+      "by": "model"
+    },
+    {
+      "id": "marketing",
+      "type": "box",
+      "text": "Marketing",
+      "parent": "marketing-frame",
+      "by": "model"
+    },
+    {
+      "id": "m1",
+      "type": "text",
+      "text": "Campaign & PR",
+      "parent": "marketing-frame",
+      "by": "model"
+    },
+    {
+      "id": "m2",
+      "type": "text",
+      "text": "Social & Email",
+      "parent": "marketing-frame",
+      "by": "model"
+    },
+    {
+      "id": "m3",
+      "type": "text",
+      "text": "Analytics & KPIs",
+      "parent": "marketing-frame",
+      "by": "model"
+    },
+    {
+      "id": "sales",
+      "type": "box",
+      "text": "Sales",
+      "parent": "sales-frame",
+      "by": "model"
+    },
+    {
+      "id": "s1",
+      "type": "text",
+      "text": "Deck & Collateral",
+      "parent": "sales-frame",
+      "by": "model"
+    },
+    {
+      "id": "s2",
+      "type": "text",
+      "text": "Pricing & Promos",
+      "parent": "sales-frame",
+      "by": "model"
+    },
+    {
+      "id": "s3",
+      "type": "text",
+      "text": "CRM & Pipeline",
+      "parent": "sales-frame",
+      "by": "model"
+    },
+    {
+      "id": "support",
+      "type": "box",
+      "text": "Support",
+      "parent": "support-frame",
+      "by": "model"
+    },
+    {
+      "id": "su1",
+      "type": "text",
+      "text": "Knowledge Base",
+      "parent": "support-frame",
+      "by": "model"
+    },
+    {
+      "id": "su2",
+      "type": "text",
+      "text": "Staff Training",
+      "parent": "support-frame",
+      "by": "model"
+    },
+    {
+      "id": "engineering",
+      "type": "box",
+      "text": "Engineering",
+      "parent": "engineering-frame",
+      "by": "model"
+    },
+    {
+      "id": "e1",
+      "type": "text",
+      "text": "Release & QA",
+      "parent": "engineering-frame",
+      "by": "model"
+    },
+    {
+      "id": "e2",
+      "type": "text",
+      "text": "Monitoring & Fixes",
+      "parent": "engineering-frame",
+      "by": "model"
+    },
+    {
+      "id": "legal",
+      "type": "box",
+      "text": "Legal",
+      "parent": "legal-frame",
+      "by": "model"
+    },
+    {
+      "id": "l1",
+      "type": "text",
+      "text": "Terms & Privacy",
+      "parent": "legal-frame",
+      "by": "model"
+    },
+    {
+      "id": "l2",
+      "type": "text",
+      "text": "IP & Compliance",
+      "parent": "legal-frame",
+      "by": "model"
+    },
+    {
+      "id": "marketing-frame",
+      "type": "frame",
+      "text": "Marketing",
+      "by": "model"
+    },
+    {
+      "id": "sales-frame",
+      "type": "frame",
+      "text": "Sales",
+      "by": "model"
+    },
+    {
+      "id": "support-frame",
+      "type": "frame",
+      "text": "Support",
+      "by": "model"
+    },
+    {
+      "id": "engineering-frame",
+      "type": "frame",
+      "text": "Engineering",
+      "by": "model"
+    },
+    {
+      "id": "legal-frame",
+      "type": "frame",
+      "text": "Legal",
+      "by": "model"
+    }
+  ],
+  "links": [
+    {
+      "id": "l-launch-marketing",
+      "from": "launch",
+      "to": "marketing"
+    },
+    {
+      "id": "l-launch-sales",
+      "from": "launch",
+      "to": "sales"
+    },
+    {
+      "id": "l-launch-support",
+      "from": "launch",
+      "to": "support"
+    },
+    {
+      "id": "l-launch-engineering",
+      "from": "launch",
+      "to": "engineering"
+    },
+    {
+      "id": "l-launch-legal",
+      "from": "launch",
+      "to": "legal"
+    },
+    {
+      "id": "l-marketing-m1",
+      "from": "marketing",
+      "to": "m1"
+    },
+    {
+      "id": "l-marketing-m2",
+      "from": "marketing",
+      "to": "m2"
+    },
+    {
+      "id": "l-marketing-m3",
+      "from": "marketing",
+      "to": "m3"
+    },
+    {
+      "id": "l-sales-s1",
+      "from": "sales",
+      "to": "s1"
+    },
+    {
+      "id": "l-sales-s2",
+      "from": "sales",
+      "to": "s2"
+    },
+    {
+      "id": "l-sales-s3",
+      "from": "sales",
+      "to": "s3"
+    },
+    {
+      "id": "l-support-su1",
+      "from": "support",
+      "to": "su1"
+    },
+    {
+      "id": "l-support-su2",
+      "from": "support",
+      "to": "su2"
+    },
+    {
+      "id": "l-engineering-e1",
+      "from": "engineering",
+      "to": "e1"
+    },
+    {
+      "id": "l-engineering-e2",
+      "from": "engineering",
+      "to": "e2"
+    },
+    {
+      "id": "l-legal-l1",
+      "from": "legal",
+      "to": "l1"
+    },
+    {
+      "id": "l-legal-l2",
+      "from": "legal",
+      "to": "l2"
+    }
+  ]
+}

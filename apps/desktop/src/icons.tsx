@@ -563,6 +563,16 @@ export const SheetIcon = (p: IconProps) => (
     <path d="M3.5 9.5h17M3.5 14.75h17M9.5 4v16" />
   </Svg>
 );
+/** A whiteboard: two boxes joined by an arrow, and a sticky note. */
+export const BoardIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3.5" y="4" width="7" height="5.5" rx="1.2" />
+    <rect x="3.5" y="14.5" width="7" height="5.5" rx="1.2" />
+    <path d="M7 9.5v5" />
+    <path d="M14 4h6.5v6.5l-2 2H14Z" />
+    <path d="M10.5 17.25H17" />
+  </Svg>
+);
 /** An image: a frame with a sun and a hill. */
 export const ImageIcon = (p: IconProps) => (
   <Svg {...p}>

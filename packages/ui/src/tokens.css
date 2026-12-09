@@ -188,6 +188,28 @@
   --area-workflows: #6ee7a0;
   --area-research: #7cc4ff;
   --area-motion: #ff8a65;
+  /* Whiteboard colours (artifacts/whiteboard): fill, border, text on the fill. */
+  --wb-gray-fill: #232836;
+  --wb-gray-line: #6a7390;
+  --wb-gray-ink: #f3f5f9;
+  --wb-yellow-fill: #4a4018;
+  --wb-yellow-line: #c9a93a;
+  --wb-yellow-ink: #fdf3c8;
+  --wb-coral-fill: #4f2a22;
+  --wb-coral-line: #ff8a65;
+  --wb-coral-ink: #ffe3da;
+  --wb-blue-fill: #1c3556;
+  --wb-blue-line: #5b9be0;
+  --wb-blue-ink: #dcecff;
+  --wb-green-fill: #1b4232;
+  --wb-green-line: #4fbf86;
+  --wb-green-ink: #d8f7e6;
+  --wb-violet-fill: #35295a;
+  --wb-violet-line: #9b7fe0;
+  --wb-violet-ink: #ece4ff;
+  --wb-teal-fill: #174246;
+  --wb-teal-line: #3fb8b8;
+  --wb-teal-ink: #d4f5f5;
   /* Muted text a step heavier on dark, where thin grey letters blur. */
   --muted-weight: 450;
   /* Progress tracks and segmented-control grounds. */
@@ -459,6 +481,28 @@ html[lang^="zh-CN"] {
   --area-workflows: #147739;
   --area-research: #1767b8;
   --area-motion: #b42318;
+  /* Whiteboard colours (artifacts/whiteboard): fill, border, text on the fill. */
+  --wb-gray-fill: #f1f2f8;
+  --wb-gray-line: #6b7390;
+  --wb-gray-ink: #20243a;
+  --wb-yellow-fill: #fff4c2;
+  --wb-yellow-line: #8f6f00;
+  --wb-yellow-ink: #4a3a00;
+  --wb-coral-fill: #ffe4db;
+  --wb-coral-line: #c4452a;
+  --wb-coral-ink: #6b2111;
+  --wb-blue-fill: #dcebff;
+  --wb-blue-line: #2f6dc0;
+  --wb-blue-ink: #0f2f5c;
+  --wb-green-fill: #d9f5e5;
+  --wb-green-line: #237a4d;
+  --wb-green-ink: #0d3d24;
+  --wb-violet-fill: #ebe3ff;
+  --wb-violet-line: #6a4bc0;
+  --wb-violet-ink: #2e1a63;
+  --wb-teal-fill: #d3f3f3;
+  --wb-teal-line: #177575;
+  --wb-teal-ink: #0a3a3c;
   --muted-weight: 400;
   --track: #e6e9f5;
   --field-bg: #ffffff;

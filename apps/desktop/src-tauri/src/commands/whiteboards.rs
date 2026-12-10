@@ -1,11 +1,13 @@
 //! Whiteboard commands: saving what the user changed on the canvas.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::State;
 
 use crate::{
+    commands::sheets::{save_xlsx_impl, SpreadsheetExportResult},
     db::repository::artifacts::{self, Artifact, ArtifactContent},
+    slides_export,
     state::AppState,
     whiteboard::{self, spec::Board, user},
 };
@@ -57,4 +59,157 @@ pub async fn save_whiteboard(
     .await
     .map_err(|e| e.to_string())?;
     Ok(SaveWhiteboardResult::Saved { artifact })
+}
+
+/// What a whiteboard is saved as. PNG and SVG are drawn by the canvas (it
+/// knows the fonts and theme colours); Mermaid is written by the renderer
+/// from the board; JSON is the stored board itself.
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum WhiteboardFormat {
+    Png,
+    Svg,
+    Mmd,
+    Json,
+}
+
+impl WhiteboardFormat {
+    fn extension(self) -> &'static str {
+        match self {
+            WhiteboardFormat::Png => "png",
+            WhiteboardFormat::Svg => "svg",
+            WhiteboardFormat::Mmd => "mmd",
+            WhiteboardFormat::Json => "json",
+        }
+    }
+    fn filter(self) -> &'static str {
+        match self {
+            WhiteboardFormat::Png => "PNG image",
+            WhiteboardFormat::Svg => "SVG image",
+            WhiteboardFormat::Mmd => "Mermaid diagram",
+            WhiteboardFormat::Json => "Whiteboard (JSON)",
+        }
+    }
+}
+
+/// The most an export may weigh: a very large board at 2x is a few MB.
+const MAX_EXPORT_BYTES: usize = 40 * 1024 * 1024;
+
+/// The bytes to write for `format`. `content` is what the canvas drew (PNG as
+/// base64); JSON ignores it and writes the stored board, without what only the
+/// model needs.
+pub fn export_bytes(
+    format: WhiteboardFormat,
+    content: &str,
+    stored: &Board,
+) -> Result<Vec<u8>, String> {
+    let bytes = match format {
+        WhiteboardFormat::Png => {
+            use base64::Engine as _;
+            let png = base64::engine::general_purpose::STANDARD
+                .decode(content.trim())
+                .map_err(|_| "The picture of the board is damaged.".to_string())?;
+            if !png.starts_with(b"\x89PNG\r\n\x1a\n") {
+                return Err("The picture of the board is not a PNG.".into());
+            }
+            png
+        }
+        WhiteboardFormat::Svg => {
+            let head = content.trim_start();
+            if !(head.starts_with("<svg") || head.starts_with("<?xml")) {
+                return Err("The drawing of the board is not an SVG.".into());
+            }
+            content.as_bytes().to_vec()
+        }
+        WhiteboardFormat::Mmd => content.as_bytes().to_vec(),
+        WhiteboardFormat::Json => {
+            let mut board = stored.clone();
+            board.model_view = None;
+            board.user_changes.clear();
+            serde_json::to_vec_pretty(&board).map_err(|e| e.to_string())?
+        }
+    };
+    if bytes.len() > MAX_EXPORT_BYTES {
+        return Err("This board is too large to save.".into());
+    }
+    Ok(bytes)
+}
+
+/// Save a whiteboard as PNG, SVG, Mermaid or JSON through the native save
+/// dialog. `saved: false` means the user cancelled. The renderer never
+/// supplies a path (ADR-008).
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn export_whiteboard(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    artifact_id: String,
+    format: WhiteboardFormat,
+    content: String,
+    dialog_title: Option<String>,
+    filter_name: Option<String>,
+) -> Result<SpreadsheetExportResult, String> {
+    let artifact = artifacts::get(&state.db, &state.encryption, &artifact_id)
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "That whiteboard no longer exists.".to_string())?;
+    let stored = whiteboard::board_of(&artifact)?;
+    let bytes = export_bytes(format, &content, &stored)?;
+    let ext = format.extension();
+    let title = artifact.title.as_deref().unwrap_or(stored.title.as_str());
+    let suggested = slides_export::suggested_file_name(
+        if title.trim().is_empty() {
+            "whiteboard"
+        } else {
+            title
+        },
+        ext,
+    );
+    let picked = super::slides::pick_deck_save_path(
+        &app,
+        ext,
+        dialog_title.as_deref().unwrap_or("Save whiteboard"),
+        filter_name.as_deref().unwrap_or(format.filter()),
+        &suggested,
+    )
+    .await?;
+    save_xlsx_impl(picked, &bytes).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::whiteboard::spec::Direction;
+
+    #[test]
+    fn json_is_the_stored_board_without_the_model_notes() {
+        let mut board = Board::empty("Retro", Direction::TB);
+        board.mark_model_write();
+        board.user_changes = vec!["moved s1".into()];
+        let bytes = export_bytes(WhiteboardFormat::Json, "ignored", &board).unwrap();
+        let text = String::from_utf8(bytes).unwrap();
+        assert!(text.contains("\"title\": \"Retro\""));
+        assert!(!text.contains("modelView"));
+        assert!(!text.contains("userChanges"));
+    }
+
+    #[test]
+    fn png_must_be_a_png_and_svg_an_svg() {
+        use base64::Engine as _;
+        let board = Board::empty("B", Direction::TB);
+        let png = base64::engine::general_purpose::STANDARD.encode(b"\x89PNG\r\n\x1a\nrest");
+        assert_eq!(
+            export_bytes(WhiteboardFormat::Png, &png, &board).unwrap(),
+            b"\x89PNG\r\n\x1a\nrest"
+        );
+        let not_png = base64::engine::general_purpose::STANDARD.encode(b"GIF89a");
+        assert!(export_bytes(WhiteboardFormat::Png, &not_png, &board).is_err());
+        assert!(export_bytes(WhiteboardFormat::Png, "%%%", &board).is_err());
+        assert!(export_bytes(WhiteboardFormat::Svg, "<svg xmlns='x'/>", &board).is_ok());
+        assert!(export_bytes(WhiteboardFormat::Svg, "<html>", &board).is_err());
+        assert_eq!(
+            export_bytes(WhiteboardFormat::Mmd, "flowchart TD", &board).unwrap(),
+            b"flowchart TD"
+        );
+    }
 }

@@ -4049,7 +4049,14 @@
     "artifacts.whiteboard.textLabel": "c3328c39b0e29f78e9ff45db674248b1d245887d",
     "artifacts.whiteboard.tidy": "bcf18bf36003b3f3d332b4d81b33b74fafa2837c",
     "artifacts.whiteboard.toolbar": "eedd666537f3490596621f3ef4106802db17e5a1",
-    "artifacts.whiteboard.undo": "26039c72ad267439139bad398670b283d57c13a8"
+    "artifacts.whiteboard.undo": "26039c72ad267439139bad398670b283d57c13a8",
+    "workspace.documentPanel.menu.saveJson": "cb8b9aa45668e62a4b8acb32c3981fff070a99c7",
+    "workspace.documentPanel.menu.saveMermaid": "c2adac302806b4baa7b8a22df130e9db82a667b5",
+    "workspace.documentPanel.menu.savePng": "5ddd0571c125156a9d7cffb61eab76d70448318f",
+    "workspace.documentPanel.menu.saveSvg": "cb66d8ca3683d53c6fac27c2f9baaadb3d0d176b",
+    "workspace.documentPanel.toast.boardUnreadable": "756ebc8d5edfbff70e3bac573953befb543a527e",
+    "workspace.documentPanel.toast.fileFailed": "a856e31fc0cd1984a2ca11ad840cfb43be248cdc",
+    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f"
   },
   "es": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -8101,7 +8108,14 @@
     "artifacts.whiteboard.textLabel": "c3328c39b0e29f78e9ff45db674248b1d245887d",
     "artifacts.whiteboard.tidy": "bcf18bf36003b3f3d332b4d81b33b74fafa2837c",
     "artifacts.whiteboard.toolbar": "eedd666537f3490596621f3ef4106802db17e5a1",
-    "artifacts.whiteboard.undo": "26039c72ad267439139bad398670b283d57c13a8"
+    "artifacts.whiteboard.undo": "26039c72ad267439139bad398670b283d57c13a8",
+    "workspace.documentPanel.menu.saveJson": "cb8b9aa45668e62a4b8acb32c3981fff070a99c7",
+    "workspace.documentPanel.menu.saveMermaid": "c2adac302806b4baa7b8a22df130e9db82a667b5",
+    "workspace.documentPanel.menu.savePng": "5ddd0571c125156a9d7cffb61eab76d70448318f",
+    "workspace.documentPanel.menu.saveSvg": "cb66d8ca3683d53c6fac27c2f9baaadb3d0d176b",
+    "workspace.documentPanel.toast.boardUnreadable": "756ebc8d5edfbff70e3bac573953befb543a527e",
+    "workspace.documentPanel.toast.fileFailed": "a856e31fc0cd1984a2ca11ad840cfb43be248cdc",
+    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f"
   },
   "fr": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -12153,7 +12167,14 @@
     "artifacts.whiteboard.textLabel": "c3328c39b0e29f78e9ff45db674248b1d245887d",
     "artifacts.whiteboard.tidy": "bcf18bf36003b3f3d332b4d81b33b74fafa2837c",
     "artifacts.whiteboard.toolbar": "eedd666537f3490596621f3ef4106802db17e5a1",
-    "artifacts.whiteboard.undo": "26039c72ad267439139bad398670b283d57c13a8"
+    "artifacts.whiteboard.undo": "26039c72ad267439139bad398670b283d57c13a8",
+    "workspace.documentPanel.menu.saveJson": "cb8b9aa45668e62a4b8acb32c3981fff070a99c7",
+    "workspace.documentPanel.menu.saveMermaid": "c2adac302806b4baa7b8a22df130e9db82a667b5",
+    "workspace.documentPanel.menu.savePng": "5ddd0571c125156a9d7cffb61eab76d70448318f",
+    "workspace.documentPanel.menu.saveSvg": "cb66d8ca3683d53c6fac27c2f9baaadb3d0d176b",
+    "workspace.documentPanel.toast.boardUnreadable": "756ebc8d5edfbff70e3bac573953befb543a527e",
+    "workspace.documentPanel.toast.fileFailed": "a856e31fc0cd1984a2ca11ad840cfb43be248cdc",
+    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f"
   },
   "ja": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -16205,7 +16226,14 @@
     "artifacts.whiteboard.textLabel": "c3328c39b0e29f78e9ff45db674248b1d245887d",
     "artifacts.whiteboard.tidy": "bcf18bf36003b3f3d332b4d81b33b74fafa2837c",
     "artifacts.whiteboard.toolbar": "eedd666537f3490596621f3ef4106802db17e5a1",
-    "artifacts.whiteboard.undo": "26039c72ad267439139bad398670b283d57c13a8"
+    "artifacts.whiteboard.undo": "26039c72ad267439139bad398670b283d57c13a8",
+    "workspace.documentPanel.menu.saveJson": "cb8b9aa45668e62a4b8acb32c3981fff070a99c7",
+    "workspace.documentPanel.menu.saveMermaid": "c2adac302806b4baa7b8a22df130e9db82a667b5",
+    "workspace.documentPanel.menu.savePng": "5ddd0571c125156a9d7cffb61eab76d70448318f",
+    "workspace.documentPanel.menu.saveSvg": "cb66d8ca3683d53c6fac27c2f9baaadb3d0d176b",
+    "workspace.documentPanel.toast.boardUnreadable": "756ebc8d5edfbff70e3bac573953befb543a527e",
+    "workspace.documentPanel.toast.fileFailed": "a856e31fc0cd1984a2ca11ad840cfb43be248cdc",
+    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f"
   },
   "ko": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -20257,7 +20285,14 @@
     "artifacts.whiteboard.textLabel": "c3328c39b0e29f78e9ff45db674248b1d245887d",
     "artifacts.whiteboard.tidy": "bcf18bf36003b3f3d332b4d81b33b74fafa2837c",
     "artifacts.whiteboard.toolbar": "eedd666537f3490596621f3ef4106802db17e5a1",
-    "artifacts.whiteboard.undo": "26039c72ad267439139bad398670b283d57c13a8"
+    "artifacts.whiteboard.undo": "26039c72ad267439139bad398670b283d57c13a8",
+    "workspace.documentPanel.menu.saveJson": "cb8b9aa45668e62a4b8acb32c3981fff070a99c7",
+    "workspace.documentPanel.menu.saveMermaid": "c2adac302806b4baa7b8a22df130e9db82a667b5",
+    "workspace.documentPanel.menu.savePng": "5ddd0571c125156a9d7cffb61eab76d70448318f",
+    "workspace.documentPanel.menu.saveSvg": "cb66d8ca3683d53c6fac27c2f9baaadb3d0d176b",
+    "workspace.documentPanel.toast.boardUnreadable": "756ebc8d5edfbff70e3bac573953befb543a527e",
+    "workspace.documentPanel.toast.fileFailed": "a856e31fc0cd1984a2ca11ad840cfb43be248cdc",
+    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f"
   },
   "pt-BR": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -24309,7 +24344,14 @@
     "artifacts.whiteboard.textLabel": "c3328c39b0e29f78e9ff45db674248b1d245887d",
     "artifacts.whiteboard.tidy": "bcf18bf36003b3f3d332b4d81b33b74fafa2837c",
     "artifacts.whiteboard.toolbar": "eedd666537f3490596621f3ef4106802db17e5a1",
-    "artifacts.whiteboard.undo": "26039c72ad267439139bad398670b283d57c13a8"
+    "artifacts.whiteboard.undo": "26039c72ad267439139bad398670b283d57c13a8",
+    "workspace.documentPanel.menu.saveJson": "cb8b9aa45668e62a4b8acb32c3981fff070a99c7",
+    "workspace.documentPanel.menu.saveMermaid": "c2adac302806b4baa7b8a22df130e9db82a667b5",
+    "workspace.documentPanel.menu.savePng": "5ddd0571c125156a9d7cffb61eab76d70448318f",
+    "workspace.documentPanel.menu.saveSvg": "cb66d8ca3683d53c6fac27c2f9baaadb3d0d176b",
+    "workspace.documentPanel.toast.boardUnreadable": "756ebc8d5edfbff70e3bac573953befb543a527e",
+    "workspace.documentPanel.toast.fileFailed": "a856e31fc0cd1984a2ca11ad840cfb43be248cdc",
+    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f"
   },
   "zh-CN": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -28361,6 +28403,13 @@
     "artifacts.whiteboard.textLabel": "c3328c39b0e29f78e9ff45db674248b1d245887d",
     "artifacts.whiteboard.tidy": "bcf18bf36003b3f3d332b4d81b33b74fafa2837c",
     "artifacts.whiteboard.toolbar": "eedd666537f3490596621f3ef4106802db17e5a1",
-    "artifacts.whiteboard.undo": "26039c72ad267439139bad398670b283d57c13a8"
+    "artifacts.whiteboard.undo": "26039c72ad267439139bad398670b283d57c13a8",
+    "workspace.documentPanel.menu.saveJson": "cb8b9aa45668e62a4b8acb32c3981fff070a99c7",
+    "workspace.documentPanel.menu.saveMermaid": "c2adac302806b4baa7b8a22df130e9db82a667b5",
+    "workspace.documentPanel.menu.savePng": "5ddd0571c125156a9d7cffb61eab76d70448318f",
+    "workspace.documentPanel.menu.saveSvg": "cb66d8ca3683d53c6fac27c2f9baaadb3d0d176b",
+    "workspace.documentPanel.toast.boardUnreadable": "756ebc8d5edfbff70e3bac573953befb543a527e",
+    "workspace.documentPanel.toast.fileFailed": "a856e31fc0cd1984a2ca11ad840cfb43be248cdc",
+    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f"
   }
 }

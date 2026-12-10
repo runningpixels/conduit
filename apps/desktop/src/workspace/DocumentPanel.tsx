@@ -3,6 +3,7 @@ import type { BrandConfig } from '@conduit/config-schema';
 import type { Artifact, ArtifactContent, FileState } from '../ipc/contracts';
 import {
   exportSpreadsheetXlsx,
+  exportWhiteboard,
   getArtifactContentBytes,
   openExternalUrl,
   parseBrandSource,
@@ -545,6 +546,7 @@ export function DocumentPanel({
   const [savedSource, setSavedSource] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportingXlsx, setExportingXlsx] = useState(false);
+  const [exportingBoard, setExportingBoard] = useState(false);
   const [dismissedModified, setDismissedModified] = useState(false);
   // Session-only: first "Open link" for an artifact+content unlocks later
   // http(s) clicks in that same artifact until the content changes or the app restarts.
@@ -931,6 +933,34 @@ export function DocumentPanel({
     }
   }
 
+  /// Save a whiteboard as a picture, Mermaid or JSON. The canvas code draws
+  /// the picture in the current theme (loaded only now); Rust opens the save
+  /// dialog and writes the file.
+  async function handleExportBoard(format: 'png' | 'svg' | 'mmd' | 'json') {
+    if (!artifact || exportingBoard) return;
+    setExportingBoard(true);
+    try {
+      const [{ exportContent }, { parseBoard }] = await Promise.all([
+        import('../artifacts/whiteboard/boardExport'),
+        import('../artifacts/whiteboard/parseBoard'),
+      ]);
+      const board = parseBoard(artifact.contentJson);
+      if (!board) throw new Error(t('workspace.documentPanel.toast.boardUnreadable'));
+      const result = await exportWhiteboard(artifact.id, format, await exportContent(board, format));
+      setMenuOpen(false);
+      if (result.saved) {
+        const name = result.path ? (result.path.split(/[\\/]/).pop() ?? result.path) : (artifact.title ?? '');
+        onStatus?.(t('workspace.documentPanel.toast.fileSaved', { name }));
+      }
+    } catch (err) {
+      onStatus?.(
+        t('workspace.documentPanel.toast.fileFailed', { error: err instanceof Error ? err.message : String(err) }),
+      );
+    } finally {
+      setExportingBoard(false);
+    }
+  }
+
   // Only a file-backed artifact has a path to show; one kept in the database has none.
   const artifactPath = artifact.contentPath ?? null;
   const metaModified = fmt.timeAgo(artifact.updatedAt ?? artifact.createdAt);
@@ -1244,6 +1274,50 @@ export function DocumentPanel({
                   <DownloadIcon />
                   {exportingXlsx ? t('workspace.documentPanel.menu.exporting') : t('workspace.documentPanel.menu.saveXlsx')}
                 </button>
+              )}
+              {resolveKind(artifact.kind, artifact.mimeType) === 'whiteboard' && (
+                <>
+                  <button
+                    className="menu-item"
+                    type="button"
+                    role="menuitem"
+                    disabled={exportingBoard || saving}
+                    onClick={() => void handleExportBoard('png')}
+                  >
+                    <DownloadIcon />
+                    {exportingBoard ? t('workspace.documentPanel.menu.exporting') : t('workspace.documentPanel.menu.savePng')}
+                  </button>
+                  <button
+                    className="menu-item"
+                    type="button"
+                    role="menuitem"
+                    disabled={exportingBoard || saving}
+                    onClick={() => void handleExportBoard('svg')}
+                  >
+                    <DownloadIcon />
+                    {exportingBoard ? t('workspace.documentPanel.menu.exporting') : t('workspace.documentPanel.menu.saveSvg')}
+                  </button>
+                  <button
+                    className="menu-item"
+                    type="button"
+                    role="menuitem"
+                    disabled={exportingBoard || saving}
+                    onClick={() => void handleExportBoard('mmd')}
+                  >
+                    <DownloadIcon />
+                    {exportingBoard ? t('workspace.documentPanel.menu.exporting') : t('workspace.documentPanel.menu.saveMermaid')}
+                  </button>
+                  <button
+                    className="menu-item"
+                    type="button"
+                    role="menuitem"
+                    disabled={exportingBoard || saving}
+                    onClick={() => void handleExportBoard('json')}
+                  >
+                    <DownloadIcon />
+                    {exportingBoard ? t('workspace.documentPanel.menu.exporting') : t('workspace.documentPanel.menu.saveJson')}
+                  </button>
+                </>
               )}
               {onReview && REVIEWABLE_KINDS.includes(artifact.kind) && (
                 <button

@@ -1968,6 +1968,15 @@ export async function exportSpreadsheetXlsx(artifactId: string): Promise<Spreads
   return invokeCommand<SpreadsheetExportResult>('export_spreadsheet_xlsx', { artifactId });
 }
 
+/** Save a whiteboard as PNG, SVG, Mermaid or JSON through the native save dialog. `content` is what the canvas drew (PNG as base64); JSON ignores it. `saved: false` means cancelled. */
+export async function exportWhiteboard(
+  artifactId: string,
+  format: 'png' | 'svg' | 'mmd' | 'json',
+  content: string,
+): Promise<SpreadsheetExportResult> {
+  return invokeCommand<SpreadsheetExportResult>('export_whiteboard', { artifactId, format, content });
+}
+
 // --- Attachments -----------------------------------------------------------
 
 export async function saveAttachment(

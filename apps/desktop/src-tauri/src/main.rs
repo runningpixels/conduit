@@ -308,6 +308,7 @@ fn main() {
             get_spreadsheet_view,
             export_spreadsheet_xlsx,
             save_whiteboard,
+            export_whiteboard,
             get_deck,
             get_deck_for_conversation,
             open_deck,

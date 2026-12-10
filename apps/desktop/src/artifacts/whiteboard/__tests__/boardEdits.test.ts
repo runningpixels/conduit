@@ -116,9 +116,24 @@ describe('boardEdits', () => {
 
   it('adds an item where asked, pinning the rest', () => {
     const b = retro();
-    const { board: next, id } = addItem(b, layoutBoard(b), 'sticky', 'New note', { x: 40.4, y: 50.6 });
+    const { board: next, id } = addItem(b, layoutBoard(b), 'sticky', 'New note', { x: 2000.4, y: 50.6 });
+    // Dropped where another note already is, a new one moves to clear space.
+    const laid = layoutBoard(next);
+    const on = laid.byId[id]!;
+    const { board: again, id: id2 } = addItem(next, laid, 'sticky', 'Another', { x: on.x, y: on.y }, { w: on.w, h: on.h });
+    const placed = again.items.find((i) => i.id === id2)!;
+    const overlaps = layoutBoard(again).items.some(
+      (l) =>
+        l.id !== id2 &&
+        l.item.type !== 'frame' &&
+        placed.x! < l.x + l.w &&
+        l.x < placed.x! + on.w &&
+        placed.y! < l.y + l.h &&
+        l.y < placed.y! + on.h,
+    );
+    expect(overlaps).toBe(false);
     expect(id).toBe('sticky-1');
-    expect(next.items.find((i) => i.id === id)).toMatchObject({ type: 'sticky', text: 'New note', x: 40, y: 51, pinned: true });
+    expect(next.items.find((i) => i.id === id)).toMatchObject({ type: 'sticky', text: 'New note', x: 2000, y: 51, pinned: true });
     expect(next.items.every((i) => i.pinned)).toBe(true);
   });
 

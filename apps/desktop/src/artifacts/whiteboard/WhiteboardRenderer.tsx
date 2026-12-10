@@ -27,7 +27,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
-  type Connection,
+  type FinalConnectionState,
   type EdgeChangeset,
   type EdgeTypes,
   type NodeChangeset,
@@ -36,7 +36,7 @@ import {
 import type { Artifact } from '../../ipc/contracts';
 import { saveWhiteboard } from '../../ipc/client';
 import { useT } from '../../i18n';
-import { laidOutToFlow, type WbEdge, type WbNode } from './boardToFlow';
+import { itemIdOf, laidOutToFlow, type WbEdge, type WbNode } from './boardToFlow';
 import { layoutBoard } from './boardLayout';
 import {
   addItem,
@@ -79,6 +79,9 @@ const EDGE_TYPES: EdgeTypes = { wbEdge: WhiteboardEdge };
 const FIT = { padding: '6%', minZoom: 0.1, maxZoom: 1.25 } as const;
 /** Below this, a fitted board's text is too small to read: show its top at a readable size instead. */
 const READABLE_ZOOM = 0.55;
+/** Room kept clear above the board for the editing toolbar, which floats over the canvas. */
+const TOOLBAR_ROOM = 64;
+const EDIT_FIT = { ...FIT, padding: { top: `${TOOLBAR_ROOM}px`, x: '6%', bottom: '6%' } } as const;
 const PRO_OPTIONS = { hideAttribution: true } as const;
 /** A small board fits the panel whole; a map would only cover part of it. */
 const MINIMAP_MIN_ITEMS = 30;
@@ -278,12 +281,12 @@ function Canvas({ artifact, readOnly, onArtifactUpdated }: WhiteboardRendererPro
         if (fitAll < READABLE_ZOOM) {
           const zoom = Math.min(FIT.maxZoom, Math.max(fitAll, Math.min(READABLE_ZOOM, (pane.width * 0.94) / b.w)));
           if (zoom > fitAll * 1.05) {
-            void setViewport({ x: (pane.width - b.w * zoom) / 2 - b.x * zoom, y: 24 - b.y * zoom, zoom }, { duration: 0 });
+            void setViewport({ x: (pane.width - b.w * zoom) / 2 - b.x * zoom, y: (onArtifactUpdated ? TOOLBAR_ROOM : 24) - b.y * zoom, zoom }, { duration: 0 });
             return;
           }
         }
       }
-      void fitView({ ...FIT, duration: 0 });
+      void fitView({ ...(onArtifactUpdated ? EDIT_FIT : FIT), duration: 0 });
     });
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refit on an outside change only, not on every edit or fitView identity
@@ -345,10 +348,20 @@ function Canvas({ artifact, readOnly, onArtifactUpdated }: WhiteboardRendererPro
     [commit, getInternalNode],
   );
 
-  const onConnect = useCallback(
-    (c: Connection) => {
+  // A link runs from where the drag started to wherever it ends on an item:
+  // its handle or anywhere on its body. Each side carries a source and a
+  // target handle on the same spot, and React Flow reports a drag begun on
+  // the target one backwards, so the direction is taken from here instead.
+  const onConnectEnd = useCallback(
+    (event: MouseEvent | TouchEvent, state: FinalConnectionState) => {
       const b = boardRef.current;
-      if (b && c.source && c.target) commit(addLink(b, c.source, c.target));
+      if (!b || !state.fromNode) return;
+      const point = 'changedTouches' in event ? event.changedTouches[0] : event;
+      const under = point
+        ? document.elementFromPoint(point.clientX, point.clientY)?.closest<HTMLElement>('.react-flow__node')
+        : null;
+      const to = state.toNode?.id ?? under?.dataset.id;
+      if (to) commit(addLink(b, itemIdOf(state.fromNode.id), itemIdOf(to)));
     },
     [commit],
   );
@@ -384,7 +397,7 @@ function Canvas({ artifact, readOnly, onArtifactUpdated }: WhiteboardRendererPro
       if (!b) return;
       const text = t(`artifacts.whiteboard.new.${type === 'frame' ? 'frame' : type === 'sticky' ? 'sticky' : type === 'text' ? 'text' : 'box'}`);
       const size = type === 'frame' ? { w: 220, h: 120 } : type === 'sticky' ? { w: 168, h: 90 } : { w: 140, h: 48 };
-      const { board: next, id } = addItem(b, laidRef.current, type, text, centre(size.w, size.h));
+      const { board: next, id } = addItem(b, laidRef.current, type, text, centre(size.w, size.h), size);
       if (!id) return;
       selectNext.current = [id];
       commit(next);
@@ -495,7 +508,7 @@ function Canvas({ artifact, readOnly, onArtifactUpdated }: WhiteboardRendererPro
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onNodeDragStop={onNodeDragStop}
-          onConnect={onConnect}
+          onConnectEnd={onConnectEnd}
           onDelete={onDelete}
           onNodeDoubleClick={(_e, n) => editable && setEditingId(n.id)}
           onEdgeDoubleClick={(_e, ed) => editable && setEditingId(ed.id)}
@@ -510,14 +523,14 @@ function Canvas({ artifact, readOnly, onArtifactUpdated }: WhiteboardRendererPro
           zoomOnDoubleClick={false}
           panOnScroll
           fitView
-          fitViewOptions={FIT}
+          fitViewOptions={onArtifactUpdated ? EDIT_FIT : FIT}
           minZoom={FIT.minZoom}
           maxZoom={2}
           proOptions={PRO_OPTIONS}
           aria-label={artifact.title ?? board.title}
         >
           <Background gap={22} size={1} />
-          <Controls showInteractive={false} />
+          <Controls showInteractive={false} fitViewOptions={onArtifactUpdated ? EDIT_FIT : FIT} />
           {board.items.length >= MINIMAP_MIN_ITEMS ? <MiniMap pannable zoomable nodeColor={MINIMAP_COLOR} nodeStrokeWidth={0} /> : null}
           {editable ? (
             <Panel position="top-left">

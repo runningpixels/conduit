@@ -140,6 +140,17 @@ pub fn save(stored: &Board, mut incoming: Board, base_rev: u64) -> Result<Board,
                 let mut probe = item.clone();
                 probe.by = old.by;
                 probe.edited_rev = old.edited_rev;
+                // Moving one item pins every item where the layout had put
+                // it; giving a laid-out item its place is not an edit.
+                if old.x.is_none() && old.y.is_none() {
+                    probe.x = None;
+                    probe.y = None;
+                    probe.pinned = old.pinned;
+                }
+                if old.w.is_none() && old.h.is_none() {
+                    probe.w = None;
+                    probe.h = None;
+                }
                 probe != **old
             }
         };
@@ -347,6 +358,36 @@ mod tests {
                 "unlinked s2 -> s3",
             ]
         );
+    }
+
+    #[test]
+    fn pinning_laid_out_items_in_place_is_not_an_edit() {
+        let stored = retro();
+        let mut mine = stored.clone();
+        for item in &mut mine.items {
+            if item.x.is_none() {
+                item.x = Some(10.0);
+                item.y = Some(20.0);
+                item.w = item.w.or(Some(160.0));
+                item.h = item.h.or(Some(90.0));
+                item.pinned = true;
+            }
+        }
+        mine.item_mut("s2").unwrap().text = "CI fails one run in five".into();
+        let saved = save(&stored, mine, stored.rev).unwrap();
+        for item in &saved.items {
+            let was = stored.item(&item.id).unwrap();
+            if item.id == "s2" {
+                assert_eq!(item.by, Some(Author::User));
+            } else {
+                assert_eq!(
+                    (item.by, item.edited_rev),
+                    (was.by, was.edited_rev),
+                    "{}",
+                    item.id
+                );
+            }
+        }
     }
 
     #[test]

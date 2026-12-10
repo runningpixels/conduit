@@ -9,6 +9,7 @@ const saveWhiteboard = vi.fn();
 vi.mock('../../../ipc/client', () => ({ saveWhiteboard: (...args: unknown[]) => saveWhiteboard(...args) }));
 
 const { WhiteboardRenderer } = await import('../WhiteboardRenderer');
+const { LazyWhiteboardRenderer } = await import('../LazyWhiteboardRenderer');
 
 beforeAll(installReactFlowStubs);
 
@@ -42,6 +43,11 @@ describe('editing a whiteboard', () => {
     expect(screen.getByRole('toolbar')).toBeTruthy();
     expect(container.querySelector('.react-flow__node.draggable')).not.toBeNull();
     expect(container.querySelector('.react-flow__handle.connectable')).not.toBeNull();
+  });
+
+  it('is editable through the lazy wrapper the app registers', async () => {
+    render(<LazyWhiteboardRenderer artifact={artifact(FIXTURES.flowchart)} onArtifactUpdated={() => {}} />);
+    expect(await screen.findByRole('toolbar')).toBeTruthy();
   });
 
   it('is look-only while a turn is writing the board', () => {

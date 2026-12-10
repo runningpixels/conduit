@@ -407,8 +407,13 @@ function placeAmongPinned(
       }
     }
     let at: Pos;
+    const frames = topNodes.filter((t) => t.item.type === 'frame' && placed.has(t.id)).map((t) => placed.get(t.id)!);
     if (anchor) at = dir === 'TB' ? { x: anchor.x, y: anchor.y + anchor.h + GAP } : { x: anchor.x + anchor.w + GAP, y: anchor.y };
-    else {
+    else if (n.item.type === 'frame' && frames.length) {
+      // Frames side by side are columns (a retro, a kanban): a new one is the next column.
+      const last = frames.reduce((a, b) => (b.x + b.w > a.x + a.w ? b : a));
+      at = { x: last.x + last.w + GAP / 2, y: Math.min(...frames.map((f) => f.y)) };
+    } else {
       const all = [...placed.values()];
       at = { x: Math.min(...all.map((b) => b.x)), y: Math.max(...all.map((b) => b.y + b.h)) + GAP };
     }

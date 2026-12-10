@@ -177,12 +177,48 @@ export function addItem(
   type: ItemType,
   text: string,
   at: { x: number; y: number },
+  size: { w: number; h: number } = { w: 160, h: 90 },
 ): { board: Board; id: string } {
   if (board.items.length >= MAX_ITEMS) return { board, id: '' };
   const pinned = laid ? pinAll(board, laid) : board;
   const id = freeId(pinned, type);
-  const item: BoardItem = { id, type, text: text.slice(0, MAX_TEXT), x: Math.round(at.x), y: Math.round(at.y), pinned: true };
+  const spot = laid ? clearSpot(laid, at, size) : at;
+  const item: BoardItem = { id, type, text: text.slice(0, MAX_TEXT), x: Math.round(spot.x), y: Math.round(spot.y), pinned: true };
   return { board: withItems(pinned, [...pinned.items, item]), id };
+}
+
+const SPOT_GAP = 16;
+const SPOT_STEP = 40;
+
+/**
+ * The nearest place to `at` where an item of `size` covers no other item
+ * (frames aside), so a new note never lands on top of one already there.
+ * Searches outward ring by ring; a crowded view keeps `at`.
+ */
+function clearSpot(laid: LaidOutBoard, at: { x: number; y: number }, size: { w: number; h: number }) {
+  const solid = laid.items.filter((l) => l.item.type !== 'frame');
+  const free = (x: number, y: number) =>
+    solid.every(
+      (l) =>
+        x + size.w + SPOT_GAP <= l.x ||
+        l.x + l.w + SPOT_GAP <= x ||
+        y + size.h + SPOT_GAP <= l.y ||
+        l.y + l.h + SPOT_GAP <= y,
+    );
+  for (let ring = 0; ring <= 12; ring++) {
+    let best: { x: number; y: number; d: number } | null = null;
+    for (let i = -ring; i <= ring; i++) {
+      for (let j = -ring; j <= ring; j++) {
+        if (Math.max(Math.abs(i), Math.abs(j)) !== ring) continue;
+        const x = at.x + i * SPOT_STEP;
+        const y = at.y + j * SPOT_STEP;
+        const d = i * i + j * j;
+        if ((!best || d < best.d) && free(x, y)) best = { x, y, d };
+      }
+    }
+    if (best) return { x: best.x, y: best.y };
+  }
+  return at;
 }
 
 /**

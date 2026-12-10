@@ -12,6 +12,8 @@ export type WbNodeKind = 'wbShape' | 'wbDiamond' | 'wbCylinder' | 'wbSticky' | '
 
 /** Id of the node that draws a frame's title, above the wires (see laidOutToFlow). */
 export const frameTitleId = (frameId: string): string => `${frameId}::title`;
+/** The board item a canvas node stands for: a frame's title node is the frame. */
+export const itemIdOf = (nodeId: string): string => nodeId.replace(/::title$/, '');
 /** Height of a frame's title band, in canvas units: the layout keeps children below it. */
 const TITLE_BAND = 44;
 

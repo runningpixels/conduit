@@ -8,10 +8,15 @@
 pub mod compact;
 pub mod ops;
 pub mod spec;
+pub mod user;
 
 /// The artifact kind and the MIME type its JSON content is stored with.
 pub const ARTIFACT_KIND: &str = "whiteboard";
 pub const ARTIFACT_MIME: &str = "application/json";
+
+/// Held while a board is read, changed and written back, by the model's tools
+/// and by the canvas's saves alike, so neither overwrites the other unseen.
+pub static WRITE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// The board an artifact holds, or why it isn't one.
 pub fn board_of(

@@ -154,7 +154,7 @@
                   "arrange",
                   "set"
                 ],
-                "description": "add: new items and/or links. update: change one item (id + text/type/color/frame). remove: delete items or links by id (their arrows go too). link: one arrow (from, to, label...). unlink: remove the arrow from -> to. move: put items (ids) into a frame (frame), or out of frames with frame \"\". arrange: re-run the automatic layout. set: change the board title or direction."
+                "description": "add: new items and/or links. update: change one item (id + text/type/color/frame). remove: delete items or links by id (their arrows go too). link: one arrow (from, to, label...). unlink: remove the arrow from -> to. move: put items (ids) into a frame (frame), or out of frames with frame \"\". arrange: re-run the automatic layout, which undoes where the user placed items; only when the user asks to tidy or re-lay out the board. set: change the board title or direction."
               },
               "items": {
                 "type": "array",

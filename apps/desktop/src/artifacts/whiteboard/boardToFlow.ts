@@ -1,6 +1,8 @@
 /// A laid-out board as React Flow nodes and edges. Frames come first (a parent
 /// must precede its children) and their children carry `parentId` with a
-/// position relative to the frame. Read-only: nothing here sets drag handlers.
+/// position relative to the frame. With `editable`, items can be dragged,
+/// connected and deleted, and links deleted; the renderer turns what React Flow
+/// reports into board changes (boardEdits.ts).
 
 import type { Edge, Node } from '@xyflow/react';
 import { layoutBoard, type LaidOutBoard, type Side } from './boardLayout';
@@ -10,6 +12,8 @@ export type WbNodeKind = 'wbShape' | 'wbDiamond' | 'wbCylinder' | 'wbSticky' | '
 
 /** Id of the node that draws a frame's title, above the wires (see laidOutToFlow). */
 export const frameTitleId = (frameId: string): string => `${frameId}::title`;
+/** The board item a canvas node stands for: a frame's title node is the frame. */
+export const itemIdOf = (nodeId: string): string => nodeId.replace(/::title$/, '');
 /** Height of a frame's title band, in canvas units: the layout keeps children below it. */
 const TITLE_BAND = 44;
 
@@ -41,7 +45,7 @@ export interface WbEdgeData extends Record<string, unknown> {
 export type WbNode = Node<WbNodeData>;
 export type WbEdge = Edge<WbEdgeData>;
 
-export function laidOutToFlow(laid: LaidOutBoard): { nodes: WbNode[]; edges: WbEdge[] } {
+export function laidOutToFlow(laid: LaidOutBoard, editable = false): { nodes: WbNode[]; edges: WbEdge[] } {
   const nodes: WbNode[] = laid.items.map((l) => ({
     id: l.id,
     type: NODE_KIND[l.item.type],
@@ -50,9 +54,9 @@ export function laidOutToFlow(laid: LaidOutBoard): { nodes: WbNode[]; edges: WbE
     width: l.w,
     height: l.h,
     style: { width: l.w, height: l.h },
-    draggable: false,
-    connectable: false,
-    deletable: false,
+    draggable: editable,
+    connectable: editable,
+    deletable: editable,
     // A frame sits behind everything, its children above it.
     zIndex: l.item.type === 'frame' ? 0 : 1,
     data: { item: l.item, w: l.w, h: l.h },
@@ -84,7 +88,7 @@ export function laidOutToFlow(laid: LaidOutBoard): { nodes: WbNode[]; edges: WbE
     target: l.link.to,
     sourceHandle: l.sourceSide,
     targetHandle: l.targetSide,
-    deletable: false,
+    deletable: editable,
     reconnectable: false,
     focusable: true,
     data: { link: l.link, sourceSide: l.sourceSide, targetSide: l.targetSide, stepPosition: l.stepPosition },
@@ -92,7 +96,7 @@ export function laidOutToFlow(laid: LaidOutBoard): { nodes: WbNode[]; edges: WbE
   return { nodes: [...nodes, ...titles], edges };
 }
 
-export function boardToFlow(board: Board): { nodes: WbNode[]; edges: WbEdge[]; laid: LaidOutBoard } {
+export function boardToFlow(board: Board, editable = false): { nodes: WbNode[]; edges: WbEdge[]; laid: LaidOutBoard } {
   const laid = layoutBoard(board);
-  return { ...laidOutToFlow(laid), laid };
+  return { ...laidOutToFlow(laid, editable), laid };
 }

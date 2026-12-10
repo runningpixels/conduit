@@ -18,6 +18,7 @@ import { CONDUIT_ARTIFACT_SYSTEM_APPENDIX } from './artifactPrompt';
 import { activeDocumentWrite, documentWriteLabel } from './documentWriteScan';
 import type { AssistantStreamState, ToolCallState } from './streamState';
 import { compactBoard } from '../artifacts/whiteboard/compactBoard';
+import { parseBoard } from '../artifacts/whiteboard/parseBoard';
 import type { Board } from '../artifacts/whiteboard/types';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -179,6 +180,16 @@ describe('whiteboard scope', () => {
         'end -> s1',
       ].join('\n'),
     );
+  });
+
+  it('lists the user’s changes right after the header, as Rust does', () => {
+    const parsed = parseBoard({ ...BOARD, userChanges: ['edited s1: now "Shipped!"', 7, 'removed box b "B"'] })!;
+    expect(parsed.userChanges).toEqual(['edited s1: now "Shipped!"', 'removed box b "B"']);
+    expect(compactBoard(parsed, 'art-1').split('\n').slice(1, 4)).toEqual([
+      'The user changed since your last edit:',
+      '  - edited s1: now "Shipped!"',
+      '  - removed box b "B"',
+    ]);
   });
 
   it('detects a board listed for the chat or open in the panel', () => {

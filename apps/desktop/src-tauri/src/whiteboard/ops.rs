@@ -425,7 +425,7 @@ pub fn create(
     }
     ctx.finish();
     ctx.board.rev = 1;
-    ctx.board.last_model_rev = 1;
+    ctx.board.mark_model_write();
     ctx.done()
 }
 
@@ -567,7 +567,7 @@ pub fn edit(board: &Board, ops: &Value) -> Result<Applied, String> {
     }
     ctx.finish();
     ctx.board.rev += 1;
-    ctx.board.last_model_rev = ctx.board.rev;
+    ctx.board.mark_model_write();
     Ok(ctx.done())
 }
 

@@ -296,8 +296,9 @@ export function TurnBody({
     const handedOff = new Set(
       state.toolCalls.filter((tc) => tc.handoff || tc.name === 'shell').map((tc) => tc.toolCallId),
     );
-    return deriveActivitySteps(state).filter((step) => step.kind !== 'error' && !handedOff.has(step.id));
-  }, [state]);
+    const titleOf = (id: string) => artifacts?.find((a) => a.id === id)?.title;
+    return deriveActivitySteps(state, titleOf).filter((step) => step.kind !== 'error' && !handedOff.has(step.id));
+  }, [state, artifacts]);
   const activity = useMemo(() => {
     const summary = summarizeStreamState(state);
     return {

@@ -35,6 +35,7 @@ pub mod sheets;
 pub mod skills;
 pub mod slides;
 pub mod tray;
+pub mod whiteboards;
 pub mod workflows;
 
 pub use agents::*;
@@ -68,4 +69,5 @@ pub use sheets::*;
 pub use skills::*;
 pub use slides::*;
 pub use tray::*;
+pub use whiteboards::*;
 pub use workflows::*;

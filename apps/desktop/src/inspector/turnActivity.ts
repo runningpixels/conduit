@@ -100,6 +100,12 @@ function stepStatus(tc: ToolCallState, state: AssistantStreamState): ActivitySte
 }
 
 /** The argument a reader recognises a generic call by — as ToolCallBlock's sub-rows pick it. */
+function documentTitle(tc: ToolCallState, titleOf?: ArtifactTitleOf): string | undefined {
+  const id = pickString(tc.arguments, ['artifact_id']);
+  if (!id) return undefined;
+  return titleOf?.(id)?.trim() || id;
+}
+
 function genericLabel(tc: ToolCallState): string {
   const args = tc.arguments ?? {};
   const picked = pickString(args, ['file_path', 'path', 'filename', 'url', 'query', 'title', 'prompt', 'name']);
@@ -110,7 +116,10 @@ function genericLabel(tc: ToolCallState): string {
   return '';
 }
 
-function stepFor(tc: ToolCallState, state: AssistantStreamState): ActivityStep {
+/** The title of an artifact by id, where the caller knows the chat's artifacts. */
+export type ArtifactTitleOf = (artifactId: string) => string | null | undefined;
+
+function stepFor(tc: ToolCallState, state: AssistantStreamState, titleOf?: ArtifactTitleOf): ActivityStep {
   const status = stepStatus(tc, state);
   // A reloaded turn carries one timestamp for both ends: 0 means unknown,
   // not instant, so it shows no duration rather than "0ms".
@@ -141,7 +150,8 @@ function stepFor(tc: ToolCallState, state: AssistantStreamState): ActivityStep {
     return {
       ...base,
       kind: 'document',
-      label: doc?.title || doc?.filename || pickString(tc.arguments, ['artifact_id']) || '',
+      // An edit names only the artifact: show its title, not its id.
+      label: doc?.title || doc?.filename || documentTitle(tc, titleOf) || '',
       documentAction: doc?.action ?? 'document',
       ...(doc && doc.charCount > 0 ? { size: { chars: doc.charCount, lines: doc.lineCount } } : {}),
     };
@@ -169,9 +179,9 @@ function stepFor(tc: ToolCallState, state: AssistantStreamState): ActivityStep {
 }
 
 /** Every step of one assistant turn, in the order the calls started. */
-export function deriveActivitySteps(state: AssistantStreamState | undefined): ActivityStep[] {
+export function deriveActivitySteps(state: AssistantStreamState | undefined, titleOf?: ArtifactTitleOf): ActivityStep[] {
   if (!state) return [];
-  const steps = state.toolCalls.map((tc) => stepFor(tc, state));
+  const steps = state.toolCalls.map((tc) => stepFor(tc, state, titleOf));
   // An ask_user form whose tool call never reached the list (stale edge case)
   // still needs the reader.
   if (state.askUser && !state.toolCalls.some((tc) => tc.toolCallId === state.askUser?.toolCallId)) {

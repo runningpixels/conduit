@@ -41,6 +41,7 @@ export function parseBoard(json: unknown): Board | null {
     if (raw.arrow === 'end' || raw.arrow === 'both' || raw.arrow === 'none') link.arrow = raw.arrow;
     links.push(link);
   }
+  const changes = Array.isArray(json.userChanges) ? json.userChanges.filter((c): c is string => typeof c === 'string') : [];
   return {
     v: 1,
     title: typeof json.title === 'string' ? json.title : '',
@@ -49,5 +50,6 @@ export function parseBoard(json: unknown): Board | null {
     lastModelRev: num(json.lastModelRev) ?? 0,
     items,
     links,
+    ...(changes.length ? { userChanges: changes } : {}),
   };
 }

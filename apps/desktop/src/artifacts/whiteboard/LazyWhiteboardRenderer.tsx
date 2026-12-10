@@ -2,14 +2,14 @@
 /// renderer loads on demand. This is what `selectRenderer` registers.
 
 import { lazy, Suspense, type ReactElement } from 'react';
-import type { Artifact } from '../../ipc/contracts';
+import type { WhiteboardRendererProps } from './WhiteboardRenderer';
 
 const Renderer = lazy(() => import('./WhiteboardRenderer').then((m) => ({ default: m.WhiteboardRenderer })));
 
-export function LazyWhiteboardRenderer({ artifact }: { artifact: Artifact }): ReactElement {
+export function LazyWhiteboardRenderer(props: WhiteboardRendererProps): ReactElement {
   return (
     <Suspense fallback={<div className="artifact-skeleton" role="status" />}>
-      <Renderer artifact={artifact} />
+      <Renderer {...props} />
     </Suspense>
   );
 }

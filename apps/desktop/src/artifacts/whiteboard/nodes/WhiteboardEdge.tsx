@@ -1,7 +1,8 @@
-import { memo } from 'react';
+import { memo, useContext, useEffect, useRef } from 'react';
 import { BaseEdge, EdgeLabelRenderer, Position, getSmoothStepPath, type EdgeProps } from '@xyflow/react';
 import type { WbEdge } from '../boardToFlow';
 import type { Side } from '../boardLayout';
+import { WbEditContext } from './NodeParts';
 
 const POSITION: Record<Side, Position> = {
   top: Position.Top,
@@ -37,6 +38,8 @@ export const WhiteboardEdge = memo(function WhiteboardEdge(props: EdgeProps<WbEd
   });
   const arrow = link?.arrow ?? 'end';
   const marker = `url(#${ARROW_ID})`;
+  const { editingId, endEdit, textLabel } = useContext(WbEditContext);
+  const editing = editingId === id;
   const cls = `wb-edge${link?.style === 'dashed' ? ' wb-edge-dashed' : ''}${selected ? ' wb-edge-selected' : ''}`;
   return (
     <>
@@ -48,7 +51,17 @@ export const WhiteboardEdge = memo(function WhiteboardEdge(props: EdgeProps<WbEd
         markerStart={arrow === 'both' ? marker : undefined}
         interactionWidth={14}
       />
-      {link?.label ? (
+      {editing ? (
+        <EdgeLabelRenderer>
+          <LabelEditor
+            initial={link?.label ?? ''}
+            ariaLabel={textLabel}
+            x={labelX}
+            y={labelY}
+            onDone={(text) => endEdit(id, text)}
+          />
+        </EdgeLabelRenderer>
+      ) : link?.label ? (
         <EdgeLabelRenderer>
           <div className="wb-edge-label nodrag nopan" style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }} title={link.label}>
             {link.label}
@@ -58,3 +71,39 @@ export const WhiteboardEdge = memo(function WhiteboardEdge(props: EdgeProps<WbEd
     </>
   );
 });
+
+/** A one-line box over the wire for its label. Enter or leaving it keeps the text, Escape doesn't. */
+function LabelEditor({ initial, ariaLabel, x, y, onDone }: { initial: string; ariaLabel: string; x: number; y: number; onDone: (text: string | null) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const done = useRef(false);
+  useEffect(() => {
+    ref.current?.focus();
+    ref.current?.select();
+  }, []);
+  const finish = (text: string | null) => {
+    if (done.current) return;
+    done.current = true;
+    onDone(text);
+  };
+  return (
+    <input
+      ref={ref}
+      className="wb-edge-label wb-edge-label-input nodrag nopan"
+      style={{ transform: `translate(-50%, -50%) translate(${x}px, ${y}px)` }}
+      defaultValue={initial}
+      maxLength={80}
+      aria-label={ariaLabel}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          finish(null);
+        } else if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          finish(e.currentTarget.value);
+        }
+      }}
+      onBlur={(e) => finish(e.currentTarget.value)}
+    />
+  );
+}

@@ -211,6 +211,74 @@ pub struct Board {
     pub items: Vec<Item>,
     #[serde(default)]
     pub links: Vec<Link>,
+    /// The board as the model last left it, without positions: what the
+    /// user's saves are compared with (`user::changes`). Absent on boards no
+    /// model write has touched since this field was added.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_view: Option<ModelView>,
+    /// What the user changed since the model's last write, one line each, for
+    /// the model to read. Cleared by the model's next write.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub user_changes: Vec<String>,
+}
+
+/// An item as the model sees it: no position or size.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewItem {
+    pub id: String,
+    #[serde(rename = "type")]
+    pub kind: ItemType,
+    pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<Color>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewLink {
+    pub from: String,
+    pub to: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelView {
+    #[serde(default)]
+    pub items: Vec<ViewItem>,
+    #[serde(default)]
+    pub links: Vec<ViewLink>,
+}
+
+impl ModelView {
+    pub fn of(board: &Board) -> ModelView {
+        ModelView {
+            items: board
+                .items
+                .iter()
+                .map(|i| ViewItem {
+                    id: i.id.clone(),
+                    kind: i.kind,
+                    text: i.text.clone(),
+                    color: i.color,
+                    parent: i.parent.clone(),
+                })
+                .collect(),
+            links: board
+                .links
+                .iter()
+                .map(|l| ViewLink {
+                    from: l.from.clone(),
+                    to: l.to.clone(),
+                    label: l.label.clone(),
+                })
+                .collect(),
+        }
+    }
 }
 
 impl Board {
@@ -223,7 +291,17 @@ impl Board {
             last_model_rev: 0,
             items: Vec::new(),
             links: Vec::new(),
+            model_view: None,
+            user_changes: Vec::new(),
         }
+    }
+
+    /// Record a model write: the board as the model now knows it, and no
+    /// outstanding user changes.
+    pub fn mark_model_write(&mut self) {
+        self.last_model_rev = self.rev;
+        self.user_changes.clear();
+        self.model_view = Some(ModelView::of(self));
     }
 
     /// A board as stored: every write went through `ops`, so a failure here

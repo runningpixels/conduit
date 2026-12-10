@@ -80,6 +80,18 @@ describe('deriveActivitySteps', () => {
     });
   });
 
+  it('names an edited document by its title, not its id', () => {
+    const edit = state({
+      toolCalls: [call({ toolCallId: 'e1', name: 'edit_whiteboard', arguments: { artifact_id: 'art-9', ops: [] }, status: 'completed' })],
+    });
+    expect(deriveActivitySteps(edit, (id) => (id === 'art-9' ? 'Refund process' : undefined))[0]).toMatchObject({
+      kind: 'document',
+      label: 'Refund process',
+    });
+    // Without the chat's artifacts, the id is all there is.
+    expect(deriveActivitySteps(edit)[0].label).toBe('art-9');
+  });
+
   it('shows a streaming document as running with its live title', () => {
     let s = createAssistantStreamState('req-1');
     const events: ProviderEvent[] = [

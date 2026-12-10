@@ -3343,6 +3343,8 @@ async fn edit_whiteboard(
     ctx: &AgentToolContext<'_>,
     input: EditWhiteboardInput,
 ) -> Result<Value, String> {
+    // Read, change and write as one step: a save from the canvas waits.
+    let _write = crate::whiteboard::WRITE_LOCK.lock().await;
     let (artifact, board) = load_whiteboard(ctx, &input.artifact_id).await?;
     let mut applied = crate::whiteboard::ops::edit(&board, &input.ops)?;
     if applied.board.title != board.title {

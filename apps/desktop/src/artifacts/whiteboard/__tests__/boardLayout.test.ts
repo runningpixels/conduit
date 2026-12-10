@@ -203,3 +203,39 @@ describe('layout rules', () => {
     expect(layoutBoard(board([])).bounds).toEqual({ x: 0, y: 0, w: 0, h: 0 });
   });
 });
+
+describe('a board the user arranged', () => {
+  const arranged = () => {
+    const b = FIXTURES.flowchart;
+    const laid = layoutBoard(b);
+    return {
+      ...b,
+      items: b.items.map((i) => ({ ...i, x: Math.round(laid.byId[i.id].relX), y: Math.round(laid.byId[i.id].relY), pinned: true })),
+    };
+  };
+
+  it('puts a new item the model linked beyond its neighbour, overlapping nothing', () => {
+    const b = arranged();
+    const anchor = b.items[0];
+    const next = { ...b, items: [...b.items, item('added', 'box')], links: [...b.links, link(anchor.id, 'added')] };
+    const laid = layoutBoard(next);
+    for (const i of b.items) expect([laid.byId[i.id].x, laid.byId[i.id].y], i.id).toEqual([i.x, i.y]);
+    const added = laid.byId.added;
+    expect(added.y).toBeGreaterThan(laid.byId[anchor.id].y + laid.byId[anchor.id].h);
+    for (const other of laid.items) if (other.id !== 'added') expect(overlap(added, other), other.id).toBe(false);
+  });
+
+  it('puts an unlinked new item under everything', () => {
+    const b = arranged();
+    const laid = layoutBoard({ ...b, items: [...b.items, item('note', 'sticky')] });
+    const bottom = Math.max(...b.items.map((i) => laid.byId[i.id].y + laid.byId[i.id].h));
+    expect(laid.byId.note.y).toBeGreaterThan(bottom);
+  });
+
+  it('puts a new child of a frame below the children the user placed', () => {
+    const b = board([item('f', 'frame'), item('a', 'sticky', { parent: 'f', x: 20, y: 52, pinned: true }), item('n', 'sticky', { parent: 'f' })]);
+    const laid = layoutBoard(b);
+    expect(laid.byId.n.relY).toBeGreaterThanOrEqual(52 + laid.byId.a.h);
+    expect(overlap(laid.byId.a, laid.byId.n)).toBe(false);
+  });
+});

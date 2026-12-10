@@ -268,6 +268,8 @@ function layoutOnce(
     const fixed = kids.filter((k) => pinned(k.item));
     let right = 0;
     let bottom = 0;
+    // Children the user placed stay put; new ones go in a block below them.
+    const below = fixed.length ? Math.max(0, ...fixed.map((k) => (k.item.y as number) + k.h + 16 - FRAME_TITLE)) : 0;
     if (free.length) {
       const ids = new Set(free.map((k) => k.id));
       const inner = links.filter((l) => ids.has(l.from) && ids.has(l.to));
@@ -276,9 +278,9 @@ function layoutOnce(
       else if (free.every((k) => k.item.type === 'sticky')) pos = pack(free, free.length > 12 ? 3 : free.length > 6 ? 2 : 1);
       else pos = row(free, dir);
       const bb = bbox(free, pos);
-      for (const k of free) rel[k.id] = { x: pos[k.id].x - bb.x0 + FRAME_PAD, y: pos[k.id].y - bb.y0 + FRAME_TITLE };
+      for (const k of free) rel[k.id] = { x: pos[k.id].x - bb.x0 + FRAME_PAD, y: pos[k.id].y - bb.y0 + FRAME_TITLE + below };
       right = bb.x1 - bb.x0 + FRAME_PAD;
-      bottom = bb.y1 - bb.y0 + FRAME_TITLE;
+      bottom = bb.y1 - bb.y0 + FRAME_TITLE + below;
     }
     for (const k of fixed) {
       rel[k.id] = { x: k.item.x as number, y: k.item.y as number };
@@ -361,6 +363,7 @@ function layoutOnce(
   for (const n of topNodes) {
     if (pinned(n.item)) pos[n.id] = { x: n.item.x as number, y: n.item.y as number };
   }
+  if (free.length && free.length < topNodes.length) placeAmongPinned(free, topNodes, links, top, pos, dir);
 
   const box: Raw['box'] = {};
   for (const n of topNodes) {
@@ -372,6 +375,51 @@ function layoutOnce(
     }
   }
   return { box, rel };
+}
+
+/**
+ * A board the user arranged, with new top-level items the model added since:
+ * each goes beyond the first item it links to (below it in TB, right of it in
+ * LR), or under everything when it links to nothing placed, then steps
+ * sideways until it overlaps nothing.
+ */
+function placeAmongPinned(
+  free: Node[],
+  topNodes: Node[],
+  links: BoardLink[],
+  top: (id: string) => string,
+  pos: Record<string, Pos>,
+  dir: 'TB' | 'LR',
+): void {
+  const GAP = 60;
+  const STEP = 24;
+  const placed = new Map<string, { x: number; y: number; w: number; h: number }>();
+  for (const n of topNodes) if (pinned(n.item)) placed.set(n.id, { ...pos[n.id], w: n.w, h: n.h });
+  const overlaps = (r: { x: number; y: number; w: number; h: number }) =>
+    [...placed.values()].some((b) => r.x < b.x + b.w + STEP && b.x < r.x + r.w + STEP && r.y < b.y + b.h + STEP && b.y < r.y + r.h + STEP);
+  for (const n of free) {
+    let anchor: { x: number; y: number; w: number; h: number } | undefined;
+    for (const l of links) {
+      const other = top(l.from) === n.id ? top(l.to) : top(l.to) === n.id ? top(l.from) : null;
+      if (other && other !== n.id && placed.has(other)) {
+        anchor = placed.get(other);
+        break;
+      }
+    }
+    let at: Pos;
+    if (anchor) at = dir === 'TB' ? { x: anchor.x, y: anchor.y + anchor.h + GAP } : { x: anchor.x + anchor.w + GAP, y: anchor.y };
+    else {
+      const all = [...placed.values()];
+      at = { x: Math.min(...all.map((b) => b.x)), y: Math.max(...all.map((b) => b.y + b.h)) + GAP };
+    }
+    const r = { ...at, w: n.w, h: n.h };
+    for (let tries = 0; tries < 400 && overlaps(r); tries++) {
+      if (dir === 'TB' || !anchor) r.x += n.w / 2 + STEP;
+      else r.y += n.h / 2 + STEP;
+    }
+    pos[n.id] = { x: r.x, y: r.y };
+    placed.set(n.id, r);
+  }
 }
 
 const centre = (b: { x: number; y: number; w: number; h: number }, dir: 'TB' | 'LR') => (dir === 'TB' ? b.x + b.w / 2 : b.y + b.h / 2);

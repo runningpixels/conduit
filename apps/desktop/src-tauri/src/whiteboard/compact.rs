@@ -37,6 +37,10 @@ pub fn compact(board: &Board, artifact_id: &str) -> String {
         board.items.len(),
         board.links.len()
     )];
+    if !board.user_changes.is_empty() {
+        out.push("The user changed since your last edit:".to_string());
+        out.extend(board.user_changes.iter().map(|c| format!("  - {c}")));
+    }
     for frame in board.items.iter().filter(|i| i.kind == ItemType::Frame) {
         let kids: Vec<&Item> = board
             .items
@@ -120,6 +124,28 @@ mod tests {
                 "end -> s1",
             ]
             .join("\n")
+        );
+    }
+
+    #[test]
+    fn the_users_changes_come_right_after_the_header() {
+        let mut board = create(
+            "Flow",
+            None,
+            Some(&json!([{ "id": "a", "type": "box", "text": "A" }])),
+            None,
+        )
+        .board;
+        board.user_changes = vec!["edited a: now \"A2\"".into(), "removed box b \"B\"".into()];
+        let text = compact(&board, "x");
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(
+            lines[1..4],
+            [
+                "The user changed since your last edit:",
+                "  - edited a: now \"A2\"",
+                "  - removed box b \"B\"",
+            ]
         );
     }
 }

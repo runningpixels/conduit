@@ -1950,6 +1950,18 @@ export async function getSpreadsheetView(artifactId: string): Promise<Spreadshee
   return invokeCommand<SpreadsheetView>('get_spreadsheet_view', { artifactId });
 }
 
+/// What `saveWhiteboard` did: `conflict` means the board was saved elsewhere
+/// (the model, another window) since `baseRev`; nothing was written and
+/// `artifact` is the board as it now is.
+export type SaveWhiteboardResult = { status: 'saved'; artifact: Artifact } | { status: 'conflict'; artifact: Artifact };
+
+/// Save a `whiteboard` artifact's board as the user left it on the canvas,
+/// if the stored board is still at `baseRev`. Rust checks it, marks what the
+/// user changed and lists the changes for the model's next turn.
+export async function saveWhiteboard(artifactId: string, board: unknown, baseRev: number): Promise<SaveWhiteboardResult> {
+  return invokeCommand<SaveWhiteboardResult>('save_whiteboard', { artifactId, board, baseRev });
+}
+
 /// Save a `spreadsheet` artifact as an .xlsx through a native save dialog (the
 /// renderer never passes a path). `saved` is false when the dialog was cancelled.
 export async function exportSpreadsheetXlsx(artifactId: string): Promise<SpreadsheetExportResult> {

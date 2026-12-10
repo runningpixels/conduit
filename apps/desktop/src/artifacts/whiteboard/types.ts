@@ -4,7 +4,7 @@
 /// the shape but must still tolerate unknown fields and missing optional ones.
 ///
 /// The model never gives positions or sizes: an item without `x`/`y` is laid
-/// out by `boardLayout.ts`. A user drag (W2) sets `x`/`y` and `pinned`.
+/// out by `boardLayout.ts`. A user drag sets `x`/`y` and `pinned` (boardEdits.ts).
 
 export type ItemType = 'box' | 'rounded' | 'pill' | 'ellipse' | 'diamond' | 'cylinder' | 'sticky' | 'text' | 'frame';
 
@@ -67,4 +67,7 @@ export interface Board {
   lastModelRev: number;
   items: BoardItem[];
   links: BoardLink[];
+  /** What the user changed since the model's last write, one line each (Rust
+   *  `user::changes`); the model reads them. Written only by Rust. */
+  userChanges?: string[];
 }

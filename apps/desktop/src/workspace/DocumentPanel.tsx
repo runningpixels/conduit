@@ -124,6 +124,8 @@ interface DocumentPanelProps {
   /// The document tool call streaming right now, for the optional live preview.
   readLiveDocument?: () => LiveDocumentSource | null;
   onRenameArtifact?: (id: string, title: string) => void | Promise<void>;
+  /** A whiteboard saved what the user changed on its canvas: the artifact as stored now. */
+  onArtifactUpdated?: (artifact: Artifact) => void;
   onStatus?: (message: string) => void;
   /** Drafts a fix request in the composer when an HTML preview's script throws. */
   onAskToFix?: (prompt: string) => void;
@@ -387,6 +389,7 @@ export function DocumentPanel({
   onDismissPending,
   readLiveDocument,
   onRenameArtifact,
+  onArtifactUpdated,
   onStatus,
   onAskToFix,
   logoSrc,
@@ -1470,6 +1473,10 @@ export function DocumentPanel({
                   fullWebAccess={networkArtifactId ? network.fullAccess === true : undefined}
                   onBlockedLoad={networkArtifactId ? network.reportBlocked : undefined}
                   principal={networkArtifactId ? artifactPrincipal(networkArtifactId) : undefined}
+                  // A whiteboard is edited in place; while a turn changes it, it is look-only.
+                  {...(resolveKind(effectiveArtifact.kind, effectiveArtifact.mimeType) === 'whiteboard'
+                    ? { readOnly: editState === 'editing', onArtifactUpdated }
+                    : {})}
                 />
               );
             })()}

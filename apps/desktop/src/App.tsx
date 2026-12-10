@@ -2934,6 +2934,13 @@ export default function App() {
     [activeConversationId, refreshArtifacts],
   );
 
+  // A whiteboard saved the user's edits: the panel, the tabs and the next
+  // turn's scope prompt read the stored board, quietly (no status toast).
+  const handleArtifactUpdated = useCallback((updated: Artifact) => {
+    setActiveArtifact((current) => (current && current.id === updated.id ? updated : current));
+    setArtifacts((list) => list.map((a) => (a.id === updated.id ? updated : a)));
+  }, []);
+
   const handleExport = useCallback(
     async (artifactId: string, includeMetadata: boolean) => {
       try {
@@ -4633,6 +4640,7 @@ export default function App() {
           onReview={destination === 'chats' ? (artifact) => void handleReviewDocument(artifact) : undefined}
           reviewing={reviewingId !== null}
           onRenameArtifact={handleRenameArtifact}
+          onArtifactUpdated={handleArtifactUpdated}
           onStatus={setStatusMessage}
           logoSrc={brandLogo ?? undefined}
           activeBrandConfig={brandConfig}

@@ -20,6 +20,7 @@
   background: transparent;
   --xy-edge-stroke: var(--ink-3);
   --xy-edge-stroke-selected: var(--accent);
+  --xy-connectionline-stroke-default: var(--accent);
   --xy-background-pattern-color: color-mix(in srgb, var(--ink-3) 28%, transparent);
   --xy-minimap-background-color: var(--card);
   --xy-minimap-mask-background-color: color-mix(in srgb, var(--bg) 70%, transparent);
@@ -160,4 +161,134 @@
   overflow: hidden;
   text-overflow: ellipsis;
   pointer-events: all;
+}
+
+/* Editing (W2) */
+.wb-pane { position: absolute; inset: 0; outline: none; }
+.wb-editable .react-flow__node.draggable { cursor: grab; }
+.wb-editable .react-flow__node.dragging { cursor: grabbing; }
+/* Connection points: shown on the item under the pointer, to drag a link from. */
+.wb-canvas .wb-editable .react-flow__node:hover .wb-handle.connectable,
+.wb-canvas .wb-editable .react-flow__node.selected .wb-handle.connectable {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--accent);
+  border-radius: var(--r-round);
+  background: var(--bg);
+  opacity: 1;
+  pointer-events: all;
+  cursor: crosshair;
+}
+.wb-canvas .wb-resize-line { border-color: var(--accent); }
+.wb-canvas .wb-resize-handle { width: 8px; height: 8px; border: 1.5px solid var(--accent); border-radius: 2px; background: var(--bg); }
+
+/* Typing into an item: the box takes the place of the words. */
+.wb-text-input {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: var(--sp-3) 14px;
+  border: 0;
+  border-radius: inherit;
+  outline: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--wb-fill) 70%, var(--bg));
+  color: inherit;
+  font: inherit;
+  font-size: var(--wb-font);
+  line-height: 1.35;
+  text-align: center;
+  resize: none;
+}
+.wb-text-input.wb-text-start { text-align: start; padding: var(--sp-4); }
+.wb-text-input.wb-text-inset { padding: 12% 18%; }
+.wb-frame-title-editing { pointer-events: all; }
+.wb-text-input.wb-frame-title-input {
+  position: static;
+  height: 30px;
+  padding: var(--sp-1) var(--sp-2);
+  font-weight: 600;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.wb-edge-label-input { width: 160px; outline: 2px solid var(--accent); border: 0; font: inherit; font-size: var(--wb-label-font); color: var(--ink); text-overflow: clip; }
+
+/* Toolbar */
+.wb-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: var(--sp-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.wb-tool {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.wb-tool:hover:not(:disabled) { background: var(--card-hi); color: var(--ink); }
+.wb-tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wb-tool:disabled { opacity: 0.4; cursor: default; }
+.wb-tool-sep { width: 1px; height: 20px; margin: 0 var(--sp-1); background: var(--line); }
+.wb-swatches { display: flex; gap: 3px; padding: 0 2px; }
+.wb-swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1.5px solid var(--wb-line);
+  border-radius: var(--r-round);
+  background: var(--wb-fill);
+  cursor: pointer;
+}
+.wb-swatch:hover, .wb-swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wb-shape-select {
+  height: 28px;
+  margin-left: var(--sp-1);
+  padding: 0 var(--sp-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+}
+
+.wb-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  max-width: 420px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+}
+.wb-notice-close { padding: 0 var(--sp-1); border: 0; background: transparent; color: var(--ink-2); font-size: var(--fs-md); cursor: pointer; }
+.wb-empty-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-5);
+  color: var(--ink-3);
+  font-size: var(--fs-md);
+  text-align: center;
+  pointer-events: none;
 }

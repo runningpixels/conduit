@@ -13,6 +13,7 @@ import { makeStatus, fromString, STATUS_DISMISS_MS, TOAST_DISMISS_MS, TOAST_STAT
 import {
   checkArtifactFileState,
   createArtifact,
+  importWhiteboard,
   createConversation,
   deleteAllConversations,
   deleteConversation,
@@ -2985,6 +2986,27 @@ export default function App() {
   const handlePromoteArtifact = useCallback(
     async (messageId: string, candidate: ArtifactCandidate) => {
       if (!activeConversationId) return;
+      if (candidate.kind === 'whiteboard') {
+        // "Open as whiteboard" on a Mermaid diagram: the fence's text is Mermaid.
+        try {
+          const { parseMermaidFlowchart } = await import('./artifacts/whiteboard/mermaidImport');
+          const board = parseMermaidFlowchart(candidate.body);
+          if (!board) throw new Error(t('app.status.whiteboardImportFailed'));
+          const sourceMessageId = await resolveSourceMessageId(messageId);
+          const created = await importWhiteboard(
+            activeConversationId,
+            t('artifacts.mermaid.boardTitle'),
+            board,
+            sourceMessageId,
+          );
+          await refreshArtifacts(activeConversationId);
+          await handleOpenArtifact(created.id);
+          setStatus(makeStatus(t('app.status.whiteboardImported'), 'success'));
+        } catch (error) {
+          setStatus(makeStatus(error instanceof Error ? error.message : t('app.status.whiteboardImportFailed'), 'error'));
+        }
+        return;
+      }
       try {
         const sourceMessageId = await resolveSourceMessageId(messageId);
         const created = await createArtifact(

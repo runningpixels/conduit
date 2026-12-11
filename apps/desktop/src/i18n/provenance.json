@@ -4056,7 +4056,11 @@
     "workspace.documentPanel.menu.saveSvg": "cb66d8ca3683d53c6fac27c2f9baaadb3d0d176b",
     "workspace.documentPanel.toast.boardUnreadable": "756ebc8d5edfbff70e3bac573953befb543a527e",
     "workspace.documentPanel.toast.fileFailed": "a856e31fc0cd1984a2ca11ad840cfb43be248cdc",
-    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f"
+    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f",
+    "artifacts.mermaid.openAsWhiteboard": "08e14716a58cc4b774762710952d264e3295f0cc",
+    "artifacts.mermaid.boardTitle": "df5415960cfe95d2038cf9f52aaf8f174457596d",
+    "app.status.whiteboardImported": "0da6b3eaa61fba3ad01e074379120f20cc0c1365",
+    "app.status.whiteboardImportFailed": "4654704e700c67f94ad6d0eda80bceda42c6d2ff"
   },
   "es": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -8115,7 +8119,11 @@
     "workspace.documentPanel.menu.saveSvg": "cb66d8ca3683d53c6fac27c2f9baaadb3d0d176b",
     "workspace.documentPanel.toast.boardUnreadable": "756ebc8d5edfbff70e3bac573953befb543a527e",
     "workspace.documentPanel.toast.fileFailed": "a856e31fc0cd1984a2ca11ad840cfb43be248cdc",
-    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f"
+    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f",
+    "artifacts.mermaid.openAsWhiteboard": "08e14716a58cc4b774762710952d264e3295f0cc",
+    "artifacts.mermaid.boardTitle": "df5415960cfe95d2038cf9f52aaf8f174457596d",
+    "app.status.whiteboardImported": "0da6b3eaa61fba3ad01e074379120f20cc0c1365",
+    "app.status.whiteboardImportFailed": "4654704e700c67f94ad6d0eda80bceda42c6d2ff"
   },
   "fr": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -12174,7 +12182,11 @@
     "workspace.documentPanel.menu.saveSvg": "cb66d8ca3683d53c6fac27c2f9baaadb3d0d176b",
     "workspace.documentPanel.toast.boardUnreadable": "756ebc8d5edfbff70e3bac573953befb543a527e",
     "workspace.documentPanel.toast.fileFailed": "a856e31fc0cd1984a2ca11ad840cfb43be248cdc",
-    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f"
+    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f",
+    "artifacts.mermaid.openAsWhiteboard": "08e14716a58cc4b774762710952d264e3295f0cc",
+    "artifacts.mermaid.boardTitle": "df5415960cfe95d2038cf9f52aaf8f174457596d",
+    "app.status.whiteboardImported": "0da6b3eaa61fba3ad01e074379120f20cc0c1365",
+    "app.status.whiteboardImportFailed": "4654704e700c67f94ad6d0eda80bceda42c6d2ff"
   },
   "ja": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -16233,7 +16245,11 @@
     "workspace.documentPanel.menu.saveSvg": "cb66d8ca3683d53c6fac27c2f9baaadb3d0d176b",
     "workspace.documentPanel.toast.boardUnreadable": "756ebc8d5edfbff70e3bac573953befb543a527e",
     "workspace.documentPanel.toast.fileFailed": "a856e31fc0cd1984a2ca11ad840cfb43be248cdc",
-    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f"
+    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f",
+    "artifacts.mermaid.openAsWhiteboard": "08e14716a58cc4b774762710952d264e3295f0cc",
+    "artifacts.mermaid.boardTitle": "df5415960cfe95d2038cf9f52aaf8f174457596d",
+    "app.status.whiteboardImported": "0da6b3eaa61fba3ad01e074379120f20cc0c1365",
+    "app.status.whiteboardImportFailed": "4654704e700c67f94ad6d0eda80bceda42c6d2ff"
   },
   "ko": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -20292,7 +20308,11 @@
     "workspace.documentPanel.menu.saveSvg": "cb66d8ca3683d53c6fac27c2f9baaadb3d0d176b",
     "workspace.documentPanel.toast.boardUnreadable": "756ebc8d5edfbff70e3bac573953befb543a527e",
     "workspace.documentPanel.toast.fileFailed": "a856e31fc0cd1984a2ca11ad840cfb43be248cdc",
-    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f"
+    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f",
+    "artifacts.mermaid.openAsWhiteboard": "08e14716a58cc4b774762710952d264e3295f0cc",
+    "artifacts.mermaid.boardTitle": "df5415960cfe95d2038cf9f52aaf8f174457596d",
+    "app.status.whiteboardImported": "0da6b3eaa61fba3ad01e074379120f20cc0c1365",
+    "app.status.whiteboardImportFailed": "4654704e700c67f94ad6d0eda80bceda42c6d2ff"
   },
   "pt-BR": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -24351,7 +24371,11 @@
     "workspace.documentPanel.menu.saveSvg": "cb66d8ca3683d53c6fac27c2f9baaadb3d0d176b",
     "workspace.documentPanel.toast.boardUnreadable": "756ebc8d5edfbff70e3bac573953befb543a527e",
     "workspace.documentPanel.toast.fileFailed": "a856e31fc0cd1984a2ca11ad840cfb43be248cdc",
-    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f"
+    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f",
+    "artifacts.mermaid.openAsWhiteboard": "08e14716a58cc4b774762710952d264e3295f0cc",
+    "artifacts.mermaid.boardTitle": "df5415960cfe95d2038cf9f52aaf8f174457596d",
+    "app.status.whiteboardImported": "0da6b3eaa61fba3ad01e074379120f20cc0c1365",
+    "app.status.whiteboardImportFailed": "4654704e700c67f94ad6d0eda80bceda42c6d2ff"
   },
   "zh-CN": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -28410,6 +28434,10 @@
     "workspace.documentPanel.menu.saveSvg": "cb66d8ca3683d53c6fac27c2f9baaadb3d0d176b",
     "workspace.documentPanel.toast.boardUnreadable": "756ebc8d5edfbff70e3bac573953befb543a527e",
     "workspace.documentPanel.toast.fileFailed": "a856e31fc0cd1984a2ca11ad840cfb43be248cdc",
-    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f"
+    "workspace.documentPanel.toast.fileSaved": "731d03f3ff92d0972bc96e3ab7b1ab91d22f847f",
+    "artifacts.mermaid.openAsWhiteboard": "08e14716a58cc4b774762710952d264e3295f0cc",
+    "artifacts.mermaid.boardTitle": "df5415960cfe95d2038cf9f52aaf8f174457596d",
+    "app.status.whiteboardImported": "0da6b3eaa61fba3ad01e074379120f20cc0c1365",
+    "app.status.whiteboardImportFailed": "4654704e700c67f94ad6d0eda80bceda42c6d2ff"
   }
 }

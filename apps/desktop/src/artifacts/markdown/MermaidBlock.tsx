@@ -3,7 +3,8 @@
 /// first paint.
 
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { CopyIcon, CheckIcon } from '../../icons';
+import { BoardIcon, CopyIcon, CheckIcon } from '../../icons';
+import { isMermaidFlowchart } from '../whiteboard/mermaidImport';
 import { mermaidScaleFactor, readMermaidScale, type MermaidScalePref } from '../../shell/uiPrefs';
 import {
   activeRendererTheming,
@@ -18,6 +19,8 @@ export interface MermaidBlockProps {
   fallback?: ReactNode;
   /** Fires once the blob image is ready, or when render fails into the fallback. */
   onReady?: () => void;
+  /** Shown as a button when the diagram is a flowchart: turns it into a whiteboard. */
+  onOpenAsWhiteboard?: () => void;
 }
 
 function mermaidTheme(): 'dark' | 'default' {
@@ -114,7 +117,7 @@ function buildMermaidThemeVariables(tokens: ResolvedTokens): Record<string, stri
   };
 }
 
-export function MermaidBlock({ source, fallback, onReady }: MermaidBlockProps) {
+export function MermaidBlock({ source, fallback, onReady, onOpenAsWhiteboard }: MermaidBlockProps) {
   const t = useT();
   const reactId = useId().replace(/:/g, '');
   const [url, setUrl] = useState<string | null>(null);
@@ -283,6 +286,17 @@ export function MermaidBlock({ source, fallback, onReady }: MermaidBlockProps) {
       <div className="md-mermaid-toolbar">
         {/* i18n-exempt: the diagram language identifier, not prose */}
         <span className="md-mermaid-label">mermaid</span>
+        {onOpenAsWhiteboard && isMermaidFlowchart(source) ? (
+          <button
+            type="button"
+            className="icon-btn md-mermaid-board"
+            aria-label={t('artifacts.mermaid.openAsWhiteboard')}
+            title={t('artifacts.mermaid.openAsWhiteboard')}
+            onClick={onOpenAsWhiteboard}
+          >
+            <BoardIcon />
+          </button>
+        ) : null}
         <button
           type="button"
           className="icon-btn md-mermaid-copy"

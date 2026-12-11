@@ -1968,6 +1968,16 @@ export async function exportSpreadsheetXlsx(artifactId: string): Promise<Spreads
   return invokeCommand<SpreadsheetExportResult>('export_spreadsheet_xlsx', { artifactId });
 }
 
+/** Create a whiteboard in a chat from a parsed Mermaid diagram (`mermaidImport.ts`). `title` is used when the diagram has none. */
+export async function importWhiteboard(
+  conversationId: string,
+  title: string,
+  board: unknown,
+  sourceMessageId?: string,
+): Promise<Artifact> {
+  return invokeCommand<Artifact>('import_whiteboard', { conversationId, title, board, sourceMessageId });
+}
+
 /** Save a whiteboard as PNG, SVG, Mermaid or JSON through the native save dialog. `content` is what the canvas drew (PNG as base64); JSON ignores it. `saved: false` means cancelled. */
 export async function exportWhiteboard(
   artifactId: string,

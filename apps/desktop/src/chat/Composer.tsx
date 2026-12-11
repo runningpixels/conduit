@@ -10,7 +10,7 @@ import {
   saveAttachment,
   saveDroppedAttachment,
 } from '../ipc/client';
-import { AgentsIcon, AttachIcon, BrowserIcon, ChevronDown, ConnectorsIcon, FilePlainIcon, FilesIcon, FolderIcon, GlobeIcon, KnowledgeIcon, ProjectIcon, ResearchIcon, SearchIcon, SendIcon, SkillIcon, SlidersIcon, StopIcon, TerminalIcon } from '../icons';
+import { AgentsIcon, AttachIcon, BoardIcon, BrowserIcon, ChevronDown, ConnectorsIcon, FilePlainIcon, FilesIcon, FolderIcon, GlobeIcon, KnowledgeIcon, ProjectIcon, ResearchIcon, SearchIcon, SendIcon, SkillIcon, SlidersIcon, StopIcon, TerminalIcon } from '../icons';
 import { researchUnavailableReasonId, webSearchUnavailableReasonId } from './researchAvailability';
 import { ComposerMcpPrompts } from './ComposerMcpPrompts';
 import { ComposerMcpResources } from './ComposerMcpResources';
@@ -52,6 +52,7 @@ import { useT } from '../i18n';
 import { Menu } from '../workspace/Menu';
 import { ComposerPlusMenu, type PlusMenuItem } from './ComposerPlusMenu';
 import { ComposerContextChips, type ContextChip } from './ComposerContextChips';
+import { clearBoardSelection, useBoardSelection } from '../artifacts/whiteboard/boardSelection';
 import { sameResource, toResourceRef } from './connectorCapabilities';
 import { ComposerSlashMenu, slashOptionId, type SlashMenuOption } from './ComposerSlashMenu';
 import {
@@ -279,6 +280,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   sendOverride,
 }, ref) {
   const t = useT();
+  const boardSelection = useBoardSelection();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const composerBoxRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1161,6 +1163,16 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   // Active context, shown above the input. Each chip's remove goes through the
   // same handler its popover uses; its body opens that popover.
   const chips: ContextChip[] = [];
+  if (boardSelection) {
+    chips.push({
+      id: `board:${boardSelection.artifactId}`,
+      label: t('chat.composer.chips.boardSelection', { count: boardSelection.items.length, title: boardSelection.title }),
+      icon: <BoardIcon />,
+      title: t('chat.composer.chips.boardSelectionTitle'),
+      onRemove: () => clearBoardSelection(),
+      removeLabel: t('chat.composer.chips.removeBoardSelection'),
+    });
+  }
   if (onSelectAgent && selectedAgent) {
     chips.push({
       id: `agent:${selectedAgent.id}`,

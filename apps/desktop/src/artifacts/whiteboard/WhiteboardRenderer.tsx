@@ -58,7 +58,8 @@ import type { Board, ItemColor, ItemType } from './types';
 import { CylinderNode } from './nodes/CylinderNode';
 import { DiamondNode } from './nodes/DiamondNode';
 import { FrameNode, FrameTitleNode } from './nodes/FrameNode';
-import { WbEditContext, type WbEdit } from './nodes/NodeParts';
+import { WbEditContext, WbObstacles, type WbEdit } from './nodes/NodeParts';
+import type { Rect } from './wireRoute';
 import { ShapeNode } from './nodes/ShapeNode';
 import { StickyNode } from './nodes/StickyNode';
 import { TextNode } from './nodes/TextNode';
@@ -239,6 +240,13 @@ function Canvas({ artifact, readOnly, onArtifactUpdated }: WhiteboardRendererPro
   const flow = useMemo(() => (laid ? laidOutToFlow(laid, editable) : null), [laid, editable]);
   const [nodes, setNodes] = useState<WbNode[]>(flow?.nodes ?? []);
   const [edges, setEdges] = useState<WbEdge[]>(flow?.edges ?? []);
+  // Cards wires go around: from the laid-out board, so it changes when an edit
+  // lands rather than on every frame of a drag.
+  const cards = useMemo(() => {
+    const m = new Map<string, Rect>();
+    for (const l of laid?.items ?? []) if (l.item.type !== 'frame') m.set(l.id, { x: l.x, y: l.y, w: l.w, h: l.h });
+    return m;
+  }, [laid]);
   const laidRef = useRef(laid);
   laidRef.current = laid;
   /** Items just added or pasted, to select once their nodes exist. */
@@ -482,6 +490,7 @@ function Canvas({ artifact, readOnly, onArtifactUpdated }: WhiteboardRendererPro
   }
   return (
     <WbEditContext.Provider value={edit}>
+    <WbObstacles.Provider value={cards}>
       <div
         ref={paneRef}
         className={`wb-pane${editable ? ' wb-editable' : ''}`}
@@ -563,6 +572,7 @@ function Canvas({ artifact, readOnly, onArtifactUpdated }: WhiteboardRendererPro
         </ReactFlow>
         {editable && !board.items.length ? <div className="wb-empty-hint">{t('artifacts.whiteboard.emptyEditable')}</div> : null}
       </div>
+    </WbObstacles.Provider>
     </WbEditContext.Provider>
   );
 }

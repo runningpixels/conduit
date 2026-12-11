@@ -1,41 +1,42 @@
-import { memo, useContext, useEffect, useRef } from 'react';
-import { BaseEdge, EdgeLabelRenderer, Position, getSmoothStepPath, type EdgeProps } from '@xyflow/react';
+import { memo, useContext, useEffect, useMemo, useRef } from 'react';
+import { BaseEdge, EdgeLabelRenderer, Position, type EdgeProps } from '@xyflow/react';
 import type { WbEdge } from '../boardToFlow';
 import type { Side } from '../boardLayout';
-import { WbEditContext } from './NodeParts';
+import { WbEditContext, WbObstacles } from './NodeParts';
+import { wirePath } from '../wireRoute';
 
-const POSITION: Record<Side, Position> = {
-  top: Position.Top,
-  bottom: Position.Bottom,
-  left: Position.Left,
-  right: Position.Right,
+const SIDE: Partial<Record<Position, Side>> = {
+  [Position.Top]: 'top',
+  [Position.Bottom]: 'bottom',
+  [Position.Left]: 'left',
+  [Position.Right]: 'right',
 };
-
-/** Radius of a wire's bends, in canvas units (an SVG path, not CSS). */
-const CORNER = 12;
 
 /** DOM id of the arrowhead marker the renderer defines once per board. */
 export const ARROW_ID = 'wb-arrow';
 
 /**
- * A smoothstep wire. `stepPosition` (from the layout) moves where it bends so
- * wires sharing a gap run side by side and their labels stay apart; the label
- * sits on the bend.
+ * A wire between two cards' sides (`wirePath`): the smoothstep the layout
+ * planned, whose `stepPosition` keeps wires that share a gap side by side and
+ * their labels apart, or the way around when that would run behind a card.
  */
 export const WhiteboardEdge = memo(function WhiteboardEdge(props: EdgeProps<WbEdge>) {
-  const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, selected } = props;
+  const { id, source, target, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, selected } = props;
   const link = data?.link;
-  const [path, labelX, labelY] = getSmoothStepPath({
-    sourceX,
-    sourceY,
-    targetX,
-    targetY,
-    sourcePosition: data ? POSITION[data.sourceSide] : sourcePosition,
-    targetPosition: data ? POSITION[data.targetSide] : targetPosition,
-    borderRadius: CORNER,
-    offset: 22,
-    stepPosition: data?.stepPosition ?? 0.5,
-  });
+  const cards = useContext(WbObstacles);
+  const { d: path, label } = useMemo(() => {
+    const others = [...cards].filter(([cid]) => cid !== source && cid !== target).map(([, r]) => r);
+    return wirePath(
+      { x: sourceX, y: sourceY },
+      data?.sourceSide ?? SIDE[sourcePosition] ?? 'bottom',
+      { x: targetX, y: targetY },
+      data?.targetSide ?? SIDE[targetPosition] ?? 'top',
+      data?.stepPosition ?? 0.5,
+      others,
+    );
+  }, [cards, data, source, target, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition]);
+  const labelX = label.x;
+  const labelY = label.y;
   const arrow = link?.arrow ?? 'end';
   const marker = `url(#${ARROW_ID})`;
   const { editingId, endEdit, textLabel } = useContext(WbEditContext);

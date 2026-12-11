@@ -5,6 +5,7 @@
 import { createContext, useContext, useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { Handle, NodeResizer, Position } from '@xyflow/react';
 import type { BoardItem, ItemColor } from '../types';
+import type { Rect } from '../wireRoute';
 
 /** One class per colour, written out so the stylesheet's dead-rule check sees them. */
 export const COLOR_CLASS: Record<ItemColor, string> = {
@@ -44,6 +45,9 @@ const READ_ONLY: WbEdit = {
 };
 
 export const WbEditContext = createContext<WbEdit>(READ_ONLY);
+
+/** Where every card sits (board coordinates, frames left out), for wires to go around. */
+export const WbObstacles = createContext<ReadonlyMap<string, Rect>>(new Map());
 
 const SIDES = [
   ['top', Position.Top],

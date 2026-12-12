@@ -65,6 +65,7 @@ import { StickyNode } from './nodes/StickyNode';
 import { TextNode } from './nodes/TextNode';
 import { ARROW_ID, WhiteboardEdge } from './nodes/WhiteboardEdge';
 import { WhiteboardToolbar } from './WhiteboardToolbar';
+import { clearBoardSelection, selectionOf, setBoardSelection } from './boardSelection';
 
 const NODE_TYPES: NodeTypes = {
   wbShape: ShapeNode,
@@ -311,6 +312,21 @@ function Canvas({ artifact, readOnly, onArtifactUpdated }: WhiteboardRendererPro
     [nodes, edges],
   );
   const selectedItems = useMemo(() => selectedIds.filter((id) => board?.items.some((i) => i.id === id)), [selectedIds, board]);
+
+  // The selection, for the composer's "N items on <board>" chip. Only the
+  // board in the panel (the one that can be edited) publishes it.
+  const publishes = Boolean(onArtifactUpdated);
+  useEffect(() => {
+    if (!publishes) return;
+    const selection = board ? selectionOf(board, artifact.id, selectedItems) : null;
+    // Another open board's selection stays when this one has none.
+    if (selection) setBoardSelection(selection);
+    else clearBoardSelection(artifact.id);
+  }, [publishes, board, artifact.id, selectedItems]);
+  useEffect(() => {
+    if (!publishes) return;
+    return () => clearBoardSelection(artifact.id);
+  }, [publishes, artifact.id]);
 
   const select = useCallback((ids: readonly string[]) => {
     const want = new Set(ids);

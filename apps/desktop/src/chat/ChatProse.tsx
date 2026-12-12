@@ -180,6 +180,11 @@ function MermaidFence({
           source={source}
           onReady={onReady}
           fallback={outgoing}
+          onOpenAsWhiteboard={
+            messageId && onPromoteArtifact
+              ? () => onPromoteArtifact(messageId, { ...candidate, kind: 'whiteboard', body: source })
+              : undefined
+          }
         />
       }
     />

@@ -50,6 +50,11 @@
   text-transform: lowercase;
   letter-spacing: .04em;
 }
+/* Pushes itself and the copy button to the right edge. */
+.md-mermaid-board {
+  flex: none;
+  margin-left: auto;
+}
 .md-mermaid-copy {
   flex: none;
 }

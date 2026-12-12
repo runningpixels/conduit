@@ -188,6 +188,22 @@ describe('MermaidBlock', () => {
     fireEvent.click(container.querySelector('.md-mermaid-copy')!);
     expect(writeText).toHaveBeenCalledWith('flowchart TD\nA-->B');
   });
+
+  it('offers "Open as whiteboard" for flowcharts only, when the chat can open one', async () => {
+    const open = vi.fn();
+    const flow = render(<MermaidBlock source={'flowchart TD\nA-->B'} onOpenAsWhiteboard={open} />);
+    await waitFor(() => expect(flow.container.querySelector('img.md-mermaid-img')).not.toBeNull());
+    fireEvent.click(flow.container.querySelector('.md-mermaid-board')!);
+    expect(open).toHaveBeenCalledTimes(1);
+
+    const seq = render(<MermaidBlock source={'sequenceDiagram\nA->>B: hi'} onOpenAsWhiteboard={open} />);
+    await waitFor(() => expect(seq.container.querySelector('img.md-mermaid-img')).not.toBeNull());
+    expect(seq.container.querySelector('.md-mermaid-board')).toBeNull();
+
+    const bare = render(<MermaidBlock source={'flowchart TD\nA-->B'} />);
+    await waitFor(() => expect(bare.container.querySelector('img.md-mermaid-img')).not.toBeNull());
+    expect(bare.container.querySelector('.md-mermaid-board')).toBeNull();
+  });
 });
 
 describe('MermaidBlock — tokens theming', () => {

@@ -21,7 +21,7 @@ Conduit is an open-source desktop app for working with large language models.
 Bring your own key for any of twenty-three providers, or run a local model with
 Ollama or LM Studio, and ask for things you can keep: a **personal app** that
 pulls live data and installs like any other app, a **slide deck** you edit by asking, a **spreadsheet** whose formulas
-recalculate, an **animation** you can save as an MP4 on Windows, an **answer cited from
+recalculate, an **animation** you can save as an MP4 on Windows, a **whiteboard** you and the assistant both edit, an **answer cited from
 your own documents**, a **research report** whose every finding is checked
 against the page it came from, a **scheduled task** that briefs you every morning, a
 **workflow** that runs on a schedule or when
@@ -157,6 +157,17 @@ looping animated GIF, up to 120 seconds. On macOS and Linux animations play
 in the app but can't be saved as video yet.
 
 ![The water-cycle animation open beside the chat, paused on step 03, “Precipitation”: a large step number and heading on the left, and on the right a ring with four step nodes and a travelling arc, with rain falling from a grey cloud inside it, and the player bar below with play, the time, a scrubber with a mark for each scene, loop and Save as video](./docs/assets/screenshot-motion.webp)
+
+### Whiteboards
+
+Ask for a whiteboard, a flowchart, a mind map, a retro board or an
+architecture diagram, or pick **Whiteboard** on Home, and the assistant draws
+it beside the chat: boxes, sticky notes, frames and arrows, laid out for you.
+Drag, resize, recolour and type on it yourself, then ask for more: the
+assistant sees what you changed and builds on it instead of undoing it.
+Select a few items to ask about just those. Mermaid flowcharts in a chat open
+as boards, and a board saves as a PNG or SVG picture, a Mermaid diagram or
+JSON.
 
 ### Answers from your own documents
 
@@ -492,7 +503,7 @@ See [`CHANGELOG.md`](./CHANGELOG.md) for everything in each release.
 
 ## Status
 
-**v1.0.0-rc.42 — release candidate.** Installers for Windows, macOS (Apple silicon and
+**v1.0.0-rc.43 — release candidate.** Installers for Windows, macOS (Apple silicon and
 Intel) and Linux are on the [releases page](https://github.com/runningpixels/conduit/releases).
 They are not OS-code-signed, so the first launch shows a Gatekeeper or
 SmartScreen warning. Building from source works too.
@@ -529,6 +540,7 @@ left is checking it on real installs before calling it final.
 | Scheduled tasks — one page for tasks, routines and scheduled workflows; set up in a form or in chat; each run as a chat, document or file | Working |
 | Commands in chat — tests, builds and git in the chat's folder; Ask first, Work in this folder or Full access; Undo of a turn's file changes; background dev servers | Working, off by default; sandboxed on Windows only |
 | Animations — scenes that move, with a player bar; changed by asking; saved as MP4 or animated GIF | Working; saving as video on Windows only |
+| Whiteboards — drawn by asking, edited by hand and by asking; Mermaid in and out; saved as PNG, SVG or JSON | Working |
 | Computer use — agents run commands and change files in a folder you choose, with approval, command rules and a Permissions tab | Working, off by default; commands are confined to the folder on Windows only |
 | Personal apps — save a page, nine starter apps, per-app storage, settings, model access and usage limits; install on the computer and open in its own window | Working; installing checked on Windows only |
 | First-run examples in a new profile | Working |
@@ -536,7 +548,7 @@ left is checking it on real installs before calling it final.
 | Slides export — HTML and PowerPoint on every platform, PDF on Windows | Working |
 | Home and navigation — ask box, needs-you, fresh results, pick up, area tiles, grouped rail, `Ctrl+1`…`9` | Working |
 | Interface in eight languages | Working |
-| Update/packaging pipeline, with opt-in automatic updates | Working — 1.0.0-rc.42 built, signed and published on all four targets; updating checked on a real Windows install, not yet on macOS or Linux |
+| Update/packaging pipeline, with opt-in automatic updates | Working — 1.0.0-rc.43 built, signed and published on all four targets; updating checked on a real Windows install, not yet on macOS or Linux |
 | OS code-signing | Not done — bundles are unsigned |
 | Cloud sync / accounts | Not planned in this repository |
 

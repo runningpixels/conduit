@@ -39,15 +39,33 @@ function same(a: BoardSelection | null, b: BoardSelection | null): boolean {
   return a.items.every((item, i) => item.id === b.items[i].id && item.text === b.items[i].text);
 }
 
+/** Items already asked about (or dismissed with the chip's ×). The canvas
+ *  keeps them selected and republishes whenever the board changes — the
+ *  model's own edit, say — and they must not come back as a chip until the
+ *  user selects something else. */
+let used: { artifactId: string; ids: Set<string> } | null = null;
+
 export function setBoardSelection(next: BoardSelection | null): void {
+  if (next && used && next.artifactId === used.artifactId && next.items.every((i) => used!.ids.has(i.id))) next = null;
   if (same(current, next)) return;
   current = next;
   emit();
 }
 
-/** Clears the selection, or only `artifactId`'s when given. */
+/** Nothing is selected (on `artifactId`'s board, when given): the next
+ *  selection there is new, even of the same items. */
 export function clearBoardSelection(artifactId?: string): void {
+  if (artifactId === undefined || used?.artifactId === artifactId) used = null;
   if (!current || (artifactId !== undefined && current.artifactId !== artifactId)) return;
+  current = null;
+  emit();
+}
+
+/** The selection was sent with a message or dismissed: drop the chip, and
+ *  keep it dropped while the same items stay selected. */
+export function dismissBoardSelection(): void {
+  if (!current) return;
+  used = { artifactId: current.artifactId, ids: new Set(current.items.map((i) => i.id)) };
   current = null;
   emit();
 }

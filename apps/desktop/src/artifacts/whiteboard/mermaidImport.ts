@@ -385,7 +385,11 @@ function readEdge(line: string, pos: number): Edge | null {
       rest.slice(open[0].length - 1),
     );
     if (close) {
-      const label = rest.slice(open[0].length, open[0].length - 1 + close.index).trim();
+      // `-- "No: $100 or less" -->`: the quotes are Mermaid's, not the label's.
+      const label = rest
+        .slice(open[0].length, open[0].length - 1 + close.index)
+        .trim()
+        .replace(/^"([\s\S]*)"$/, '$1');
       const tail = close[1];
       const headless = !/[>ox]$/.test(tail);
       return {

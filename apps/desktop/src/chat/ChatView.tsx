@@ -1,6 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AppSettings, GenerationControls, MessageRole, ProviderRequest } from '@conduit/config-schema';
-import { boardSelectionPrompt, clearBoardSelection, getBoardSelection } from '../artifacts/whiteboard/boardSelection';
+import { boardSelectionPrompt, dismissBoardSelection, getBoardSelection } from '../artifacts/whiteboard/boardSelection';
 import {
   buildPromptArguments,
   needsArgumentDialog,
@@ -2706,7 +2706,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
     const selection = continuing ? null : getBoardSelection();
     const selectionPrompt =
       selection && artifacts.some((a) => a.id === selection.artifactId) ? boardSelectionPrompt(selection) : undefined;
-    if (selection) clearBoardSelection();
+    if (selection) dismissBoardSelection();
     // Surface anything the gate refused or truncated, then clear the chips:
     // the content belongs to this turn only.
     if (!continuing) {

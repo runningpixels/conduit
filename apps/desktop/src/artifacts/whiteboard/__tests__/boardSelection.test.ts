@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   boardSelectionPrompt,
   clearBoardSelection,
+  dismissBoardSelection,
   getBoardSelection,
   selectionOf,
   setBoardSelection,
@@ -40,6 +41,23 @@ describe('boardSelection', () => {
     expect(prompt).toContain('- s1 (sticky, in "To improve"): "Slow approvals for refunds"');
     expect(prompt).toContain('- check (diamond): "Over $100?"');
     expect(boardSelectionPrompt(selectionOf(board, 'art-1', ['pay'])!)).toContain('selected this item');
+  });
+
+  it('stays dismissed after a send while the same items stay selected, until the user selects again', () => {
+    setBoardSelection(selectionOf(board, 'a', ['s1', 'check']));
+    dismissBoardSelection();
+    expect(getBoardSelection()).toBeNull();
+    // The model's edit deletes "check"; the canvas republishes what is still selected.
+    setBoardSelection(selectionOf(board, 'a', ['s1']));
+    expect(getBoardSelection()).toBeNull();
+    // Selecting something new brings the chip back.
+    setBoardSelection(selectionOf(board, 'a', ['s1', 'pay']));
+    expect(getBoardSelection()?.items.map((i) => i.id)).toEqual(['s1', 'pay']);
+    // So does deselecting and selecting the same items again.
+    dismissBoardSelection();
+    clearBoardSelection('a');
+    setBoardSelection(selectionOf(board, 'a', ['s1']));
+    expect(getBoardSelection()?.items.map((i) => i.id)).toEqual(['s1']);
   });
 
   it('keeps the same selection object for the same items, and one board does not clear another', () => {

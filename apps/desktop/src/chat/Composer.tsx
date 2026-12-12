@@ -52,7 +52,7 @@ import { useT } from '../i18n';
 import { Menu } from '../workspace/Menu';
 import { ComposerPlusMenu, type PlusMenuItem } from './ComposerPlusMenu';
 import { ComposerContextChips, type ContextChip } from './ComposerContextChips';
-import { clearBoardSelection, useBoardSelection } from '../artifacts/whiteboard/boardSelection';
+import { dismissBoardSelection, useBoardSelection } from '../artifacts/whiteboard/boardSelection';
 import { sameResource, toResourceRef } from './connectorCapabilities';
 import { ComposerSlashMenu, slashOptionId, type SlashMenuOption } from './ComposerSlashMenu';
 import {
@@ -1169,7 +1169,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       label: t('chat.composer.chips.boardSelection', { count: boardSelection.items.length, title: boardSelection.title }),
       icon: <BoardIcon />,
       title: t('chat.composer.chips.boardSelectionTitle'),
-      onRemove: () => clearBoardSelection(),
+      onRemove: () => dismissBoardSelection(),
       removeLabel: t('chat.composer.chips.removeBoardSelection'),
     });
   }

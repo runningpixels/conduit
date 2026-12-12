@@ -3,6 +3,8 @@ import { boardMermaid, boardSvg, mix, sidePoint, type Palette } from '../boardEx
 import { layoutBoard } from '../boardLayout';
 import { ITEM_COLORS, type Board, type ItemColor } from '../types';
 import { FIXTURES } from './fixtures';
+import { parseMermaidFlowchart } from '../mermaidImport';
+import { REFUND_LIVE } from './refundLive';
 
 const palette: Palette = {
   bg: '#101010',
@@ -40,8 +42,8 @@ describe('a board as SVG', () => {
     const laid = layoutBoard(b);
     const { svg, width, height } = boardSvg(laid, palette, 'My <board>');
     expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true);
-    expect(width).toBe(Math.ceil(laid.bounds.w + 64));
-    expect(height).toBe(Math.ceil(laid.bounds.h + 64));
+    expect(width).toBeGreaterThanOrEqual(Math.ceil(laid.bounds.w + 64));
+    expect(height).toBeGreaterThanOrEqual(Math.ceil(laid.bounds.h + 64));
     expect(svg).toContain('<title>My &lt;board&gt;</title>');
     expect(svg).toContain('Team &lt;A&gt;');
     expect(svg).toContain('Start &amp; go');
@@ -61,6 +63,27 @@ describe('a board as SVG', () => {
       const { svg } = boardSvg(layoutBoard(b), palette, name);
       const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
       expect(doc.getElementsByTagName('parsererror'), name).toHaveLength(0);
+    }
+  });
+
+  it('holds wires and labels that reach past the cards (live-run refund board)', () => {
+    const parsed = parseMermaidFlowchart(REFUND_LIVE)!;
+    const b = board(
+      parsed.items,
+      parsed.links.map((l, i) => ({ id: `l${i}`, ...l })),
+    );
+    for (const [name, one] of [['refund', b], ...Object.entries(FIXTURES)] as const) {
+      const { svg } = boardSvg(layoutBoard(one), palette, name);
+      const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+      const [vx, vy, vw, vh] = doc.documentElement.getAttribute('viewBox')!.split(' ').map(Number);
+      for (const r of Array.from(doc.getElementsByTagName('rect'))) {
+        const x = Number(r.getAttribute('x'));
+        const y = Number(r.getAttribute('y'));
+        expect(x, name).toBeGreaterThanOrEqual(vx);
+        expect(y, name).toBeGreaterThanOrEqual(vy);
+        expect(x + Number(r.getAttribute('width')), name).toBeLessThanOrEqual(vx + vw + 0.01);
+        expect(y + Number(r.getAttribute('height')), name).toBeLessThanOrEqual(vy + vh + 0.01);
+      }
     }
   });
 

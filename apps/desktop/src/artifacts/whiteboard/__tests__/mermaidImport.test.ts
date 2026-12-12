@@ -87,6 +87,25 @@ flowchart LR
     ]);
   });
 
+  it('reads a diagram a model wrote: quoted labels on every link form, dotted text links', () => {
+    // From the 2026-12-11 live run (DeepSeek Flash), cut down.
+    const b = parseMermaidFlowchart(`flowchart TD
+    subgraph Finance["Finance"]
+        D[Validate order and payment] --> E{Amount over $100?}
+        E -- "No: $100 or less" --> F[Agent approves refund]
+        H -->|"Approved"| I[Issue refund in ERP]
+    end
+    E -. "Over $100: second approver required" .-> G
+`)!;
+    expect(b.links).toEqual([
+      { from: 'd', to: 'e' },
+      { from: 'e', to: 'f', label: 'No: $100 or less' },
+      { from: 'h', to: 'i', label: 'Approved' },
+      { from: 'e', to: 'g', label: 'Over $100: second approver required', style: 'dashed' },
+    ]);
+    expect(b.items.find((i) => i.id === 'finance')).toMatchObject({ type: 'frame', text: 'Finance' });
+  });
+
   it('says no to diagrams that are not flowcharts', () => {
     expect(parseMermaidFlowchart('sequenceDiagram\n  A->>B: hi')).toBeNull();
     expect(isMermaidFlowchart('sequenceDiagram\n  A->>B: hi')).toBe(false);

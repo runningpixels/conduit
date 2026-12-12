@@ -24,6 +24,8 @@ export const ITEM_TYPES: readonly ItemType[] = [
 
 export const ITEM_COLORS: readonly ItemColor[] = ['gray', 'yellow', 'coral', 'blue', 'green', 'violet', 'teal'];
 
+export type BoardTemplate = 'retro' | 'flowchart' | 'architecture' | 'mindmap';
+
 export interface BoardItem {
   /** Readable slug, `[a-z0-9_-]{1,40}`, unique among items and links. */
   id: string;
@@ -61,6 +63,9 @@ export interface Board {
   title: string;
   /** Auto-layout direction: top to bottom or left to right. */
   direction: 'TB' | 'LR';
+  /** What kind of board the model started (`create_whiteboard`'s template).
+   *  A mind map's branches are laid out on both sides of its centre. */
+  template?: BoardTemplate;
   /** Bumped on every save (model or user). */
   rev: number;
   /** `rev` of the model's last write. */

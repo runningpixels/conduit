@@ -170,6 +170,8 @@ pub fn save(stored: &Board, mut incoming: Board, base_rev: u64) -> Result<Board,
         v: 1,
         title: stored.title.clone(),
         direction: incoming.direction,
+        // The model chose it; the canvas only carries it back.
+        template: stored.template,
         rev,
         last_model_rev: stored.last_model_rev,
         user_changes: Vec::new(),
@@ -319,6 +321,21 @@ mod tests {
 
     fn from(value: serde_json::Value) -> Board {
         Board::from_stored(&value).unwrap()
+    }
+
+    #[test]
+    fn a_save_keeps_the_template_the_model_chose() {
+        let mut stored = retro();
+        stored.template = Some(crate::whiteboard::spec::Template::Retro);
+        let mut mine = stored.clone();
+        // A canvas that dropped the field still keeps it.
+        mine.template = None;
+        mine.item_mut("s1").unwrap().text = "Shipped search fast".into();
+        let saved = save(&stored, mine, stored.rev).unwrap();
+        assert_eq!(
+            saved.template,
+            Some(crate::whiteboard::spec::Template::Retro)
+        );
     }
 
     #[test]

@@ -130,6 +130,43 @@ impl Direction {
     }
 }
 
+/// The kind of board `create_whiteboard` started from. A retro starts with its
+/// three columns; a mind map is laid out with branches on both sides of its
+/// centre (`boardLayout.ts`); flowchart and architecture set the direction.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Template {
+    Retro,
+    Flowchart,
+    Architecture,
+    Mindmap,
+}
+
+impl Template {
+    pub fn parse(s: &str) -> Option<Template> {
+        match s
+            .trim()
+            .to_ascii_lowercase()
+            .replace([' ', '-', '_'], "")
+            .as_str()
+        {
+            "retro" | "retrospective" => Some(Template::Retro),
+            "flowchart" | "flow" | "process" => Some(Template::Flowchart),
+            "architecture" | "systemdiagram" => Some(Template::Architecture),
+            "mindmap" => Some(Template::Mindmap),
+            _ => None,
+        }
+    }
+
+    /// Mind maps read left to right; the others top to bottom.
+    pub fn direction(self) -> Direction {
+        match self {
+            Template::Mindmap => Direction::LR,
+            _ => Direction::TB,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Author {
@@ -203,6 +240,8 @@ pub struct Board {
     pub title: String,
     #[serde(default)]
     pub direction: Direction,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template: Option<Template>,
     #[serde(default)]
     pub rev: u64,
     #[serde(default)]
@@ -287,6 +326,7 @@ impl Board {
             v: 1,
             title: title.to_string(),
             direction,
+            template: None,
             rev: 0,
             last_model_rev: 0,
             items: Vec::new(),

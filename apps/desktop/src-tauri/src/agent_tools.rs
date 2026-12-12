@@ -3249,6 +3249,8 @@ struct CreateWhiteboardInput {
     #[serde(default)]
     direction: Option<String>,
     #[serde(default)]
+    template: Option<String>,
+    #[serde(default)]
     items: Option<Value>,
     #[serde(default)]
     links: Option<Value>,
@@ -3321,9 +3323,10 @@ async fn create_whiteboard(
     input: CreateWhiteboardInput,
 ) -> Result<Value, String> {
     let title = resolve_title(input.title, None).unwrap_or_else(|| "Whiteboard".to_string());
-    let applied = crate::whiteboard::ops::create(
+    let applied = crate::whiteboard::ops::create_from(
         &title,
         input.direction.as_deref(),
+        input.template.as_deref(),
         input.items.as_ref(),
         input.links.as_ref(),
     );

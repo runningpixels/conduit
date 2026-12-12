@@ -3,7 +3,9 @@
 /// panel. Unknown fields are kept out, unknown item types and links to nothing
 /// are dropped, and a missing optional field gets its default.
 
-import { ITEM_COLORS, ITEM_TYPES, type Board, type BoardItem, type BoardLink, type ItemColor, type ItemType } from './types';
+import { ITEM_COLORS, ITEM_TYPES, type Board, type BoardItem, type BoardLink, type BoardTemplate, type ItemColor, type ItemType } from './types';
+
+const TEMPLATES: readonly BoardTemplate[] = ['retro', 'flowchart', 'architecture', 'mindmap'];
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
@@ -46,6 +48,7 @@ export function parseBoard(json: unknown): Board | null {
     v: 1,
     title: typeof json.title === 'string' ? json.title : '',
     direction: json.direction === 'LR' ? 'LR' : 'TB',
+    ...(TEMPLATES.includes(json.template as BoardTemplate) ? { template: json.template as BoardTemplate } : {}),
     rev: num(json.rev) ?? 0,
     lastModelRev: num(json.lastModelRev) ?? 0,
     items,

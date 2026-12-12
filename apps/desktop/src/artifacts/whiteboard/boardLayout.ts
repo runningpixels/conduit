@@ -196,6 +196,60 @@ function runDagre(nodes: Node[], edges: Edge[], dir: 'TB' | 'LR', sep: { nodesep
   return pos;
 }
 
+/**
+ * A mind map with its branches on both sides of the centre: the root's
+ * children go right or left, whichever side has fewer items so far, and each
+ * side is a left-to-right tree (the left one mirrored). Null when the graph is
+ * not one tree with at least three branches; the caller lays it out as usual.
+ */
+function twoSided(nodes: Node[], edges: Edge[], sep: { nodesep?: number; ranksep?: number }): Record<string, Pos> | null {
+  if (nodes.some((n) => n.item.type === 'frame')) return null;
+  const indeg = new Map<string, number>();
+  const kids = new Map<string, string[]>();
+  for (const e of edges) {
+    indeg.set(e.to, (indeg.get(e.to) ?? 0) + 1);
+    kids.set(e.from, [...(kids.get(e.from) ?? []), e.to]);
+  }
+  const roots = nodes.filter((n) => !indeg.get(n.id));
+  if (roots.length !== 1 || [...indeg.values()].some((d) => d > 1)) return null;
+  const root = roots[0];
+  const branches = kids.get(root.id) ?? [];
+  if (branches.length < 3) return null;
+  const subtree = (id: string, acc = new Set<string>()): Set<string> => {
+    if (acc.has(id)) return acc;
+    acc.add(id);
+    for (const k of kids.get(id) ?? []) subtree(k, acc);
+    return acc;
+  };
+  const sideOf = new Map<string, 'right' | 'left'>();
+  let right = 0;
+  let left = 0;
+  for (const b of branches) {
+    const ids = subtree(b);
+    const side = right <= left ? 'right' : 'left';
+    for (const id of ids) sideOf.set(id, side);
+    if (side === 'right') right += ids.size;
+    else left += ids.size;
+  }
+  if (nodes.some((n) => n.id !== root.id && !sideOf.has(n.id))) return null;
+  const half = (side: 'right' | 'left') => {
+    const part = nodes.filter((n) => n.id === root.id || sideOf.get(n.id) === side);
+    const ids = new Set(part.map((n) => n.id));
+    return runDagre(part, edges.filter((e) => ids.has(e.from) && ids.has(e.to)), 'LR', sep);
+  };
+  const pos = half('right');
+  const mirror = half('left');
+  const rc = pos[root.id].x + root.w / 2;
+  const lc = mirror[root.id].x + root.w / 2;
+  const dy = pos[root.id].y - mirror[root.id].y;
+  for (const n of nodes) {
+    if (sideOf.get(n.id) !== 'left') continue;
+    const m = mirror[n.id];
+    pos[n.id] = { x: rc - (m.x + n.w / 2 - lc) - n.w / 2, y: m.y + dy };
+  }
+  return pos;
+}
+
 /** Stickies into `cols` columns, each placed under the last of its column. */
 function pack(nodes: Node[], cols: number, gap = 16): Record<string, Pos> {
   const pos: Record<string, Pos> = {};
@@ -247,6 +301,7 @@ function layoutOnce(
   sizes: Record<string, Node>,
   parentOf: Record<string, string>,
   kidOrder: Record<string, string[]>,
+  mindmap = false,
 ): Raw {
   const top = (id: string) => parentOf[id] ?? id;
   const kidsOf = (frameId: string): Node[] => {
@@ -331,7 +386,10 @@ function layoutOnce(
     if (a !== z) busiest = Math.max(busiest, n);
   }
   const ranksep = Math.max(70, 34 + LABEL_ROW * busiest);
-  const pos: Record<string, Pos> = graphNodes.length ? runDagre(graphNodes, edges, dir, { ranksep, nodesep: 44 }) : {};
+  const sep = { ranksep, nodesep: 44 };
+  const pos: Record<string, Pos> = graphNodes.length
+    ? ((mindmap && dir === 'LR' ? twoSided(graphNodes, edges, sep) : null) ?? runDagre(graphNodes, edges, dir, sep))
+    : {};
 
   if (looseFrames.length) {
     // Retro columns, theme clusters: side by side, tops aligned, wrapping after 4.
@@ -572,7 +630,7 @@ export function layoutBoard(board: Board): LaidOutBoard {
     }
   }
 
-  let raw = layoutOnce(items, links, dir, sizes, parentOf, {});
+  let raw = layoutOnce(items, links, dir, sizes, parentOf, {}, board.template === 'mindmap');
   if (items.some((i) => i.type === 'frame')) {
     const order = barycentreOrder(items, links, parentOf, raw, dir);
     if (Object.keys(order).length) {

@@ -97,6 +97,50 @@ describe('layout rules', () => {
     expect(lr.byId.b.x).toBeLessThan(lr.byId.c.x);
     expect(lr.links[0]).toMatchObject({ sourceSide: 'right', targetSide: 'left' });
   });
+  it('lays a mind map out with branches on both sides of its centre', () => {
+    const branches = ['mkt', 'sales', 'eng', 'support'];
+    const items = [item('launch'), ...branches.map((b) => item(b)), ...branches.map((b) => item(`${b}-1`)), item('eng-2')];
+    const links = [
+      ...branches.map((b) => link('launch', b)),
+      ...branches.map((b) => link(b, `${b}-1`)),
+      link('eng', 'eng-2'),
+    ];
+    const plain = layoutBoard(board(items, links, 'LR'));
+    const centre = (l: LaidOutItem) => l.x + l.w / 2;
+    // Without the template everything is to the right of the root.
+    expect(branches.every((b) => centre(plain.byId[b]) > centre(plain.byId.launch))).toBe(true);
+
+    const mind = layoutBoard({ ...board(items, links, 'LR'), template: 'mindmap' });
+    const root = centre(mind.byId.launch);
+    const right = branches.filter((b) => centre(mind.byId[b]) > root);
+    const left = branches.filter((b) => centre(mind.byId[b]) < root);
+    expect(right.length).toBe(2);
+    expect(left.length).toBe(2);
+    // Each sub-branch sits further out on its branch's side; wires leave the
+    // root on the side they go to.
+    for (const b of left) expect(centre(mind.byId[`${b}-1`])).toBeLessThan(centre(mind.byId[b]));
+    for (const b of right) expect(centre(mind.byId[`${b}-1`])).toBeGreaterThan(centre(mind.byId[b]));
+    const toLeft = mind.links.find((l) => l.link.from === 'launch' && l.link.to === left[0])!;
+    expect(toLeft).toMatchObject({ sourceSide: 'left', targetSide: 'right' });
+    // Shorter than the one-sided tree, and nothing overlaps.
+    expect(mind.bounds.h).toBeLessThan(plain.bounds.h);
+    const top = mind.items.filter((l) => !l.parent);
+    for (let i = 0; i < top.length; i++)
+      for (let j = i + 1; j < top.length; j++) {
+        const a = top[i];
+        const z = top[j];
+        expect(a.x < z.x + z.w && z.x < a.x + a.w && a.y < z.y + z.h && z.y < a.y + a.h, `${a.id}/${z.id}`).toBe(false);
+      }
+  });
+
+  it('lays a mind map with frames or several roots out as a normal graph', () => {
+    const items = [item('a'), item('b'), item('c'), item('d'), item('x')];
+    const links = [link('a', 'b'), link('a', 'c'), link('a', 'd'), link('x', 'd')];
+    const plain = layoutBoard(board(items, links, 'LR'));
+    const mind = layoutBoard({ ...board(items, links, 'LR'), template: 'mindmap' });
+    expect(mind.byId.b).toMatchObject({ x: plain.byId.b.x, y: plain.byId.b.y });
+  });
+
   it('respects pinned x and y, and lays the rest out around them', () => {
     const b = board([item('a', 'box', { x: 500, y: -300, pinned: true }), item('b'), item('c')], [link('b', 'c')]);
     const laid = layoutBoard(b);

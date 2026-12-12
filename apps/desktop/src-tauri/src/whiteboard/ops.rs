@@ -12,7 +12,7 @@ use serde_json::Value;
 
 use super::spec::{
     clip, is_valid_id, slug, Arrow, Author, Board, Color, Direction, Item, ItemType, Link,
-    LinkStyle, MAX_ITEMS, MAX_LABEL, MAX_LINKS, MAX_TEXT, MAX_TITLE,
+    LinkStyle, Template, MAX_ITEMS, MAX_LABEL, MAX_LINKS, MAX_TEXT, MAX_TITLE,
 };
 
 /// Most problems reported at once.
@@ -410,11 +410,53 @@ pub fn create(
     items: Option<&Value>,
     links: Option<&Value>,
 ) -> Applied {
-    let direction = direction.map(Direction::parse_lenient).unwrap_or_default();
+    create_from(title, direction, None, items, links)
+}
+
+/// The columns a retro starts with when the model gives none of its own.
+const RETRO_COLUMNS: [(&str, &str, &str); 3] = [
+    ("went-well", "What went well", "green"),
+    ("to-improve", "To improve", "coral"),
+    ("actions", "Action items", "blue"),
+];
+
+/// `create` with `create_whiteboard`'s `template`: it sets the direction
+/// when none is given, and a retro without frames starts with
+/// `RETRO_COLUMNS` (items may name them as their frame).
+pub fn create_from(
+    title: &str,
+    direction: Option<&str>,
+    template: Option<&str>,
+    items: Option<&Value>,
+    links: Option<&Value>,
+) -> Applied {
+    let template_name = template.map(str::trim).filter(|t| !t.is_empty());
+    let template = template_name.and_then(Template::parse);
+    let direction = direction
+        .filter(|d| !d.trim().is_empty())
+        .map(Direction::parse_lenient)
+        .or(template.map(Template::direction))
+        .unwrap_or_default();
     let title = clip(title.trim(), MAX_TITLE);
-    let mut ctx = Ctx::new(Board::empty(&title, direction));
+    let mut board = Board::empty(&title, direction);
+    board.template = template;
+    let mut ctx = Ctx::new(board);
+    if let (Some(name), None) = (template_name, template) {
+        ctx.problem(format!(
+            "unknown template \"{name}\"; use retro, flowchart, architecture or mindmap"
+        ));
+    }
     let items = array(items);
-    if items.is_empty() {
+    let has_frames = items
+        .iter()
+        .any(|i| opt_text(i, "type").is_some_and(|t| t.eq_ignore_ascii_case("frame")));
+    if template == Some(Template::Retro) && !has_frames {
+        for (id, text, color) in RETRO_COLUMNS {
+            ctx.add_item(
+                &serde_json::json!({ "id": id, "type": "frame", "text": text, "color": color }),
+            );
+        }
+    } else if items.is_empty() {
         ctx.problem("no items given; the board is empty");
     }
     for item in items {
@@ -812,6 +854,74 @@ mod tests {
         let out = create("Empty", None, None, None);
         assert!(out.board.items.is_empty());
         assert_eq!(out.problems, ["no items given; the board is empty"]);
+    }
+
+    #[test]
+    fn a_retro_template_starts_with_its_columns_unless_the_model_gives_frames() {
+        let items = json!([
+            { "id": "s1", "type": "sticky", "text": "Fast deploys", "frame": "went-well" },
+            { "id": "s2", "type": "sticky", "text": "Flaky tests", "frame": "to-improve" },
+        ]);
+        let out = create_from("Sprint 12", None, Some("retro"), Some(&items), None);
+        assert_eq!(out.board.template, Some(Template::Retro));
+        assert_eq!(out.board.direction, Direction::TB);
+        let frames: Vec<&str> = out
+            .board
+            .items
+            .iter()
+            .filter(|i| i.kind == ItemType::Frame)
+            .map(|i| i.id.as_str())
+            .collect();
+        assert_eq!(frames, ["went-well", "to-improve", "actions"]);
+        assert_eq!(
+            out.board.item("s1").unwrap().parent.as_deref(),
+            Some("went-well")
+        );
+        assert_eq!(
+            out.board.item("s2").unwrap().parent.as_deref(),
+            Some("to-improve")
+        );
+
+        // An empty retro is a fine start, not an empty board.
+        let empty = create_from("Retro", None, Some("Retrospective"), None, None);
+        assert_eq!(empty.board.items.len(), 3);
+        assert!(!empty
+            .problems
+            .iter()
+            .any(|p| p.contains("the board is empty")));
+
+        // The model's own columns (in the user's language) replace ours.
+        let own = json!([
+            { "id": "gut", "type": "frame", "text": "Was lief gut" },
+            { "id": "s1", "type": "sticky", "text": "Schnell", "frame": "gut" },
+        ]);
+        let out = create_from("Retro", None, Some("retro"), Some(&own), None);
+        assert_eq!(out.board.items.len(), 2);
+        assert!(out.board.item("went-well").is_none());
+    }
+
+    #[test]
+    fn templates_set_the_direction_and_unknown_ones_are_reported() {
+        let items = json!([{ "id": "idea", "type": "ellipse", "text": "Launch" }]);
+        let mind = create_from("Launch", None, Some("mind map"), Some(&items), None);
+        assert_eq!(mind.board.template, Some(Template::Mindmap));
+        assert_eq!(mind.board.direction, Direction::LR);
+        // An explicit direction wins.
+        let tb = create_from("Launch", Some("TB"), Some("mindmap"), Some(&items), None);
+        assert_eq!(tb.board.direction, Direction::TB);
+        let odd = create_from("X", None, Some("kanban"), Some(&items), None);
+        assert_eq!(odd.board.template, None);
+        assert!(odd
+            .problems
+            .iter()
+            .any(|p| p.contains("unknown template \"kanban\"")));
+        // The template is stored and read back.
+        let back = Board::from_stored(&mind.board.to_value()).unwrap();
+        assert_eq!(back.template, Some(Template::Mindmap));
+        assert_eq!(
+            create("Plain", None, Some(&items), None).board.template,
+            None
+        );
     }
 
     #[test]

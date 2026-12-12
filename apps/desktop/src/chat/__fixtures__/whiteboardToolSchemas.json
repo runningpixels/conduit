@@ -1,6 +1,6 @@
 {
   "create_whiteboard": {
-    "description": "Create a new whiteboard: boxes, sticky notes, frames and arrows, shown in a panel beside the chat. Give the structure only; Conduit lays everything out, so never give positions or sizes.",
+    "description": "Create a new whiteboard: boxes, sticky notes, frames and arrows, shown in a panel beside the chat. Give the structure only; Conduit lays everything out, so never give positions or sizes. Pass a template when the board is one of these kinds.",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -13,7 +13,17 @@
             "TB",
             "LR"
           ],
-          "description": "Flow direction for arrows: TB top to bottom (default), LR left to right (timelines, mind maps, pipelines)."
+          "description": "Flow direction for arrows: TB top to bottom, LR left to right (timelines, pipelines). Defaults to the template's (LR for a mind map), otherwise TB."
+        },
+        "template": {
+          "type": "string",
+          "enum": [
+            "retro",
+            "flowchart",
+            "architecture",
+            "mindmap"
+          ],
+          "description": "Optional kind of board. retro: frames as columns with stickies in them; with no frames given it starts with the columns went-well, to-improve and actions (English titles; give your own frames to title them in the user's language) and items may use those ids as their frame. flowchart: steps and decisions, top to bottom. architecture: components and stores, optionally in frames per layer. mindmap: one central idea with links out to branches and sub-branches (a tree, no frames); it is laid out with branches on both sides."
         },
         "items": {
           "type": "array",

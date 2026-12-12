@@ -170,6 +170,18 @@ enregistrées en vidéo.
 
 ![L'animation du cycle de l'eau ouverte à côté de la conversation, en pause à l'étape 03, « Precipitation » : à gauche un grand numéro d'étape avec son titre, à droite un anneau de quatre repères avec un arc qui avance, et de la pluie qui tombe d'un nuage gris à l'intérieur, avec dessous la barre de lecture, la durée, un curseur avec un repère par scène, la boucle et « Save as video »](./docs/assets/screenshot-motion.webp)
 
+### Tableaux blancs
+
+Demandez un tableau blanc, un organigramme, une carte mentale, un tableau de
+rétro ou un schéma d’architecture, ou choisissez **Tableau blanc** sur
+l’accueil, et l’assistant le dessine à côté du chat : boîtes, post-it,
+cadres et flèches, disposés pour vous. Déplacez, redimensionnez, recolorez et
+écrivez vous-même, puis demandez-en plus : l’assistant voit vos changements
+et s’appuie dessus au lieu de les défaire. Sélectionnez quelques éléments
+pour ne poser de questions que sur eux. Les organigrammes Mermaid d’un chat
+s’ouvrent en tableau, et un tableau s’enregistre en image PNG ou SVG, en
+diagramme Mermaid ou en JSON.
+
 ### Des réponses tirées de vos propres documents
 
 **Documents** réunit des collections de vos fichiers (texte brut, Markdown, CSV, HTML,
@@ -566,7 +578,7 @@ Voir [`CHANGELOG.md`](./CHANGELOG.md) pour le détail de chaque version.
 
 ## État
 
-**v1.0.0-rc.42 — version candidate.** Les installateurs pour Windows, macOS (Apple
+**v1.0.0-rc.43 — version candidate.** Les installateurs pour Windows, macOS (Apple
 silicon et Intel) et Linux se trouvent sur la
 [page des versions](https://github.com/runningpixels/conduit/releases). Ils ne
 sont pas signés au niveau du système, si bien que le premier lancement affiche
@@ -605,6 +617,7 @@ C'est la version candidate de la 1.0 : tout ce qui suit fonctionne, et il reste
 | Tâches planifiées — une page pour les tâches, routines et flux planifiés ; création dans un formulaire ou dans une conversation ; chaque exécution en conversation, document ou fichier | Fonctionnel |
 | Commandes dans la conversation — tests, builds et git dans le dossier de la conversation ; Demander d'abord, Travailler dans ce dossier ou Accès complet ; Annuler les modifications de fichiers d'un tour ; serveurs de développement en arrière-plan | Fonctionnel, désactivé par défaut ; avec sandbox sous Windows uniquement |
 | Animations — des scènes qui bougent, avec une barre de lecture ; modifiées en le demandant ; enregistrées en MP4 ou en GIF animé | Fonctionnel ; enregistrement en vidéo sous Windows uniquement |
+| Tableaux blancs — dessinés en le demandant, modifiés à la main et en le demandant ; Mermaid en entrée et en sortie ; enregistrés en PNG, SVG ou JSON | Fonctionnel |
 | Utilisation de l'ordinateur — les agents exécutent des commandes et modifient des fichiers dans un dossier que vous choisissez, avec approbation, règles de commande et un onglet Autorisations | Fonctionnel, désactivé par défaut ; les commandes ne sont confinées au dossier que sous Windows |
 | Apps personnelles — enregistrer une page, neuf apps de départ, stockage par app, réglages, accès au modèle et limites d'utilisation ; installation sur l'ordinateur et ouverture dans sa propre fenêtre | Fonctionnel ; installation vérifiée sous Windows uniquement |
 | Exemples au premier lancement dans un nouveau profil | Fonctionnel |
@@ -612,7 +625,7 @@ C'est la version candidate de la 1.0 : tout ce qui suit fonctionne, et il reste
 | Export des présentations — HTML et PowerPoint sur toutes les plateformes, PDF sous Windows | Fonctionnel |
 | Accueil et navigation — zone de saisie, À vous, résultats récents, reprise, tuiles des espaces, barre regroupée, `Ctrl+1`…`9` | Fonctionnel |
 | Interface en huit langues | Fonctionnel |
-| Chaîne de mise à jour et de packaging, avec mises à jour automatiques facultatives | Fonctionnel — la 1.0.0-rc.42 est compilée, signée et publiée sur les quatre cibles ; la mise à jour a été vérifiée sur une vraie installation Windows, pas encore sur macOS ni Linux |
+| Chaîne de mise à jour et de packaging, avec mises à jour automatiques facultatives | Fonctionnel — la 1.0.0-rc.43 est compilée, signée et publiée sur les quatre cibles ; la mise à jour a été vérifiée sur une vraie installation Windows, pas encore sur macOS ni Linux |
 | Signature de code au niveau du système | Non fait — les bundles ne sont pas signés |
 | Synchronisation cloud / comptes | Non prévu dans ce dépôt |
 

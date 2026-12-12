@@ -160,6 +160,18 @@ se reproducen en la app, pero aún no se pueden guardar como vídeo.
 
 ![La animación del ciclo del agua abierta junto al chat, en pausa en el paso 03, «Precipitation»: a la izquierda un número de paso grande con su título y a la derecha un anillo con cuatro nodos y un arco que avanza, con lluvia cayendo de una nube gris dentro, y debajo la barra con reproducir, el tiempo, una línea de tiempo con una marca por escena, repetir y «Save as video»](./docs/assets/screenshot-motion.webp)
 
+### Pizarras
+
+Pide una pizarra, un diagrama de flujo, un mapa mental, un tablero de
+retrospectiva o un diagrama de arquitectura, o elige **Pizarra** en Inicio, y
+el asistente la dibuja junto al chat: cajas, notas adhesivas, marcos y
+flechas, ordenados automáticamente. Arrastra, cambia el tamaño, el color y el
+texto tú mismo y luego pide más: el asistente ve lo que cambiaste y lo
+aprovecha en vez de deshacerlo. Selecciona algunos elementos para preguntar
+solo por ellos. Los diagramas de flujo Mermaid de un chat se abren como
+pizarras, y una pizarra se guarda como imagen PNG o SVG, diagrama Mermaid o
+JSON.
+
 ### Respuestas a partir de tus propios documentos
 
 **Documentos** contiene colecciones de tus archivos (texto plano, Markdown, CSV, HTML,
@@ -525,7 +537,7 @@ Consulta [`CHANGELOG.md`](./CHANGELOG.md) para ver todo lo incluido en cada vers
 
 ## Estado
 
-**v1.0.0-rc.42 — versión candidata.** Los instaladores para Windows, macOS
+**v1.0.0-rc.43 — versión candidata.** Los instaladores para Windows, macOS
 (Apple silicon e Intel) y Linux están en la
 [página de versiones](https://github.com/runningpixels/conduit/releases). No
 están firmados por el sistema operativo, así que el primer arranque muestra un
@@ -564,6 +576,7 @@ falta es comprobarlo en instalaciones reales antes de darla por final.
 | Tareas programadas — una página para tareas, rutinas y flujos programados; se configuran en un formulario o en el chat; cada ejecución como chat, documento o archivo | Funciona |
 | Comandos en el chat — pruebas, compilaciones y git en la carpeta del chat; Preguntar antes, Trabajar en esta carpeta o Acceso total; Deshacer los cambios de archivos de un turno; servidores de desarrollo en segundo plano | Funciona, desactivado de forma predeterminada; con sandbox solo en Windows |
 | Animaciones — escenas en movimiento con barra de reproducción; se cambian pidiéndolo; se guardan como MP4 o GIF animado | Funciona; guardar como vídeo solo en Windows |
+| Pizarras — dibujadas pidiéndolo, editadas a mano y pidiéndolo; Mermaid de ida y vuelta; se guardan como PNG, SVG o JSON | Funciona |
 | Uso del ordenador — los agentes ejecutan comandos y cambian archivos en una carpeta que eliges, con aprobación, reglas de comandos y una pestaña Permisos | Funciona, desactivado de forma predeterminada; los comandos se confinan a la carpeta solo en Windows |
 | Apps personales — guardar una página, nueve apps de inicio, almacenamiento por app, ajustes, acceso al modelo y límites de uso; instalar en el equipo y abrir en su propia ventana | Funciona; la instalación solo se ha comprobado en Windows |
 | Ejemplos de primer uso en un perfil nuevo | Funciona |
@@ -571,7 +584,7 @@ falta es comprobarlo en instalaciones reales antes de darla por final.
 | Exportación de Diapositivas — HTML y PowerPoint en todas las plataformas, PDF en Windows | Funciona |
 | Inicio y navegación — campo de petición, te necesita, novedades, continúa donde lo dejaste, mosaicos de áreas, barra agrupada, `Ctrl+1`…`9` | Funciona |
 | Interfaz en ocho idiomas | Funciona |
-| Canal de actualización y empaquetado, con actualizaciones automáticas opcionales | Funciona — 1.0.0-rc.42 compilada, firmada y publicada en los cuatro destinos; la actualización se ha comprobado en una instalación real de Windows, aún no en macOS ni Linux |
+| Canal de actualización y empaquetado, con actualizaciones automáticas opcionales | Funciona — 1.0.0-rc.43 compilada, firmada y publicada en los cuatro destinos; la actualización se ha comprobado en una instalación real de Windows, aún no en macOS ni Linux |
 | Firma de código del SO | Sin hacer — los paquetes no están firmados |
 | Sincronización en la nube / cuentas | No previsto en este repositorio |
 

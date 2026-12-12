@@ -50,6 +50,18 @@ describe('editing a whiteboard', () => {
     expect(await screen.findByRole('toolbar')).toBeTruthy();
   });
 
+  it('publishes what is selected for the composer, and clears it when it goes', async () => {
+    const { getBoardSelection } = await import('../boardSelection');
+    const b = FIXTURES.flowchart;
+    const first = b.items.find((i) => i.type !== 'frame')!;
+    const view = render(<WhiteboardRenderer artifact={artifact(b)} onArtifactUpdated={() => {}} />);
+    fireEvent.click(view.container.querySelector(`.react-flow__node[data-id="${first.id}"]`)!);
+    await waitFor(() => expect(getBoardSelection()?.items.map((i) => i.id)).toEqual([first.id]));
+    expect(getBoardSelection()).toMatchObject({ artifactId: 'a1', title: b.title });
+    view.unmount();
+    expect(getBoardSelection()).toBeNull();
+  });
+
   it('is look-only while a turn is writing the board', () => {
     const { container } = render(<WhiteboardRenderer artifact={artifact(FIXTURES.flowchart)} onArtifactUpdated={() => {}} readOnly />);
     expect(screen.queryByRole('toolbar')).toBeNull();

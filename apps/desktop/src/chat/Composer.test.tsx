@@ -4,6 +4,7 @@ import { createRef, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import type { AppSettings } from '@conduit/config-schema';
 import { Composer, type ComposerHandle } from './Composer';
+import { clearBoardSelection, getBoardSelection, setBoardSelection } from '../artifacts/whiteboard/boardSelection';
 import { COMPOSER_MAX_HEIGHT_PX } from './composerTypes';
 import type { ConnectorPromptInfo, ConnectorResourceInfo } from '../ipc/contracts';
 
@@ -1627,5 +1628,28 @@ describe('Composer commands picker', () => {
   it('marks the chip when the chat has Full access', () => {
     renderComposer({ commands: { ...commands, level: 'full' as const }, onCommandsChange: vi.fn() });
     expect(screen.getByRole('button', { name: 'Commands' })).toHaveAttribute('data-full-access', 'true');
+  });
+  it('shows what is selected on the whiteboard as a chip, and its × drops it', () => {
+    act(() =>
+      setBoardSelection({
+        artifactId: 'b1',
+        title: 'Refund process',
+        items: [
+          { id: 's1', type: 'sticky', text: 'Slow' },
+          { id: 's2', type: 'sticky', text: 'Late' },
+          { id: 'x', type: 'box', text: 'Pay' },
+        ],
+      }),
+    );
+    try {
+      renderComposer();
+      const chip = screen.getByRole('group', { name: 'Active in this chat' }).querySelector('.composer-context-chip')!;
+      expect(chip).toHaveTextContent(/^3 items on Refund process×$/);
+      fireEvent.click(within(chip as HTMLElement).getByRole('button', { name: 'Don’t ask about the selection' }));
+      expect(getBoardSelection()).toBeNull();
+      expect(screen.queryByRole('group', { name: 'Active in this chat' })).toBeNull();
+    } finally {
+      clearBoardSelection();
+    }
   });
 });

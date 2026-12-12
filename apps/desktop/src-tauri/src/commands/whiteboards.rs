@@ -61,6 +61,63 @@ pub async fn save_whiteboard(
     Ok(SaveWhiteboardResult::Saved { artifact })
 }
 
+/// A board read from a Mermaid diagram ("Open as whiteboard"): the renderer
+/// parses the diagram into `create_whiteboard`'s arguments, and they go
+/// through the same checks as the model's, so ids, texts and frames obey the
+/// same rules.
+pub fn imported_board(title: &str, board: &Value) -> Board {
+    let title = board
+        .get("title")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+        .unwrap_or(title);
+    whiteboard::ops::create(
+        title,
+        board.get("direction").and_then(Value::as_str),
+        board.get("items"),
+        board.get("links"),
+    )
+    .board
+}
+
+/// Create a whiteboard in `conversation_id` from a parsed Mermaid diagram.
+/// `title` is used when the diagram has none.
+#[tauri::command]
+pub async fn import_whiteboard(
+    state: State<'_, AppState>,
+    conversation_id: String,
+    title: String,
+    board: Value,
+    source_message_id: Option<String>,
+) -> Result<Artifact, String> {
+    let board = imported_board(&title, &board);
+    if board.items.is_empty() {
+        return Err("This diagram has nothing to put on a whiteboard.".to_string());
+    }
+    let artifact = artifacts::create(
+        &state.db,
+        &conversation_id,
+        whiteboard::ARTIFACT_KIND,
+        Some(board.title.as_str()),
+        source_message_id.as_deref(),
+    )
+    .await
+    .map_err(|e| e.to_string())?;
+    artifacts::set_content(
+        &state.db,
+        &state.paths.artifacts,
+        &state.encryption,
+        &artifact.id,
+        Some(whiteboard::ARTIFACT_MIME),
+        &ArtifactContent::Json {
+            json: board.to_value(),
+        },
+    )
+    .await
+    .map_err(|e| e.to_string())
+}
+
 /// What a whiteboard is saved as. PNG and SVG are drawn by the canvas (it
 /// knows the fonts and theme colours); Mermaid is written by the renderer
 /// from the board; JSON is the stored board itself.
@@ -180,6 +237,32 @@ pub async fn export_whiteboard(
 mod tests {
     use super::*;
     use crate::whiteboard::spec::Direction;
+
+    #[test]
+    fn imported_boards_go_through_the_model_checks() {
+        let parsed = serde_json::json!({
+            "direction": "LR",
+            "items": [
+                { "id": "api", "type": "frame", "text": "API" },
+                { "id": "gw", "type": "box", "text": "Gateway", "parent": "api" },
+                { "id": "Bad Id", "type": "hexagon", "text": "Odd" },
+            ],
+            "links": [{ "from": "gw", "to": "Bad Id", "label": "calls" }],
+        });
+        let board = imported_board("Diagram", &parsed);
+        assert_eq!(board.title, "Diagram");
+        assert_eq!(board.direction, Direction::LR);
+        assert_eq!(board.rev, 1);
+        assert_eq!(board.items.len(), 3);
+        assert_eq!(board.item("gw").unwrap().parent.as_deref(), Some("api"));
+        // Rust re-slugs a bad id and points the link at it.
+        let odd = board.items.iter().find(|i| i.text == "Odd").unwrap();
+        assert_eq!(board.links[0].to, odd.id);
+
+        let titled =
+            serde_json::json!({ "title": " Order flow ", "items": [{ "id": "a", "text": "A" }] });
+        assert_eq!(imported_board("Diagram", &titled).title, "Order flow");
+    }
 
     #[test]
     fn json_is_the_stored_board_without_the_model_notes() {

@@ -4,7 +4,7 @@
 /// text. JSON is written by Rust from the stored board.
 
 import { layoutBoard, wrapText, type LaidOutBoard, type LaidOutItem, type Side } from './boardLayout';
-import { wirePath, type Pt, type Rect } from './wireRoute';
+import { polylineOf, wirePath, type Pt, type Rect } from './wireRoute';
 import { ITEM_COLORS, type Board, type BoardItem, type ItemColor } from './types';
 
 export interface Swatch {
@@ -186,17 +186,24 @@ function labelText(label: string): { text: string; w: number } {
  * frame titles, wire labels.
  */
 export function boardSvg(laid: LaidOutBoard, palette: Palette, title = ''): { svg: string; width: number; height: number } {
+  // Wires routed around cards, and their labels, can reach past the cards:
+  // the picture grows to hold them.
   const b = laid.bounds;
-  const ox = b.x - PAD;
-  const oy = b.y - PAD;
-  const width = Math.ceil(b.w + 2 * PAD);
-  const height = Math.ceil(b.h + 2 * PAD);
+  let minX = b.x;
+  let minY = b.y;
+  let maxX = b.x + b.w;
+  let maxY = b.y + b.h;
+  const reach = (x: number, y: number) => {
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  };
   const frames = laid.items.filter((l) => l.item.type === 'frame');
   const cards = laid.items.filter((l) => l.item.type !== 'frame');
   const rect = (l: LaidOutItem): Rect => ({ x: l.x, y: l.y, w: l.w, h: l.h });
 
   const parts: string[] = [];
-  parts.push(`<rect x="${n(ox)}" y="${n(oy)}" width="${width}" height="${height}" fill="${palette.bg}"/>`);
   for (const f of frames) {
     const s = swatchOf(f.item, palette);
     parts.push(`<rect x="${n(f.x)}" y="${n(f.y)}" width="${n(f.w)}" height="${n(f.h)}" rx="${RADIUS.lg}" fill="${mix(s.fill, 0.4, palette.bg)}" stroke="${s.line}" stroke-width="1.5"/>`);
@@ -212,10 +219,13 @@ export function boardSvg(laid: LaidOutBoard, palette: Palette, title = ''): { sv
     const dash = link.link.style === 'dashed' ? ' stroke-dasharray="6 5"' : '';
     const end = arrow === 'end' || arrow === 'both' ? ' marker-end="url(#wb-arrow)"' : '';
     const start = arrow === 'both' ? ' marker-start="url(#wb-arrow)"' : '';
+    for (const p of polylineOf(d)) reach(p.x, p.y);
     parts.push(`<path d="${d}" fill="none" stroke="${palette.ink3}" stroke-width="1.5"${dash}${end}${start}/>`);
     if (link.link.label) {
       const { text, w } = labelText(link.link.label);
       const h = LABEL_FONT * 1.3 + 4;
+      reach(label.x - w / 2, label.y - h / 2);
+      reach(label.x + w / 2, label.y + h / 2);
       labels.push(
         `<rect x="${n(label.x - w / 2)}" y="${n(label.y - h / 2)}" width="${n(w)}" height="${n(h)}" rx="${RADIUS.xs}" fill="${palette.bg}"/>` +
           `<text x="${n(label.x)}" y="${n(label.y + LABEL_FONT * 0.35)}" font-size="${LABEL_FONT}" fill="${palette.ink2}" text-anchor="middle">${esc(text)}</text>`,
@@ -233,6 +243,11 @@ export function boardSvg(laid: LaidOutBoard, palette: Palette, title = ''): { sv
     );
   }
   parts.push(...labels);
+  const ox = Math.floor(minX - PAD);
+  const oy = Math.floor(minY - PAD);
+  const width = Math.ceil(maxX + PAD - ox);
+  const height = Math.ceil(maxY + PAD - oy);
+  parts.unshift(`<rect x="${n(ox)}" y="${n(oy)}" width="${width}" height="${height}" fill="${palette.bg}"/>`);
 
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${n(ox)} ${n(oy)} ${width} ${height}" font-family="${esc(palette.font)}">` +

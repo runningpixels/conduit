@@ -7,6 +7,36 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+Ask for a whiteboard and Conduit draws one you can move around and edit:
+sticky notes, flowcharts, mind maps and architecture diagrams.
+
+### Added
+
+- **Whiteboards.** Ask for a whiteboard, a flowchart, a mind map, a retro
+  board or an architecture diagram, in any of Conduit's languages, and the
+  assistant draws it in the document panel: boxes, sticky notes, frames and
+  arrows, laid out for you. Ask for changes in the chat ("add a Finance
+  branch") and only what you asked about changes.
+- **Edit boards yourself.** Drag, resize and recolour items, double-click to
+  type, draw arrows from an item's edge, and add sticky notes, boxes, text or
+  frames from the toolbar, with undo and redo. Your changes save as you go,
+  and the assistant sees what you changed, so it builds on your edits instead
+  of undoing them. **Tidy up** lays the board out again.
+- **Arrows around items.** Arrows go around cards instead of behind them.
+- **Save a board** as a PNG or SVG picture, a Mermaid diagram or JSON, from
+  the board's menu.
+- **Open as whiteboard.** Mermaid flowcharts in a chat get a button that
+  turns the diagram into a board you can edit.
+- **Ask about part of a board.** Select items on a board and your next
+  message is about just those items.
+- **Board kinds.** Retros start with columns for what went well, what to
+  improve and actions; mind maps spread their branches on both sides of the
+  central idea.
+- **Whiteboard on Home.** Pick **Whiteboard** under "Make something new" and
+  describe the board.
+- **An example board.** New profiles start with a mind map for planning a
+  birthday party among the examples.
+
 ## [1.0.0-rc.42] - 2026-12-07
 
 Ask for an animation and Conduit makes one you can play, scrub and, on

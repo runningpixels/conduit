@@ -160,6 +160,51 @@
       "text4": "Rivers carry the water back to the sea, and the cycle starts again."
     }
   },
+  "whiteboardChat": {
+    "title": "Birthday party, mapped out",
+    "user": "Help me plan a birthday party for my sister, as a mind map.",
+    "assistant": "Here's a mind map for the party: five areas with a few ideas under each. Drag things around, add your own notes, or ask me to fill in a branch.",
+    "documentTitle": "Birthday party plan",
+    "centre": "Birthday party",
+    "branches": [
+      {
+        "text": "Guests",
+        "ideas": [
+          "Send invitations",
+          "Ask about allergies"
+        ]
+      },
+      {
+        "text": "Place",
+        "ideas": [
+          "Living room or park?",
+          "Plan B if it rains"
+        ]
+      },
+      {
+        "text": "Food",
+        "ideas": [
+          "Cake",
+          "Snacks and drinks",
+          "Order pizza"
+        ]
+      },
+      {
+        "text": "Music",
+        "ideas": [
+          "Party playlist",
+          "Borrow a speaker"
+        ]
+      },
+      {
+        "text": "Games",
+        "ideas": [
+          "Quiz about her",
+          "Photo corner"
+        ]
+      }
+    ]
+  },
   "briefing": {
     "name": "Morning briefing",
     "description": "Reads the top stories from two sites and writes a briefing with links and why each one matters to you.",

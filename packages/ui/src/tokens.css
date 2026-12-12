@@ -188,6 +188,7 @@
   --area-workflows: #6ee7a0;
   --area-research: #7cc4ff;
   --area-motion: #ff8a65;
+  --area-whiteboard: #e8d44d;
   /* Whiteboard colours (artifacts/whiteboard): fill, border, text on the fill. */
   --wb-gray-fill: #232836;
   --wb-gray-line: #6a7390;
@@ -481,6 +482,7 @@ html[lang^="zh-CN"] {
   --area-workflows: #147739;
   --area-research: #1767b8;
   --area-motion: #b42318;
+  --area-whiteboard: #735f00;
   /* Whiteboard colours (artifacts/whiteboard): fill, border, text on the fill. */
   --wb-gray-fill: #f1f2f8;
   --wb-gray-line: #6b7390;

@@ -160,6 +160,51 @@
       "text4": "Flüsse bringen das Wasser zurück ins Meer, und der Kreislauf beginnt von vorn."
     }
   },
+  "whiteboardChat": {
+    "title": "Geburtstagsfeier als Mindmap",
+    "user": "Hilf mir, eine Geburtstagsfeier für meine Schwester zu planen, als Mindmap.",
+    "assistant": "Hier ist eine Mindmap für die Feier: fünf Bereiche mit ein paar Ideen darunter. Verschiebe Dinge, ergänze eigene Notizen oder bitte mich, einen Zweig auszufüllen.",
+    "documentTitle": "Plan für die Geburtstagsfeier",
+    "centre": "Geburtstagsfeier",
+    "branches": [
+      {
+        "text": "Gäste",
+        "ideas": [
+          "Einladungen verschicken",
+          "Nach Allergien fragen"
+        ]
+      },
+      {
+        "text": "Ort",
+        "ideas": [
+          "Wohnzimmer oder Park?",
+          "Plan B bei Regen"
+        ]
+      },
+      {
+        "text": "Essen",
+        "ideas": [
+          "Kuchen",
+          "Snacks und Getränke",
+          "Pizza bestellen"
+        ]
+      },
+      {
+        "text": "Musik",
+        "ideas": [
+          "Party-Playlist",
+          "Lautsprecher leihen"
+        ]
+      },
+      {
+        "text": "Spiele",
+        "ideas": [
+          "Quiz über sie",
+          "Fotoecke"
+        ]
+      }
+    ]
+  },
   "briefing": {
     "name": "Morgen-Briefing",
     "description": "Liest die wichtigsten Meldungen von zwei Websites und schreibt ein Briefing mit Links und dem, was jede für dich bedeutet.",

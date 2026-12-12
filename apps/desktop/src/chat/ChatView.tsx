@@ -392,8 +392,9 @@ interface ChatViewProps {
   pendingSendResearch?: boolean;
   /// What the pending text asks to make (Home's maker tiles): `create` gives
   /// the turn the document tools, `image` the image tools, `motion` the
-  /// document tools and the motion contract, in any language.
-  pendingSendMake?: 'create' | 'image' | 'motion' | null;
+  /// document tools and the motion contract, `whiteboard` the whiteboard
+  /// tools, in any language.
+  pendingSendMake?: 'create' | 'image' | 'motion' | 'whiteboard' | null;
   /// An agent to pick in the composer (an agent card's "Ask"), once.
   pendingAgent?: { id: string; name: string } | null;
   /// Clear `pendingAgent` after it has been picked.
@@ -998,6 +999,8 @@ interface HandleSendOverride {
   image?: boolean;
   /** The turn asks for a motion page whatever its wording or language. */
   motion?: boolean;
+  /** The turn asks for a whiteboard whatever its wording (Home's tile). */
+  whiteboard?: boolean;
   /** Write this reply further instead of answering a new message: the last
    *  reply, cut off at the output limit. `text` is then the question it
    *  answers (it picks the turn's tools), and no user turn is added. */
@@ -1110,6 +1113,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
     toolSettings: Parameters<typeof selectBuiltinTurnTools>[1],
     intent?: DocumentTurnIntent,
     imageOverride?: boolean,
+    whiteboardOverride?: boolean,
   ): ToolDefinition[] => {
     // Folder access off for this chat: no workspace tool, even with a Settings default.
     const turnSettings = { ...toolSettings, chatWorkspaceDisabled: workspaceOffForChat };
@@ -1126,6 +1130,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
           undefined,
           hasSpreadsheetInScope(artifacts, activeArtifact),
           hasWhiteboardInScope(artifacts, activeArtifact),
+          whiteboardOverride,
         ).tools;
   };
   const [turns, setTurns] = useState<ChatTurn[]>([]);
@@ -1178,6 +1183,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
     intent?: DocumentTurnIntent;
     image?: boolean;
     motion?: boolean;
+    whiteboard?: boolean;
   } | null>(null);
   /** Set when the load consumed `pendingSendText` for this conversation. */
   const pendingConsumedForRef = useRef<string | null>(null);
@@ -1692,6 +1698,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
               ...(pendingSendResearchRef.current ? { research: true } : {}),
               ...(pendingSendMakeRef.current === 'create' ? { intent: 'create' as const } : {}),
               ...(pendingSendMakeRef.current === 'motion' ? { intent: 'create' as const, motion: true } : {}),
+              ...(pendingSendMakeRef.current === 'whiteboard' ? { whiteboard: true } : {}),
               ...(pendingSendMakeRef.current === 'image' ? { image: true } : {}),
             });
           }
@@ -2247,6 +2254,8 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
     everyIntent = false,
     /** The turn's settings: the chat's, or with the model Retry picked. */
     turnSettings: AppSettings = settings,
+    /** Home's Whiteboard tile: the board tools whatever the wording. */
+    whiteboardOverride?: boolean,
   ): Promise<ToolDefinition[]> {
     const connectorTools = await loadConnectorToolDefinitions();
     // t0-8 M4: override the raw persisted flag with the effective (session
@@ -2259,7 +2268,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
             selectTurnTools(prompt, toolSettings, each, true),
           ),
         )
-      : selectTurnTools(prompt, toolSettings, intent, imageOverride);
+      : selectTurnTools(prompt, toolSettings, intent, imageOverride, whiteboardOverride);
     // Local web_search only when this turn resolved to local — never alongside
     // ProviderRequest.web_search (same name). Hosted turns still get web_fetch,
     // and so does a normal chat's turn that does not search, whenever web
@@ -2662,6 +2671,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
       override?.image || pickedIdea?.needs.includes('imageGen'),
       Boolean(agent),
       turnSettings,
+      override?.whiteboard,
     );
     const followUpArtifact = await resolveFollowUpArtifactContext(
       priorHistory,

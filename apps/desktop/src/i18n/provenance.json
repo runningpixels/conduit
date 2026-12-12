@@ -4063,7 +4063,11 @@
     "app.status.whiteboardImportFailed": "4654704e700c67f94ad6d0eda80bceda42c6d2ff",
     "chat.composer.chips.boardSelection": "5997a71d1631998cafb89667c90f1dead9450f31",
     "chat.composer.chips.boardSelectionTitle": "04b57dd5bdc270c2dfd3a386c3a9db78a2d3844c",
-    "chat.composer.chips.removeBoardSelection": "194be7637023c087fa3bf6ae2ec97e23d1b85bc3"
+    "chat.composer.chips.removeBoardSelection": "194be7637023c087fa3bf6ae2ec97e23d1b85bc3",
+    "home.make.whiteboard.hint": "0ad61358eeb7299c6c549b8394ea2e5fd4cf07f1",
+    "home.make.whiteboard.name": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "home.make.whiteboard.placeholder": "ac40e37c9984a04c4192fe7e21dcdbe450d8da41",
+    "home.make.whiteboard.prefix": "8ce4ad20878ebb0eed64588e4205ca0bf3cd4c31"
   },
   "es": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -8129,7 +8133,11 @@
     "app.status.whiteboardImportFailed": "4654704e700c67f94ad6d0eda80bceda42c6d2ff",
     "chat.composer.chips.boardSelection": "5997a71d1631998cafb89667c90f1dead9450f31",
     "chat.composer.chips.boardSelectionTitle": "04b57dd5bdc270c2dfd3a386c3a9db78a2d3844c",
-    "chat.composer.chips.removeBoardSelection": "194be7637023c087fa3bf6ae2ec97e23d1b85bc3"
+    "chat.composer.chips.removeBoardSelection": "194be7637023c087fa3bf6ae2ec97e23d1b85bc3",
+    "home.make.whiteboard.hint": "0ad61358eeb7299c6c549b8394ea2e5fd4cf07f1",
+    "home.make.whiteboard.name": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "home.make.whiteboard.placeholder": "ac40e37c9984a04c4192fe7e21dcdbe450d8da41",
+    "home.make.whiteboard.prefix": "8ce4ad20878ebb0eed64588e4205ca0bf3cd4c31"
   },
   "fr": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -12195,7 +12203,11 @@
     "app.status.whiteboardImportFailed": "4654704e700c67f94ad6d0eda80bceda42c6d2ff",
     "chat.composer.chips.boardSelection": "5997a71d1631998cafb89667c90f1dead9450f31",
     "chat.composer.chips.boardSelectionTitle": "04b57dd5bdc270c2dfd3a386c3a9db78a2d3844c",
-    "chat.composer.chips.removeBoardSelection": "194be7637023c087fa3bf6ae2ec97e23d1b85bc3"
+    "chat.composer.chips.removeBoardSelection": "194be7637023c087fa3bf6ae2ec97e23d1b85bc3",
+    "home.make.whiteboard.hint": "0ad61358eeb7299c6c549b8394ea2e5fd4cf07f1",
+    "home.make.whiteboard.name": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "home.make.whiteboard.placeholder": "ac40e37c9984a04c4192fe7e21dcdbe450d8da41",
+    "home.make.whiteboard.prefix": "8ce4ad20878ebb0eed64588e4205ca0bf3cd4c31"
   },
   "ja": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -16261,7 +16273,11 @@
     "app.status.whiteboardImportFailed": "4654704e700c67f94ad6d0eda80bceda42c6d2ff",
     "chat.composer.chips.boardSelection": "5997a71d1631998cafb89667c90f1dead9450f31",
     "chat.composer.chips.boardSelectionTitle": "04b57dd5bdc270c2dfd3a386c3a9db78a2d3844c",
-    "chat.composer.chips.removeBoardSelection": "194be7637023c087fa3bf6ae2ec97e23d1b85bc3"
+    "chat.composer.chips.removeBoardSelection": "194be7637023c087fa3bf6ae2ec97e23d1b85bc3",
+    "home.make.whiteboard.hint": "0ad61358eeb7299c6c549b8394ea2e5fd4cf07f1",
+    "home.make.whiteboard.name": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "home.make.whiteboard.placeholder": "ac40e37c9984a04c4192fe7e21dcdbe450d8da41",
+    "home.make.whiteboard.prefix": "8ce4ad20878ebb0eed64588e4205ca0bf3cd4c31"
   },
   "ko": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -20327,7 +20343,11 @@
     "app.status.whiteboardImportFailed": "4654704e700c67f94ad6d0eda80bceda42c6d2ff",
     "chat.composer.chips.boardSelection": "5997a71d1631998cafb89667c90f1dead9450f31",
     "chat.composer.chips.boardSelectionTitle": "04b57dd5bdc270c2dfd3a386c3a9db78a2d3844c",
-    "chat.composer.chips.removeBoardSelection": "194be7637023c087fa3bf6ae2ec97e23d1b85bc3"
+    "chat.composer.chips.removeBoardSelection": "194be7637023c087fa3bf6ae2ec97e23d1b85bc3",
+    "home.make.whiteboard.hint": "0ad61358eeb7299c6c549b8394ea2e5fd4cf07f1",
+    "home.make.whiteboard.name": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "home.make.whiteboard.placeholder": "ac40e37c9984a04c4192fe7e21dcdbe450d8da41",
+    "home.make.whiteboard.prefix": "8ce4ad20878ebb0eed64588e4205ca0bf3cd4c31"
   },
   "pt-BR": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -24393,7 +24413,11 @@
     "app.status.whiteboardImportFailed": "4654704e700c67f94ad6d0eda80bceda42c6d2ff",
     "chat.composer.chips.boardSelection": "5997a71d1631998cafb89667c90f1dead9450f31",
     "chat.composer.chips.boardSelectionTitle": "04b57dd5bdc270c2dfd3a386c3a9db78a2d3844c",
-    "chat.composer.chips.removeBoardSelection": "194be7637023c087fa3bf6ae2ec97e23d1b85bc3"
+    "chat.composer.chips.removeBoardSelection": "194be7637023c087fa3bf6ae2ec97e23d1b85bc3",
+    "home.make.whiteboard.hint": "0ad61358eeb7299c6c549b8394ea2e5fd4cf07f1",
+    "home.make.whiteboard.name": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "home.make.whiteboard.placeholder": "ac40e37c9984a04c4192fe7e21dcdbe450d8da41",
+    "home.make.whiteboard.prefix": "8ce4ad20878ebb0eed64588e4205ca0bf3cd4c31"
   },
   "zh-CN": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -28459,6 +28483,10 @@
     "app.status.whiteboardImportFailed": "4654704e700c67f94ad6d0eda80bceda42c6d2ff",
     "chat.composer.chips.boardSelection": "5997a71d1631998cafb89667c90f1dead9450f31",
     "chat.composer.chips.boardSelectionTitle": "04b57dd5bdc270c2dfd3a386c3a9db78a2d3844c",
-    "chat.composer.chips.removeBoardSelection": "194be7637023c087fa3bf6ae2ec97e23d1b85bc3"
+    "chat.composer.chips.removeBoardSelection": "194be7637023c087fa3bf6ae2ec97e23d1b85bc3",
+    "home.make.whiteboard.hint": "0ad61358eeb7299c6c549b8394ea2e5fd4cf07f1",
+    "home.make.whiteboard.name": "8d994d20877ed09bc1da6f039ec1d4b0a24c3d8d",
+    "home.make.whiteboard.placeholder": "ac40e37c9984a04c4192fe7e21dcdbe450d8da41",
+    "home.make.whiteboard.prefix": "8ce4ad20878ebb0eed64588e4205ca0bf3cd4c31"
   }
 }

@@ -4,7 +4,7 @@
 
 import { useId, type ReactNode } from 'react';
 import { useT } from '../i18n';
-import { FileIcon, ImageIcon, MotionIcon, SheetIcon, SlidesIcon, WindowIcon, WritingIcon } from '../icons';
+import { BoardIcon, FileIcon, ImageIcon, MotionIcon, SheetIcon, SlidesIcon, WindowIcon, WritingIcon } from '../icons';
 import { MAKE_KINDS, type MakeKind } from './makeKinds';
 
 export const MAKE_ICONS: Record<MakeKind, ReactNode> = {
@@ -15,6 +15,7 @@ export const MAKE_ICONS: Record<MakeKind, ReactNode> = {
   sheet: <SheetIcon />,
   image: <ImageIcon />,
   motion: <MotionIcon />,
+  whiteboard: <BoardIcon />,
 };
 
 export interface MakeTilesProps {

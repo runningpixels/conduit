@@ -160,6 +160,51 @@
       "text4": "Les rivières ramènent l'eau à la mer, et le cycle recommence."
     }
   },
+  "whiteboardChat": {
+    "title": "Fête d’anniversaire en carte mentale",
+    "user": "Aide-moi à organiser une fête d’anniversaire pour ma sœur, sous forme de carte mentale.",
+    "assistant": "Voici une carte mentale pour la fête : cinq thèmes avec quelques idées pour chacun. Déplacez les éléments, ajoutez vos notes ou demandez-moi de compléter une branche.",
+    "documentTitle": "Plan de la fête d’anniversaire",
+    "centre": "Fête d’anniversaire",
+    "branches": [
+      {
+        "text": "Invités",
+        "ideas": [
+          "Envoyer les invitations",
+          "Demander les allergies"
+        ]
+      },
+      {
+        "text": "Lieu",
+        "ideas": [
+          "Salon ou parc ?",
+          "Plan B s’il pleut"
+        ]
+      },
+      {
+        "text": "Repas",
+        "ideas": [
+          "Gâteau",
+          "Apéritif et boissons",
+          "Commander des pizzas"
+        ]
+      },
+      {
+        "text": "Musique",
+        "ideas": [
+          "Playlist de la fête",
+          "Emprunter une enceinte"
+        ]
+      },
+      {
+        "text": "Jeux",
+        "ideas": [
+          "Quiz sur elle",
+          "Coin photo"
+        ]
+      }
+    ]
+  },
   "briefing": {
     "name": "Briefing matinal",
     "description": "Lit les principales actualités de deux sites et rédige un briefing avec les liens et pourquoi chacune vous concerne.",

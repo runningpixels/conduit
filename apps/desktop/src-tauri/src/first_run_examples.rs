@@ -2,8 +2,8 @@
 //! of empty pages. When onboarding finishes on an empty profile, Conduit adds
 //! the World weather app, the chat it came from, a deck about how language
 //! models work with its chat, a rainy-day plan, an animation of the water
-//! cycle, and the Morning briefing with one result waiting, all in the
-//! language the user picked.
+//! cycle, a mind map for a birthday party, and the Morning briefing with one
+//! result waiting, all in the language the user picked.
 //!
 //! Everything is written ahead of time (`first_run/<locale>.json`) and stored
 //! through the usual repository functions, so it needs no API key and looks
@@ -58,7 +58,68 @@ pub struct Content {
     pub deck: DeckContent,
     pub rainy_chat: Chat,
     pub motion_chat: MotionChat,
+    pub whiteboard_chat: WhiteboardChat,
     pub briefing: Briefing,
+}
+
+/// The whiteboard example: a chat that made a mind map for planning a
+/// birthday party. The board is built through `create_whiteboard`'s own
+/// checks, as the model's would be.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WhiteboardChat {
+    pub title: String,
+    pub user: String,
+    pub assistant: String,
+    pub document_title: String,
+    /// The idea in the middle.
+    pub centre: String,
+    pub branches: Vec<Branch>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Branch {
+    pub text: String,
+    pub ideas: Vec<String>,
+}
+
+/// One colour per branch, its ideas the same colour.
+const BRANCH_COLORS: [&str; 5] = ["coral", "blue", "green", "violet", "teal"];
+
+impl WhiteboardChat {
+    /// The mind map, with its problems if the text broke a board rule.
+    pub fn board(&self) -> Result<crate::whiteboard::spec::Board, String> {
+        let mut items = vec![json!({ "id": "centre", "type": "ellipse", "text": self.centre })];
+        let mut links = Vec::new();
+        for (b, branch) in self.branches.iter().enumerate() {
+            let id = format!("b{}", b + 1);
+            let color = BRANCH_COLORS[b % BRANCH_COLORS.len()];
+            items.push(json!({ "id": id, "type": "rounded", "text": branch.text, "color": color }));
+            links.push(json!({ "from": "centre", "to": id }));
+            for (i, idea) in branch.ideas.iter().enumerate() {
+                let idea_id = format!("{id}-{}", i + 1);
+                items
+                    .push(json!({ "id": idea_id, "type": "sticky", "text": idea, "color": color }));
+                links.push(json!({ "from": id, "to": idea_id }));
+            }
+        }
+        let applied = crate::whiteboard::ops::create_from(
+            &self.document_title,
+            None,
+            Some("mindmap"),
+            Some(&Value::Array(items)),
+            Some(&Value::Array(links)),
+        );
+        if applied.problems.is_empty() {
+            Ok(applied.board)
+        } else {
+            Err(format!(
+                "The whiteboard example breaks board rules: {}",
+                applied.problems.join("; ")
+            ))
+        }
+    }
 }
 
 /// The animation example: a chat that made a motion page about the water
@@ -277,6 +338,7 @@ async fn add_all(
     add_deck(state, request, content, added).await?;
     add_rainy_chat(state, content, added).await?;
     add_motion_chat(state, request, content, added).await?;
+    add_whiteboard_chat(state, content, added).await?;
     add_briefing(state, request, content, added).await?;
     Ok(())
 }
@@ -305,6 +367,49 @@ async fn add_motion_chat(
     )
     .await?;
     record(&state.db, added, "chat", &conversation).await
+}
+
+async fn add_whiteboard_chat(
+    state: &AppState,
+    content: &Content,
+    added: &mut Vec<ExampleItem>,
+) -> Result<(), String> {
+    let example = &content.whiteboard_chat;
+    let board = example.board()?;
+    let pool = &state.db;
+    let conversation = conversations::create(pool, Some(&example.title))
+        .await
+        .map_err(|e| e.to_string())?;
+    let assistant = write_exchange(
+        pool,
+        &conversation.id,
+        &example.user,
+        &example.assistant,
+        Some(crate::agent_tools::CREATE_WHITEBOARD_TOOL),
+    )
+    .await?;
+    let artifact = artifacts::create(
+        pool,
+        &conversation.id,
+        crate::whiteboard::ARTIFACT_KIND,
+        Some(board.title.as_str()),
+        Some(&assistant),
+    )
+    .await
+    .map_err(|e| e.to_string())?;
+    artifacts::set_content(
+        pool,
+        &state.paths.artifacts,
+        &state.encryption,
+        &artifact.id,
+        Some(crate::whiteboard::ARTIFACT_MIME),
+        &ArtifactContent::Json {
+            json: board.to_value(),
+        },
+    )
+    .await
+    .map_err(|e| e.to_string())?;
+    record(pool, added, "chat", &conversation.id).await
 }
 
 async fn record(
@@ -859,6 +964,27 @@ mod tests {
                         "{locale}"
                     );
                     assert!(!page.contains("{{"), "{locale}");
+                }
+                Err(e) => problems.push(format!("{locale}: {e}")),
+            }
+            match content.whiteboard_chat.board() {
+                Ok(board) => {
+                    assert_eq!(
+                        board.template,
+                        Some(crate::whiteboard::spec::Template::Mindmap),
+                        "{locale}"
+                    );
+                    assert_eq!(content.whiteboard_chat.branches.len(), 5, "{locale}");
+                    // Every text whole: none clipped by the board's limits.
+                    for branch in &content.whiteboard_chat.branches {
+                        assert!((2..=3).contains(&branch.ideas.len()), "{locale}");
+                        for text in branch.ideas.iter().chain([&branch.text]) {
+                            assert!(
+                                board.items.iter().any(|i| &i.text == text),
+                                "{locale}: {text}"
+                            );
+                        }
+                    }
                 }
                 Err(e) => problems.push(format!("{locale}: {e}")),
             }

@@ -160,6 +160,51 @@
       "text4": "Los ríos llevan el agua de vuelta al mar, y el ciclo vuelve a empezar."
     }
   },
+  "whiteboardChat": {
+    "title": "Fiesta de cumpleaños, en un mapa",
+    "user": "Ayúdame a planear una fiesta de cumpleaños para mi hermana, como mapa mental.",
+    "assistant": "Aquí tienes un mapa mental para la fiesta: cinco áreas con algunas ideas en cada una. Mueve las cosas, añade tus notas o pídeme que complete una rama.",
+    "documentTitle": "Plan de la fiesta de cumpleaños",
+    "centre": "Fiesta de cumpleaños",
+    "branches": [
+      {
+        "text": "Invitados",
+        "ideas": [
+          "Enviar invitaciones",
+          "Preguntar por alergias"
+        ]
+      },
+      {
+        "text": "Lugar",
+        "ideas": [
+          "¿Salón o parque?",
+          "Plan B si llueve"
+        ]
+      },
+      {
+        "text": "Comida",
+        "ideas": [
+          "Pastel",
+          "Picoteo y bebidas",
+          "Pedir pizza"
+        ]
+      },
+      {
+        "text": "Música",
+        "ideas": [
+          "Lista de canciones",
+          "Pedir un altavoz"
+        ]
+      },
+      {
+        "text": "Juegos",
+        "ideas": [
+          "Concurso sobre ella",
+          "Rincón de fotos"
+        ]
+      }
+    ]
+  },
   "briefing": {
     "name": "Resumen matutino",
     "description": "Lee las noticias principales de dos sitios y escribe un resumen con enlaces y por qué te importa cada una.",

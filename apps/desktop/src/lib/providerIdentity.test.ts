@@ -39,6 +39,7 @@ describe('providerHueId', () => {
       'nebius',
       'chutes',
       'siliconflow',
+      'aimlapi',
       'venice',
       'cohere',
       'llamacpp',

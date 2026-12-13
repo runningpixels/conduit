@@ -2047,6 +2047,8 @@
   "settings.webSearch.intro": "Use <strong>Search source</strong> to choose provider-hosted search or {appName}’s local backend (Exa, Tavily, Brave, SearXNG or DuckDuckGo). Exa works without a key. Provider-hosted search may incur provider cost. The search icon in the composer turns search on for the chat until you turn it off. While web search is enabled, the model can also open a public web page you name in any chat, without the search icon.",
   "settings.webSearch.localBackend.brave.help": "Live results. Needs a Brave Search API key.",
   "settings.webSearch.localBackend.brave.label": "Brave Search",
+  "settings.webSearch.localBackend.aimlapi.help": "Live results. Needs an AI/ML API key; each search is billed to that account (about a cent, capped at 5 cents).",
+  "settings.webSearch.localBackend.aimlapi.label": "AI/ML API",
   "settings.webSearch.localBackend.duckduckgo.help": "No API key. Encyclopedic snippets — not a live web crawl.",
   "settings.webSearch.localBackend.duckduckgo.label": "DuckDuckGo Instant Answer",
   "settings.webSearch.localBackend.exa.help": "Live web results with no setup: free and rate-limited without a key. Queries go to Exa, which may keep them under its terms.",

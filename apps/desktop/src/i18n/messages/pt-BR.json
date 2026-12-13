@@ -2047,6 +2047,8 @@
   "settings.webSearch.intro": "Use <strong>Fonte de busca</strong> para escolher entre a busca hospedada pelo provedor ou o backend local do {appName} (Exa, Tavily, Brave, SearXNG ou DuckDuckGo). O Exa funciona sem chave. A busca hospedada pelo provedor pode gerar custo do provedor. O ícone de busca no campo de mensagem ativa a busca para o chat até você desativá-la. Enquanto a busca na web estiver ativada, o modelo também pode abrir em qualquer chat uma página web pública que você indicar, sem o ícone de busca.",
   "settings.webSearch.localBackend.brave.help": "Resultados ao vivo. Exige uma chave de API do Brave Search.",
   "settings.webSearch.localBackend.brave.label": "Brave Search",
+  "settings.webSearch.localBackend.aimlapi.help": "Resultados ao vivo. Precisa de uma chave de API da AI/ML API; cada pesquisa é cobrada nessa conta (cerca de um centavo, no máximo 5 centavos).",
+  "settings.webSearch.localBackend.aimlapi.label": "AI/ML API",
   "settings.webSearch.localBackend.duckduckgo.help": "Sem chave de API. Trechos enciclopédicos — não é uma varredura ao vivo da web.",
   "settings.webSearch.localBackend.duckduckgo.label": "DuckDuckGo Instant Answer",
   "settings.webSearch.localBackend.exa.help": "Resultados ao vivo da web, sem configuração: grátis e com limite de taxa sem chave. As consultas vão para o Exa, que pode guardá-las conforme os termos dele.",

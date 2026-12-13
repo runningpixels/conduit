@@ -143,7 +143,7 @@ pub fn model_accepts_images(provider_id: &str, model_id: &str) -> bool {
         // Gateway presets (zai, moonshot, qwen, together, fireworks, cerebras,
         // sambanova, deepinfra, novita, minimax, nvidia, perplexity,
         // huggingface, vercel, ollama_cloud, nebius, chutes, siliconflow,
-        // venice, cohere) deliberately
+        // aimlapi, venice, cohere) deliberately
         // have no arm: their vision support is per-model, so they take the
         // heuristic below (provider-expansion plan, D8).
         "ollama" => ollama_model_accepts_images(&model),
@@ -271,6 +271,7 @@ mod tests {
             "nebius",
             "chutes",
             "siliconflow",
+            "aimlapi",
             "venice",
             "cohere",
         ] {

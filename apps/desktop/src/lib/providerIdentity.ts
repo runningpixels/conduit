@@ -51,6 +51,7 @@ export const DISPLAY_NAMES: Record<string, string> = {
   nebius: 'Nebius',
   chutes: 'Chutes',
   siliconflow: 'SiliconFlow',
+  aimlapi: 'AI/ML API',
   venice: 'Venice AI',
   cohere: 'Cohere',
   llamacpp: 'llama.cpp',

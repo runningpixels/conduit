@@ -2047,6 +2047,8 @@
   "settings.webSearch.intro": "<strong>검색 소스</strong>에서 공급자가 호스팅하는 검색과 {appName}의 로컬 백엔드(Exa, Tavily, Brave, SearXNG, DuckDuckGo) 중에서 고릅니다. Exa는 키 없이 작동합니다. 공급자 호스팅 검색은 공급자 쪽 비용이 발생할 수 있습니다. 입력 영역의 검색 아이콘을 누르면 끌 때까지 그 채팅에서 검색이 켜집니다. 웹 검색이 켜져 있는 동안에는 검색 아이콘 없이도 어느 채팅에서든 모델이 지정한 공개 웹 페이지를 열 수 있습니다.",
   "settings.webSearch.localBackend.brave.help": "실시간 결과를 제공합니다. Brave Search API 키가 필요합니다.",
   "settings.webSearch.localBackend.brave.label": "Brave Search",
+  "settings.webSearch.localBackend.aimlapi.help": "실시간 결과를 반환합니다. AI/ML API 키가 필요하며, 검색할 때마다 그 계정에 요금이 청구됩니다(약 1센트, 최대 5센트).",
+  "settings.webSearch.localBackend.aimlapi.label": "AI/ML API",
   "settings.webSearch.localBackend.duckduckgo.help": "API 키가 필요 없습니다. 백과사전식 요약이며, 실시간 웹 크롤링이 아닙니다.",
   "settings.webSearch.localBackend.duckduckgo.label": "DuckDuckGo Instant Answer",
   "settings.webSearch.localBackend.exa.help": "별도 설정 없이 실시간 웹 결과를 제공합니다. 키가 없으면 무료이며 요청 횟수가 제한됩니다. 쿼리는 Exa로 전송되며, Exa가 약관에 따라 보관할 수 있습니다.",

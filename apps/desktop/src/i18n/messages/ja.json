@@ -2047,6 +2047,8 @@
   "settings.webSearch.intro": "<strong>検索ソース</strong>で、プロバイダーのホスト型検索か、{appName} のローカルバックエンド（Exa、Tavily、Brave、SearXNG、DuckDuckGo）かを選びます。Exa はキーなしで使えます。プロバイダーのホスト型検索では、プロバイダー側の費用が発生する場合があります。入力エリアの検索アイコンを押すと、オフにするまでそのチャットで検索が有効になります。Web 検索が有効な間は、検索アイコンを使わなくても、どのチャットでも指定した公開 Web ページをモデルが開けます。",
   "settings.webSearch.localBackend.brave.help": "ライブの結果を返します。Brave Search API キーが必要です。",
   "settings.webSearch.localBackend.brave.label": "Brave Search",
+  "settings.webSearch.localBackend.aimlapi.help": "ライブの結果を返します。AI/ML API の API キーが必要で、検索ごとにそのアカウントに課金されます（約 1 セント、上限 5 セント）。",
+  "settings.webSearch.localBackend.aimlapi.label": "AI/ML API",
   "settings.webSearch.localBackend.duckduckgo.help": "API キーは不要です。百科事典的なスニペットで、ライブのウェブクロールではありません。",
   "settings.webSearch.localBackend.duckduckgo.label": "DuckDuckGo Instant Answer",
   "settings.webSearch.localBackend.exa.help": "セットアップ不要でライブの Web 検索結果を返します。キーなしでは無料ですが、レート制限があります。クエリは Exa に送られ、Exa の規約に従って保持される場合があります。",

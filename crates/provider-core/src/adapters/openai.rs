@@ -1726,6 +1726,19 @@ fn listed_as_non_chat(item: &Value) -> bool {
     )
 }
 
+/// AI/ML API's `/models` lists everything it serves, each row typed by the
+/// endpoint that runs it (`openai/chat-completions`, `anthropic/messages`,
+/// `openai/image-generations`, video jobs, ...). This adapter speaks
+/// chat-completions, so other rows would fail in the composer (and an
+/// Anthropic-shaped row repeats a chat model). Rows with no `type` stay.
+fn listed_for_another_endpoint(provider_id: &str, item: &Value) -> bool {
+    provider_id == "aimlapi"
+        && item
+            .get("type")
+            .and_then(Value::as_str)
+            .is_some_and(|t| t != "openai/chat-completions")
+}
+
 #[async_trait]
 impl ProviderAdapter for OpenAiAdapter {
     fn id(&self) -> &'static str {
@@ -1771,12 +1784,15 @@ impl ProviderAdapter for OpenAiAdapter {
                 items
                     .iter()
                     .filter(|item| !listed_as_non_chat(item))
+                    .filter(|item| !listed_for_another_endpoint(self.provider_id, item))
                     .filter_map(|item| {
                         let id = item.get("id")?.as_str()?.to_string();
                         Some(ModelInfo {
                             id,
+                            // AI/ML API keeps the name under `info`.
                             display_name: item
                                 .get("name")
+                                .or_else(|| item.pointer("/info/name"))
                                 .and_then(|v| v.as_str())
                                 .map(str::to_string),
                             price: crate::pricing::parse_listed_price(item),
@@ -2961,6 +2977,21 @@ mod tests {
             tools[0].pointer("/function/name").and_then(|v| v.as_str()),
             Some("get_weather")
         );
+    }
+
+    #[test]
+    fn aimlapi_listing_keeps_its_chat_completions_rows() {
+        let chat = json!({ "id": "openai/gpt-5.4-mini", "type": "openai/chat-completions" });
+        let messages = json!({ "id": "anthropic/claude-sonnet-4.6", "type": "anthropic/messages" });
+        let image = json!({ "id": "flux/schnell", "type": "openai/image-generations" });
+        let untyped = json!({ "id": "some/model" });
+        assert!(!listed_for_another_endpoint("aimlapi", &chat));
+        assert!(listed_for_another_endpoint("aimlapi", &messages));
+        assert!(listed_for_another_endpoint("aimlapi", &image));
+        assert!(!listed_for_another_endpoint("aimlapi", &untyped));
+        // Every other provider lists as before.
+        assert!(!listed_for_another_endpoint("openrouter", &messages));
+        assert!(!listed_for_another_endpoint("vercel", &image));
     }
 
     #[test]

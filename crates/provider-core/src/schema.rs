@@ -404,7 +404,8 @@ pub enum WebSearchMode {
 ///
 /// Distinct from [`WebSearchMode`]: mode chooses hosted vs local; this chooses
 /// the local provider. Exa works without a key (rate-limited); keys for
-/// Exa/Tavily/Brave/SearXNG live in the credential store, not in this struct.
+/// Exa/Tavily/Brave/SearXNG/AI/ML API live in the credential store, not in
+/// this struct.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(
@@ -420,6 +421,8 @@ pub enum LocalSearchBackend {
     Tavily,
     Brave,
     Searxng,
+    /// AI/ML API's `web/search` tool, billed to the user's AI/ML API account.
+    Aimlapi,
 }
 
 /// How much search-result context the model sees before generating a response.

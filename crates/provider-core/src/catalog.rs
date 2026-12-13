@@ -331,6 +331,16 @@ pub const PROVIDER_DESCRIPTORS: &[ProviderDescriptor] = &[
         description: Some("Open-weight model catalog"),
     },
     ProviderDescriptor {
+        id: "aimlapi",
+        display_name: "AI/ML API",
+        default_base_url: Some("https://api.aimlapi.com/v1"),
+        credential_mode: CredentialMode::Required,
+        is_local: false,
+        show_base_url_field: true,
+        tier: 2,
+        description: Some("One key for models from many vendors"),
+    },
+    ProviderDescriptor {
         id: "venice",
         display_name: "Venice AI",
         default_base_url: Some("https://api.venice.ai/api/v1"),

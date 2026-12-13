@@ -1367,6 +1367,7 @@ fn real_search_backends_get_a_larger_search_cap() {
         LocalSearchBackend::Tavily,
         LocalSearchBackend::Brave,
         LocalSearchBackend::Searxng,
+        LocalSearchBackend::Aimlapi,
     ] {
         assert_eq!(
             max_web_searches_per_turn(backend),

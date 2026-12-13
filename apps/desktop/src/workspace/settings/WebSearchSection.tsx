@@ -70,6 +70,11 @@ const LOCAL_BACKEND_OPTIONS: { value: LocalSearchBackend; labelId: string; helpI
     labelId: 'settings.webSearch.localBackend.searxng.label',
     helpId: 'settings.webSearch.localBackend.searxng.help',
   },
+  {
+    value: 'aimlapi',
+    labelId: 'settings.webSearch.localBackend.aimlapi.label',
+    helpId: 'settings.webSearch.localBackend.aimlapi.help',
+  },
 ];
 
 /** Where to get a key for each search service, opened in the system browser. */
@@ -78,6 +83,7 @@ export const SEARCH_KEY_PAGES = {
   tavily: 'https://app.tavily.com/home',
   brave: 'https://api-dashboard.search.brave.com/app/keys',
   searxng: 'https://docs.searxng.org/admin/installation.html',
+  aimlapi: 'https://aimlapi.com/app/keys',
 } as const;
 
 const CONTEXT_SIZE_LABEL_IDS: Record<'low' | 'medium' | 'high', string> = {
@@ -282,6 +288,14 @@ export function WebSearchSection({ settings, onUpdate, onStatus }: WebSearchSect
                 providerId={SEARCH_CREDENTIAL_IDS.brave}
                 label="Brave Search"
                 keyPage={SEARCH_KEY_PAGES.brave}
+                onStatus={onStatus}
+              />
+            )}
+            {localBackend === 'aimlapi' && (
+              <SearchBackendKeyField
+                providerId={SEARCH_CREDENTIAL_IDS.aimlapi}
+                label="AI/ML API"
+                keyPage={SEARCH_KEY_PAGES.aimlapi}
                 onStatus={onStatus}
               />
             )}

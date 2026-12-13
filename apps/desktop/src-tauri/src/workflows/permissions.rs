@@ -173,6 +173,7 @@ pub fn view(permission: Permission) -> PermissionView {
                     "brave" => "Brave",
                     "tavily" => "Tavily",
                     "searxng" => "SearXNG",
+                    "aimlapi" => "AI/ML API",
                     other => other,
                 }
                 .to_string(),

@@ -94,6 +94,16 @@ describe('relative time', () => {
     expect(formatTimeAgo(ago(120), de)).toBe('vor 2 Std.');
   });
 
+  it('never shows a bare minus sign for the past (French narrow is "-1 min")', () => {
+    const fr = { ...en, locale: 'fr' };
+    // French puts a no-break space between the number and the unit.
+    expect(formatTimeAgo(ago(1), fr).replace(/\s/g, ' ')).toBe('il y a 1 min');
+    expect(formatTimeAgo(ago(120), fr)).toMatch(/^il y a 2/);
+    for (const locale of ['de', 'es', 'fr', 'ja', 'ko', 'pt-BR', 'zh-CN']) {
+      expect(formatTimeAgo(ago(5), { ...en, locale })).not.toMatch(/^[-\u2212]/);
+    }
+  });
+
   it('reads its words from the catalog, not from a constant', () => {
     expect(formatTimeAgo(undefined, en)).toBe(EN_MESSAGES['common.time.never']);
   });

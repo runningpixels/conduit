@@ -48,6 +48,11 @@ function relative(locale: string): Intl.RelativeTimeFormat {
      * nothing for English readers while giving German "vor 2 Std." and
      * Japanese "2時間前" for free. */
     f = new Intl.RelativeTimeFormat(locale, { numeric: 'always', style: 'narrow' });
+    /* Some locales' narrow past tense is a bare sign: French reads "-1 min"
+     * for "1 min ago". Those get `short` ("il y a 1 min") instead. */
+    if (/^[-\u2212]/.test(f.format(-1, 'minute'))) {
+      f = new Intl.RelativeTimeFormat(locale, { numeric: 'always', style: 'short' });
+    }
     relativeCache.set(locale, f);
   }
   return f;

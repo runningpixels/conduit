@@ -322,7 +322,7 @@
   "artifacts.motion.check.prompt": "애니메이션 확인(자동): 앱이 애니메이션을 재생해 보고 다음 문제를 찾았습니다. 이것들만 고치고 나머지는 그대로 두세요.\n{lines}",
   "artifacts.motion.check.when": "{time}초 시점",
   "artifacts.motion.check.whenScene": "{time}초 시점(장면 \"{scene}\")",
-  "artifacts.motion.check.blank": "{when}에 무대가 비어 있습니다. 아무것도 보이지 않습니다.",
+  "artifacts.motion.check.blank": "{when}에 무대가 비어 있습니다. 아무것도 보이지 않습니다. 사용자가 여기서 빈 장면을 요청했다면 그대로 두세요.",
   "artifacts.motion.check.outside": "{when}에 {text}이(가) {width}×{height} 무대의 가장자리를 넘어 잘립니다. 더 작게 또는 짧게 만들거나 무대 안으로 옮기세요.",
   "artifacts.motion.check.unstable": "{when}에 애니메이션을 다시 재생하면 모습이 달라집니다. 모든 것을 시간으로부터 계산하세요(CSS 애니메이션과 motion 도우미). 프레임마다 변화를 누적하거나 타이머를 쓰지 마세요.",
   "artifacts.motion.check.note": "애니메이션 확인: {items}",

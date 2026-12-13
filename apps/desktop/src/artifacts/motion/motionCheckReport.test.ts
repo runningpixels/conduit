@@ -48,7 +48,10 @@ describe('problems', () => {
       replay: null,
     };
     expect(motionProblems(run, t)).toEqual([
-      'At 6 s (scene “Chart”), “Revenue grew 40% in a single year” runs past the edge of the 1920×1080 stage and is cut off. Make it smaller or shorter, or move it inside the stage.',
+      {
+        kind: 'outside',
+        text: 'At 6 s (scene “Chart”), “Revenue grew 40% in a single year” runs past the edge of the 1920×1080 stage and is cut off. Make it smaller or shorter, or move it inside the stage.',
+      },
     ]);
   });
 
@@ -58,7 +61,12 @@ describe('problems', () => {
       samples: [{ t: 10, moment: { outside: [], visible: 0, sig: 'x' } }],
       replay: null,
     };
-    expect(motionProblems(run, t)).toEqual(['At 10 s (scene “Takeaway”), the stage is empty: nothing is visible on it.']);
+    expect(motionProblems(run, t)).toEqual([
+      {
+        kind: 'blank',
+        text: 'At 10 s (scene “Takeaway”), the stage is empty: nothing is visible on it. If the user asked for an empty moment here, leave it as it is.',
+      },
+    ]);
   });
 
   it('reports a moment that differs on a second play, at its first such moment', () => {
@@ -77,7 +85,8 @@ describe('problems', () => {
     };
     const problems = motionProblems(run, t);
     expect(problems).toHaveLength(1);
-    expect(problems[0]).toMatch(/^At 6 s \(scene “Chart”\), the animation looks different when it is played again\./);
+    expect(problems[0].kind).toBe('unstable');
+    expect(problems[0].text).toMatch(/^At 6 s \(scene “Chart”\), the animation looks different when it is played again\./);
   });
 
   it('finds nothing in a clean, repeatable run', () => {
@@ -90,7 +99,8 @@ describe('problems', () => {
 });
 
 describe('what to do after the turn', () => {
-  const problems = ['At 6 s, something.'];
+  const problems = [{ kind: 'outside' as const, text: 'At 6 s, something.' }];
+  const blank = { kind: 'blank' as const, text: 'At 2 s, empty.' };
 
   it('sends one check turn after a turn that completed', () => {
     const decision = motionCheckDecision({ phase: 'turn', turnEnd: 'completed', problems }, t);

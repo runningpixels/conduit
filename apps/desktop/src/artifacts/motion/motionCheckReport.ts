@@ -9,6 +9,12 @@ import type { MotionInfo } from './motionMessages';
 
 export type MotionCheckPhase = 'turn' | 'check';
 
+/** One problem: `blank` is an empty stage, which can be what the user asked for. */
+export interface MotionProblem {
+  kind: 'blank' | 'outside' | 'unstable';
+  text: string;
+}
+
 export type MotionCheckDecision =
   | { action: 'none' }
   | { action: 'send'; text: string }
@@ -29,21 +35,22 @@ function when(info: MotionInfo, t: number, translate: Translate): string {
 }
 
 /** The problems a reader would see, one sentence each, in time order. */
-export function motionProblems(run: MotionCheckRun, t: Translate): string[] {
+export function motionProblems(run: MotionCheckRun, t: Translate): MotionProblem[] {
   const { info } = run;
-  const problems: string[] = [];
+  const problems: MotionProblem[] = [];
   const reported = new Set<string>();
   for (const { t: time, moment } of run.samples) {
     const at = when(info, time, t);
     if (moment.visible === 0) {
-      problems.push(t('artifacts.motion.check.blank', { when: at }));
+      problems.push({ kind: 'blank', text: t('artifacts.motion.check.blank', { when: at }) });
       continue;
     }
     const cut = moment.outside.filter((text) => !reported.has(text));
     for (const text of cut) reported.add(text);
     if (cut.length > 0) {
-      problems.push(
-        t('artifacts.motion.check.outside', {
+      problems.push({
+        kind: 'outside',
+        text: t('artifacts.motion.check.outside', {
           when: at,
           text: cut
             .slice(0, 3)
@@ -52,7 +59,7 @@ export function motionProblems(run: MotionCheckRun, t: Translate): string[] {
           width: info.width,
           height: info.height,
         }),
-      );
+      });
     }
   }
   if (run.replay) {
@@ -62,7 +69,7 @@ export function motionProblems(run: MotionCheckRun, t: Translate): string[] {
       .map((s) => s.t)
       .sort((a, b) => a - b);
     if (changed.length > 0) {
-      problems.push(t('artifacts.motion.check.unstable', { when: when(info, changed[0], t) }));
+      problems.push({ kind: 'unstable', text: t('artifacts.motion.check.unstable', { when: when(info, changed[0], t) }) });
     }
   }
   return problems;
@@ -75,10 +82,12 @@ export function motionProblems(run: MotionCheckRun, t: Translate): string[] {
  * - after an ordinary turn that completed (or hit its time limit), send one
  *   check turn listing the problems;
  * - after that check turn, or a turn that failed, show the problems to the
- *   user as a note instead. Never a second automatic turn.
+ *   user as a note instead. Never a second automatic turn. An empty stage
+ *   left after the check turn was most likely kept on purpose (a pause the
+ *   user asked for), so the note leaves it out.
  */
 export function motionCheckDecision(
-  input: { phase: MotionCheckPhase; turnEnd: DeckTurnEnd; problems: readonly string[] | null },
+  input: { phase: MotionCheckPhase; turnEnd: DeckTurnEnd; problems: readonly MotionProblem[] | null },
   t: Translate,
 ): MotionCheckDecision {
   if (input.turnEnd === 'stopped' || !input.problems || input.problems.length === 0) return { action: 'none' };
@@ -86,8 +95,10 @@ export function motionCheckDecision(
   if (sendable) {
     return {
       action: 'send',
-      text: t('artifacts.motion.check.prompt', { lines: input.problems.map((p) => `- ${p}`).join('\n') }),
+      text: t('artifacts.motion.check.prompt', { lines: input.problems.map((p) => `- ${p.text}`).join('\n') }),
     };
   }
-  return { action: 'note', text: t('artifacts.motion.check.note', { items: input.problems.join(' ') }) };
+  const noted = input.phase === 'check' ? input.problems.filter((p) => p.kind !== 'blank') : input.problems;
+  if (noted.length === 0) return { action: 'none' };
+  return { action: 'note', text: t('artifacts.motion.check.note', { items: noted.map((p) => p.text).join(' ') }) };
 }

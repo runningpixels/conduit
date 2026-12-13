@@ -322,7 +322,7 @@
   "artifacts.motion.check.prompt": "Animation check (automatic): the app played the animation and found these problems. Fix only these; keep everything else as it is.\n{lines}",
   "artifacts.motion.check.when": "At {time} s",
   "artifacts.motion.check.whenScene": "At {time} s (scene “{scene}”)",
-  "artifacts.motion.check.blank": "{when}, the stage is empty: nothing is visible on it.",
+  "artifacts.motion.check.blank": "{when}, the stage is empty: nothing is visible on it. If the user asked for an empty moment here, leave it as it is.",
   "artifacts.motion.check.outside": "{when}, {text} runs past the edge of the {width}×{height} stage and is cut off. Make it smaller or shorter, or move it inside the stage.",
   "artifacts.motion.check.unstable": "{when}, the animation looks different when it is played again. Compute everything from the time (CSS animations and the motion helpers); don't add up changes frame by frame or use timers.",
   "artifacts.motion.check.note": "Animation check: {items}",

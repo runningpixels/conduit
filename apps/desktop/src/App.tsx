@@ -1675,13 +1675,18 @@ export default function App() {
    *  moments, then one automatic check turn for what looks broken, or, after
    *  that check, a note (`artifacts/motion/motionCheck.ts`). */
   const finishMotionTurn = useCallback(
-    async (state: AssistantStreamState) => {
+    async (state: AssistantStreamState, turnDocument: Promise<string | undefined>) => {
+      // Read this turn's state now, before anything is awaited.
       const written = writtenThisTurnRef.current;
       writtenThisTurnRef.current = [];
       const phase: MotionCheckPhase = motionCheckPhaseRef.current ?? 'turn';
       motionCheckPhaseRef.current = null;
       const turnEnd = deckTurnEnd(state);
-      const artifactId = written[written.length - 1];
+      // The end of the turn settles which document it wrote: a new one's id
+      // may not have been looked up yet when the turn ends, and a page
+      // written as a fenced block only becomes a document there.
+      const settled = await turnDocument.catch(() => undefined);
+      const artifactId = settled ?? written[written.length - 1];
       if (!artifactId || turnEnd === 'stopped') return;
       const starts = runStartsRef.current;
       let artifact;
@@ -2807,9 +2812,11 @@ export default function App() {
     void handleOpenArtifact(pending.artifactId);
   }, [activeConversationId, artifactsConversationId, handleOpenArtifact]);
 
+  /** Resolves to the document the turn wrote (with a tool, or as a fenced
+   *  block it made into one), if any. */
   const handleChatTurnComplete = useCallback(
-    async (streamState: AssistantStreamState) => {
-      if (!activeConversationId) return;
+    async (streamState: AssistantStreamState): Promise<string | undefined> => {
+      if (!activeConversationId) return undefined;
       void refreshActiveConversationSummary(activeConversationId);
       void refreshConversations();
       // Record the provider that produced the last turn (sidebar row dot).
@@ -2849,17 +2856,18 @@ export default function App() {
             const existing = findPromotedArtifact(listed, sourceMessageId, fence);
             if (existing) {
               await handleOpenArtifact(existing.id);
-            } else {
-              const created = await createArtifact(activeConversationId, fence.kind, fence.title, sourceMessageId);
-              await setArtifactContent(created.id, { kind: 'text', text: fence.body }, fence.mimeType);
-              await refreshArtifacts(activeConversationId);
-              await handleOpenArtifact(created.id);
+              return existing.id;
             }
+            const created = await createArtifact(activeConversationId, fence.kind, fence.title, sourceMessageId);
+            await setArtifactContent(created.id, { kind: 'text', text: fence.body }, fence.mimeType);
+            await refreshArtifacts(activeConversationId);
+            await handleOpenArtifact(created.id);
+            return created.id;
           } catch (error) {
             setStatus(makeStatus(error instanceof Error ? error.message : t('app.status.promoteArtifactFailed'), 'error'));
           }
         }
-        return;
+        return undefined;
       }
 
       // The turn's saved message: a write that named an id of its own made a
@@ -2871,6 +2879,7 @@ export default function App() {
       }
       setPendingArtifact(null);
       setStatus(makeStatus(t('app.status.documentUpdated'), 'success'));
+      return artifactId ?? undefined;
     },
     [
       activeConversationId,
@@ -4280,10 +4289,10 @@ export default function App() {
             onPromoteArtifact={(messageId, candidate) => void handlePromoteArtifact(messageId, candidate)}
             onOpenArtifact={(id) => void handleOpenArtifact(id)}
             onChatTurnComplete={(streamState) => {
-              void handleChatTurnComplete(streamState);
+              const turnDocument = handleChatTurnComplete(streamState);
               checkSpendAlert();
               void finishDeckTurn(streamState);
-              void finishMotionTurn(streamState);
+              void finishMotionTurn(streamState, turnDocument);
               void finishDraftTurn();
             }}
             deck={activeDeck}

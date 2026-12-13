@@ -322,7 +322,7 @@
   "artifacts.motion.check.prompt": "Verificação da animação (automática): o app reproduziu a animação e encontrou estes problemas. Corrija apenas estes; mantenha todo o resto como está.\n{lines}",
   "artifacts.motion.check.when": "Em {time} s",
   "artifacts.motion.check.whenScene": "Em {time} s (cena “{scene}”)",
-  "artifacts.motion.check.blank": "{when}, o palco está vazio: nada aparece nele.",
+  "artifacts.motion.check.blank": "{when}, o palco está vazio: nada aparece nele. Se o usuário pediu um momento vazio aqui, deixe como está.",
   "artifacts.motion.check.outside": "{when}, {text} ultrapassa a borda do palco de {width}×{height} e fica cortado. Deixe-o menor ou mais curto, ou mova-o para dentro do palco.",
   "artifacts.motion.check.unstable": "{when}, a animação fica diferente quando é reproduzida de novo. Calcule tudo a partir do tempo (animações CSS e os auxiliares de motion); não acumule mudanças quadro a quadro nem use temporizadores.",
   "artifacts.motion.check.note": "Verificação da animação: {items}",

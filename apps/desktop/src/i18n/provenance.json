@@ -4069,7 +4069,15 @@
     "home.make.whiteboard.placeholder": "ac40e37c9984a04c4192fe7e21dcdbe450d8da41",
     "home.make.whiteboard.prefix": "8ce4ad20878ebb0eed64588e4205ca0bf3cd4c31",
     "settings.webSearch.localBackend.aimlapi.help": "bf0b7afcd23ec4b85bb00495203ba0b95a4f0380",
-    "settings.webSearch.localBackend.aimlapi.label": "edfb0a46fdc7d2f8f5637d6354e51cce3f7bcecf"
+    "settings.webSearch.localBackend.aimlapi.label": "edfb0a46fdc7d2f8f5637d6354e51cce3f7bcecf",
+    "artifacts.motion.check.label": "06d12a86ee3e75a378595382c13ac62529d311c5",
+    "artifacts.motion.check.prompt": "4e54d5f994933fd8b983474db90a80612444a1a4",
+    "artifacts.motion.check.when": "b71de6860c4cae3737ebcc0586dcc90ce2306904",
+    "artifacts.motion.check.whenScene": "ab650e154317b0a78a6ecd288b25fb8011723f81",
+    "artifacts.motion.check.blank": "72d20a7bd79d0a7c9db973a2898940f0fbf92ab9",
+    "artifacts.motion.check.outside": "c4152c194e9ee19ce5d92ece83a55245545eb60b",
+    "artifacts.motion.check.unstable": "a0821e61da9b5877dce712c89675cc65b188e2f8",
+    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70"
   },
   "es": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -8141,7 +8149,15 @@
     "home.make.whiteboard.placeholder": "ac40e37c9984a04c4192fe7e21dcdbe450d8da41",
     "home.make.whiteboard.prefix": "8ce4ad20878ebb0eed64588e4205ca0bf3cd4c31",
     "settings.webSearch.localBackend.aimlapi.help": "bf0b7afcd23ec4b85bb00495203ba0b95a4f0380",
-    "settings.webSearch.localBackend.aimlapi.label": "edfb0a46fdc7d2f8f5637d6354e51cce3f7bcecf"
+    "settings.webSearch.localBackend.aimlapi.label": "edfb0a46fdc7d2f8f5637d6354e51cce3f7bcecf",
+    "artifacts.motion.check.label": "06d12a86ee3e75a378595382c13ac62529d311c5",
+    "artifacts.motion.check.prompt": "4e54d5f994933fd8b983474db90a80612444a1a4",
+    "artifacts.motion.check.when": "b71de6860c4cae3737ebcc0586dcc90ce2306904",
+    "artifacts.motion.check.whenScene": "ab650e154317b0a78a6ecd288b25fb8011723f81",
+    "artifacts.motion.check.blank": "72d20a7bd79d0a7c9db973a2898940f0fbf92ab9",
+    "artifacts.motion.check.outside": "c4152c194e9ee19ce5d92ece83a55245545eb60b",
+    "artifacts.motion.check.unstable": "a0821e61da9b5877dce712c89675cc65b188e2f8",
+    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70"
   },
   "fr": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -12213,7 +12229,15 @@
     "home.make.whiteboard.placeholder": "ac40e37c9984a04c4192fe7e21dcdbe450d8da41",
     "home.make.whiteboard.prefix": "8ce4ad20878ebb0eed64588e4205ca0bf3cd4c31",
     "settings.webSearch.localBackend.aimlapi.help": "bf0b7afcd23ec4b85bb00495203ba0b95a4f0380",
-    "settings.webSearch.localBackend.aimlapi.label": "edfb0a46fdc7d2f8f5637d6354e51cce3f7bcecf"
+    "settings.webSearch.localBackend.aimlapi.label": "edfb0a46fdc7d2f8f5637d6354e51cce3f7bcecf",
+    "artifacts.motion.check.label": "06d12a86ee3e75a378595382c13ac62529d311c5",
+    "artifacts.motion.check.prompt": "4e54d5f994933fd8b983474db90a80612444a1a4",
+    "artifacts.motion.check.when": "b71de6860c4cae3737ebcc0586dcc90ce2306904",
+    "artifacts.motion.check.whenScene": "ab650e154317b0a78a6ecd288b25fb8011723f81",
+    "artifacts.motion.check.blank": "72d20a7bd79d0a7c9db973a2898940f0fbf92ab9",
+    "artifacts.motion.check.outside": "c4152c194e9ee19ce5d92ece83a55245545eb60b",
+    "artifacts.motion.check.unstable": "a0821e61da9b5877dce712c89675cc65b188e2f8",
+    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70"
   },
   "ja": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -16285,7 +16309,15 @@
     "home.make.whiteboard.placeholder": "ac40e37c9984a04c4192fe7e21dcdbe450d8da41",
     "home.make.whiteboard.prefix": "8ce4ad20878ebb0eed64588e4205ca0bf3cd4c31",
     "settings.webSearch.localBackend.aimlapi.help": "bf0b7afcd23ec4b85bb00495203ba0b95a4f0380",
-    "settings.webSearch.localBackend.aimlapi.label": "edfb0a46fdc7d2f8f5637d6354e51cce3f7bcecf"
+    "settings.webSearch.localBackend.aimlapi.label": "edfb0a46fdc7d2f8f5637d6354e51cce3f7bcecf",
+    "artifacts.motion.check.label": "06d12a86ee3e75a378595382c13ac62529d311c5",
+    "artifacts.motion.check.prompt": "4e54d5f994933fd8b983474db90a80612444a1a4",
+    "artifacts.motion.check.when": "b71de6860c4cae3737ebcc0586dcc90ce2306904",
+    "artifacts.motion.check.whenScene": "ab650e154317b0a78a6ecd288b25fb8011723f81",
+    "artifacts.motion.check.blank": "72d20a7bd79d0a7c9db973a2898940f0fbf92ab9",
+    "artifacts.motion.check.outside": "c4152c194e9ee19ce5d92ece83a55245545eb60b",
+    "artifacts.motion.check.unstable": "a0821e61da9b5877dce712c89675cc65b188e2f8",
+    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70"
   },
   "ko": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -20357,7 +20389,15 @@
     "home.make.whiteboard.placeholder": "ac40e37c9984a04c4192fe7e21dcdbe450d8da41",
     "home.make.whiteboard.prefix": "8ce4ad20878ebb0eed64588e4205ca0bf3cd4c31",
     "settings.webSearch.localBackend.aimlapi.help": "bf0b7afcd23ec4b85bb00495203ba0b95a4f0380",
-    "settings.webSearch.localBackend.aimlapi.label": "edfb0a46fdc7d2f8f5637d6354e51cce3f7bcecf"
+    "settings.webSearch.localBackend.aimlapi.label": "edfb0a46fdc7d2f8f5637d6354e51cce3f7bcecf",
+    "artifacts.motion.check.label": "06d12a86ee3e75a378595382c13ac62529d311c5",
+    "artifacts.motion.check.prompt": "4e54d5f994933fd8b983474db90a80612444a1a4",
+    "artifacts.motion.check.when": "b71de6860c4cae3737ebcc0586dcc90ce2306904",
+    "artifacts.motion.check.whenScene": "ab650e154317b0a78a6ecd288b25fb8011723f81",
+    "artifacts.motion.check.blank": "72d20a7bd79d0a7c9db973a2898940f0fbf92ab9",
+    "artifacts.motion.check.outside": "c4152c194e9ee19ce5d92ece83a55245545eb60b",
+    "artifacts.motion.check.unstable": "a0821e61da9b5877dce712c89675cc65b188e2f8",
+    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70"
   },
   "pt-BR": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -24429,7 +24469,15 @@
     "home.make.whiteboard.placeholder": "ac40e37c9984a04c4192fe7e21dcdbe450d8da41",
     "home.make.whiteboard.prefix": "8ce4ad20878ebb0eed64588e4205ca0bf3cd4c31",
     "settings.webSearch.localBackend.aimlapi.help": "bf0b7afcd23ec4b85bb00495203ba0b95a4f0380",
-    "settings.webSearch.localBackend.aimlapi.label": "edfb0a46fdc7d2f8f5637d6354e51cce3f7bcecf"
+    "settings.webSearch.localBackend.aimlapi.label": "edfb0a46fdc7d2f8f5637d6354e51cce3f7bcecf",
+    "artifacts.motion.check.label": "06d12a86ee3e75a378595382c13ac62529d311c5",
+    "artifacts.motion.check.prompt": "4e54d5f994933fd8b983474db90a80612444a1a4",
+    "artifacts.motion.check.when": "b71de6860c4cae3737ebcc0586dcc90ce2306904",
+    "artifacts.motion.check.whenScene": "ab650e154317b0a78a6ecd288b25fb8011723f81",
+    "artifacts.motion.check.blank": "72d20a7bd79d0a7c9db973a2898940f0fbf92ab9",
+    "artifacts.motion.check.outside": "c4152c194e9ee19ce5d92ece83a55245545eb60b",
+    "artifacts.motion.check.unstable": "a0821e61da9b5877dce712c89675cc65b188e2f8",
+    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70"
   },
   "zh-CN": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -28501,6 +28549,14 @@
     "home.make.whiteboard.placeholder": "ac40e37c9984a04c4192fe7e21dcdbe450d8da41",
     "home.make.whiteboard.prefix": "8ce4ad20878ebb0eed64588e4205ca0bf3cd4c31",
     "settings.webSearch.localBackend.aimlapi.help": "bf0b7afcd23ec4b85bb00495203ba0b95a4f0380",
-    "settings.webSearch.localBackend.aimlapi.label": "edfb0a46fdc7d2f8f5637d6354e51cce3f7bcecf"
+    "settings.webSearch.localBackend.aimlapi.label": "edfb0a46fdc7d2f8f5637d6354e51cce3f7bcecf",
+    "artifacts.motion.check.label": "06d12a86ee3e75a378595382c13ac62529d311c5",
+    "artifacts.motion.check.prompt": "4e54d5f994933fd8b983474db90a80612444a1a4",
+    "artifacts.motion.check.when": "b71de6860c4cae3737ebcc0586dcc90ce2306904",
+    "artifacts.motion.check.whenScene": "ab650e154317b0a78a6ecd288b25fb8011723f81",
+    "artifacts.motion.check.blank": "72d20a7bd79d0a7c9db973a2898940f0fbf92ab9",
+    "artifacts.motion.check.outside": "c4152c194e9ee19ce5d92ece83a55245545eb60b",
+    "artifacts.motion.check.unstable": "a0821e61da9b5877dce712c89675cc65b188e2f8",
+    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70"
   }
 }

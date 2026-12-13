@@ -207,6 +207,8 @@ import {
   type SlideLayout,
 } from './slides/layoutReport';
 import { appPrompt, appPromptLabel } from './chat/appPrompt';
+import { isMotionDocument } from './chat/motionPrompt';
+import { motionCheckDecision, motionProblems, type MotionCheckPhase } from './artifacts/motion/motionCheckReport';
 import type { DeckDetail, SlideTheme, SlotEdit, StorylineItem } from './ipc/contracts';
 import {
   createDeck,
@@ -1545,6 +1547,11 @@ export default function App() {
   // What the layout check left unfixed, shown at the end of the thread until
   // the next turn starts.
   const [deckLayoutNote, setDeckLayoutNote] = useState<{ conversationId: string; text: string } | null>(null);
+  // Likewise what the animation check left unfixed.
+  const [motionNote, setMotionNote] = useState<{ conversationId: string; text: string } | null>(null);
+  // Documents this turn wrote, for the animation check at its end.
+  const writtenThisTurnRef = useRef<string[]>([]);
+  const motionCheckPhaseRef = useRef<MotionCheckPhase | null>(null);
   const runningRef = useRef(false);
   // Counts turn starts, so a check that waited can tell a new turn began.
   const runStartsRef = useRef(0);
@@ -1553,6 +1560,7 @@ export default function App() {
     if (running && !runningRef.current) {
       runStartsRef.current += 1;
       setDeckLayoutNote(null);
+      setMotionNote(null);
     }
     runningRef.current = running;
   }, [runStatus]);
@@ -1662,6 +1670,53 @@ export default function App() {
   // Export: the documents are built here, Rust asks for the path and writes
   // the file. Nothing happens on cancel.
   const { locale: exportLocale } = useLocale();
+
+  /** After a turn that wrote an animation: play it in a hidden frame at a few
+   *  moments, then one automatic check turn for what looks broken, or, after
+   *  that check, a note (`artifacts/motion/motionCheck.ts`). */
+  const finishMotionTurn = useCallback(
+    async (state: AssistantStreamState) => {
+      const written = writtenThisTurnRef.current;
+      writtenThisTurnRef.current = [];
+      const phase: MotionCheckPhase = motionCheckPhaseRef.current ?? 'turn';
+      motionCheckPhaseRef.current = null;
+      const turnEnd = deckTurnEnd(state);
+      const artifactId = written[written.length - 1];
+      if (!artifactId || turnEnd === 'stopped') return;
+      const starts = runStartsRef.current;
+      let artifact;
+      try {
+        artifact = await getArtifact(artifactId);
+      } catch {
+        return;
+      }
+      const html = artifact?.kind === 'html' ? artifact.contentText : undefined;
+      const conversationId = artifact?.conversationId;
+      if (!html || !conversationId || !isMotionDocument(html)) return;
+      const [{ assembleArtifactDoc }, { parseMotionMeta }, { MOTION_CHECK_SCRIPT, runMotionCheck }] = await Promise.all([
+        import('./artifacts/HtmlArtifactRenderer'),
+        import('./artifacts/motion/motionMeta'),
+        import('./artifacts/motion/motionCheck'),
+      ]);
+      const meta = parseMotionMeta(html);
+      if (!meta) return;
+      const doc = assembleArtifactDoc(html, [], true, 'light', undefined, false, [], null, exportLocale, {}, meta).replace(
+        '</head>',
+        `<script>${MOTION_CHECK_SCRIPT}</script></head>`,
+      );
+      const run = await runMotionCheck(doc);
+      // The user moved on (another chat, or another turn): say nothing.
+      if (runStartsRef.current !== starts || activeConversationIdRef.current !== conversationId) return;
+      const decision = motionCheckDecision({ phase, turnEnd, problems: run ? motionProblems(run, t) : null }, t);
+      if (decision.action === 'send') {
+        motionCheckPhaseRef.current = 'check';
+        setPendingSendText(appPrompt(t('artifacts.motion.check.label'), decision.text));
+      } else if (decision.action === 'note') {
+        setMotionNote({ conversationId, text: decision.text });
+      }
+    },
+    [exportLocale, t],
+  );
   const [exportingDeck, setExportingDeck] = useState(false);
   const handleExportDeck = useCallback(
     async (kind: DeckExportKind) => {
@@ -2853,6 +2908,7 @@ export default function App() {
         if (documentWriteSeqRef.current !== seq) return;
         const artifactId = resolveWrittenArtifactId(activity.toolName, named, listed, sourceMessageId);
         if (!artifactId) return;
+        writtenThisTurnRef.current = [...writtenThisTurnRef.current.filter((id) => id !== artifactId), artifactId];
         await handleOpenArtifact(artifactId);
         if (documentWriteSeqRef.current !== seq) return;
         setPendingArtifact(null);
@@ -2868,6 +2924,9 @@ export default function App() {
     (activity: DocumentToolActivity) => {
       noteDocumentActivity(activity);
       if (activity.phase === 'written') {
+        // The id as the tool reported it; handleDocumentWritten adds the saved
+        // one, which differs when the model made a slug up.
+        if (activity.artifactId) writtenThisTurnRef.current = [...writtenThisTurnRef.current, activity.artifactId];
         void handleDocumentWritten(activity);
         return;
       }
@@ -4224,6 +4283,7 @@ export default function App() {
               void handleChatTurnComplete(streamState);
               checkSpendAlert();
               void finishDeckTurn(streamState);
+              void finishMotionTurn(streamState);
               void finishDraftTurn();
             }}
             deck={activeDeck}
@@ -4246,7 +4306,9 @@ export default function App() {
                 ? t('workspace.workflows.documentUpdated', { name: workflowUpdate.workflow })
                 : deckLayoutNote?.conversationId === activeConversationId
                   ? deckLayoutNote.text
-                  : null
+                  : motionNote?.conversationId === activeConversationId
+                    ? motionNote.text
+                    : null
             }
             threadAction={
               workflowUpdate

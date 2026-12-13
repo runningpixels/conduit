@@ -169,6 +169,8 @@ Select a few items to ask about just those. Mermaid flowcharts in a chat open
 as boards, and a board saves as a PNG or SVG picture, a Mermaid diagram or
 JSON.
 
+![The “Birthday party plan” mind map open beside the chat that asked for it: “Birthday party” in the middle and five coloured branches, Guests, Place, Food, Music and Games, spread on both sides, each leading to sticky notes such as “Plan B if it rains”, “Party playlist” and “Order pizza”, with the board toolbar above for adding notes, boxes, text and frames, undo, redo and Tidy up](./docs/assets/screenshot-whiteboard.webp)
+
 ### Answers from your own documents
 
 **Documents** holds collections of your files (plain text, Markdown, CSV, HTML,

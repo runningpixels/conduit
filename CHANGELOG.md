@@ -7,8 +7,18 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.0.0-rc.44] - 2026-12-13
+
+Animations are checked after they are written, and AI/ML API joins the
+providers and web search services.
+
 ### Added
 
+- **Animation check.** After the assistant writes an animation, Conduit plays
+  it in the background and looks for text cut off at the edge of the stage,
+  empty scenes, and moments that look different when played again. If it
+  finds any, the assistant gets one automatic turn to fix them; an empty
+  scene you asked for stays.
 - **AI/ML API.** A new provider in Settings → Providers: one AI/ML API key
   gives chat models from many vendors. The model picker lists only its chat
   models, priced from the bundled price snapshot.
@@ -16,6 +26,10 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   search that uses an AI/ML API key, stored separately from the provider key.
   Each search is billed to that account, about a cent, and Conduit caps it at
   5 cents. Exa stays the default.
+
+### Fixed
+
+- French timestamps read "il y a 1 min" instead of "-1 min".
 
 ## [1.0.0-rc.43] - 2026-12-12
 

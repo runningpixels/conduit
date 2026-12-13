@@ -152,6 +152,11 @@ play, pause, a scrubber, loop and a mark for each scene. The same moment
 always looks the same, however you reach it, and you change it by asking
 ("make the second scene slower"). 16:9, square or vertical.
 
+When the assistant writes an animation, Conduit plays it in the background and
+checks it for text cut off at the edge, empty scenes and moments that change
+on a replay. If it finds any, the assistant gets one automatic turn to fix
+them.
+
 On Windows, **Save as video** renders it on your computer as an MP4 or a
 looping animated GIF, up to 120 seconds. On macOS and Linux animations play
 in the app but can't be saved as video yet.
@@ -375,14 +380,14 @@ Pick any model you have set up from the composer: Anthropic, OpenAI, Gemini,
 OpenRouter, OpenCode Zen, Groq, DeepSeek, Mistral, xAI, Z.ai, Moonshot AI, Qwen,
 Together AI, Fireworks AI, Cerebras, SambaNova, DeepInfra, Novita AI, MiniMax,
 NVIDIA NIM, Perplexity, Hugging Face, Vercel AI Gateway, Ollama Cloud, Nebius,
-Chutes, SiliconFlow, Venice AI, Cohere, LM Studio, Ollama, llama.cpp, vLLM, Jan,
+Chutes, SiliconFlow, Venice AI, AI/ML API, Cohere, LM Studio, Ollama, llama.cpp, vLLM, Jan,
 or any OpenAI-compatible endpoint.
 When a chat nears the model's context window, older turns are summarised
 automatically so it keeps going.
 
 **Web search** works on any model with no setup. OpenAI, Gemini, Anthropic and
 OpenRouter use their own built-in search; every other model searches through
-Exa, which needs no key, or a service you choose (Tavily, Brave or your own
+Exa, which needs no key, or a service you choose (Tavily, Brave, AI/ML API or your own
 SearXNG), with a link in Settings to get a key. Allowed and blocked domain lists
 narrow it, and sources show with the answer and in the inspector.
 
@@ -528,7 +533,7 @@ left is checking it on real installs before calling it final.
 | Image and document attachments (PDF, Word, Excel, PowerPoint, text, Markdown, CSV, HTML), Mermaid/KaTeX, conversation export | Working |
 | Spreadsheets — formulas, formats and several sheets, edited by asking; .xlsx export | Working |
 | Usage & Cost — every model call, catalog and listed prices with overrides, daily spend alert | Working |
-| Web search (hosted OpenAI/Gemini/Anthropic/OpenRouter + Exa, Tavily, Brave, SearXNG) | Working |
+| Web search (hosted OpenAI/Gemini/Anthropic/OpenRouter + Exa, Tavily, Brave, AI/ML API, SearXNG) | Working |
 | Knowledge base — document collections with hybrid retrieval and citations | Working |
 | Research — approved brief, reads web pages and PDFs, quote-checked claims, rated sources, reviewed and cited report | Working |
 | Writing — approved outline, section-by-section drafts, sourced facts, your text kept, history, Markdown/HTML export | Working |

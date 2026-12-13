@@ -132,6 +132,8 @@ GitHub API，并且只在首次访问该网站时询问一次。
 
 让助手画一块白板、流程图、思维导图、回顾看板或架构图，或者在主页选择 **白板**，它就会在聊天旁边画出来：方框、便利贴、分组框和箭头，自动排好版。你可以自己拖动、调整大小、换颜色、写字，然后接着提要求：助手能看到你改了什么，会在此基础上继续，而不是把它改回去。选中几项，就可以只问这几项。聊天里的 Mermaid 流程图可以作为白板打开，白板可以保存为 PNG 或 SVG 图片、Mermaid 图或 JSON。
 
+![思维导图“Birthday party plan”在请求它的对话旁打开：中间是“Birthday party”，五个不同颜色的分支（Guests、Place、Food、Music、Games）向两侧展开，每个分支连着“Plan B if it rains”“Party playlist”“Order pizza”等便利贴，上方是白板工具栏，可以添加便利贴、方框、文字和框架，还有撤销、重做和整理](./docs/assets/screenshot-whiteboard.webp)
+
 ### 基于你自己文档的回答
 
 导航栏中的**文档**保存着你自己文件的集合（纯文本、Markdown、CSV、HTML、Word 和 PDF），

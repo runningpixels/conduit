@@ -180,6 +180,8 @@ rückgängig zu machen. Markieren Sie einige Elemente, um nur nach diesen zu
 fragen. Mermaid-Flussdiagramme im Chat öffnen sich als Board, und ein Board
 lässt sich als PNG- oder SVG-Bild, Mermaid-Diagramm oder JSON speichern.
 
+![Die Mindmap „Birthday party plan“ neben dem Chat, der darum gebeten hat: in der Mitte „Birthday party“ und fünf farbige Zweige, Guests, Place, Food, Music und Games, auf beiden Seiten verteilt, jeder mit Haftnotizen wie „Plan B if it rains“, „Party playlist“ und „Order pizza“, darüber die Werkzeugleiste zum Hinzufügen von Notizen, Kästen, Text und Rahmen, Rückgängig, Wiederholen und Aufräumen](./docs/assets/screenshot-whiteboard.webp)
+
 ### Antworten aus Ihren eigenen Dokumenten
 
 **Dokumente** enthält Sammlungen Ihrer eigenen Dateien (Klartext, Markdown, CSV, HTML,

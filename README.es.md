@@ -172,6 +172,8 @@ solo por ellos. Los diagramas de flujo Mermaid de un chat se abren como
 pizarras, y una pizarra se guarda como imagen PNG o SVG, diagrama Mermaid o
 JSON.
 
+![El mapa mental «Birthday party plan» abierto junto al chat que lo pidió: «Birthday party» en el centro y cinco ramas de colores, Guests, Place, Food, Music y Games, repartidas a ambos lados, cada una con notas adhesivas como «Plan B if it rains», «Party playlist» y «Order pizza», con la barra de herramientas de la pizarra encima para añadir notas, cuadros, texto y marcos, deshacer, rehacer y Ordenar](./docs/assets/screenshot-whiteboard.webp)
+
 ### Respuestas a partir de tus propios documentos
 
 **Documentos** contiene colecciones de tus archivos (texto plano, Markdown, CSV, HTML,

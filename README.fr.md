@@ -182,6 +182,8 @@ pour ne poser de questions que sur eux. Les organigrammes Mermaid d’un chat
 s’ouvrent en tableau, et un tableau s’enregistre en image PNG ou SVG, en
 diagramme Mermaid ou en JSON.
 
+![La carte mentale « Birthday party plan » ouverte à côté du chat qui l’a demandée : « Birthday party » au centre et cinq branches de couleur, Guests, Place, Food, Music et Games, réparties des deux côtés, chacune menant à des post-it comme « Plan B if it rains », « Party playlist » et « Order pizza », avec au-dessus la barre d’outils du tableau pour ajouter des post-it, des boîtes, du texte et des cadres, annuler, rétablir et Ranger](./docs/assets/screenshot-whiteboard.webp)
+
 ### Des réponses tirées de vos propres documents
 
 **Documents** réunit des collections de vos fichiers (texte brut, Markdown, CSV, HTML,

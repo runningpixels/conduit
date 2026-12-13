@@ -172,6 +172,8 @@ continua a partir disso em vez de desfazer. Selecione alguns itens para
 perguntar só sobre eles. Fluxogramas Mermaid num chat abrem como quadros, e
 um quadro é salvo como imagem PNG ou SVG, diagrama Mermaid ou JSON.
 
+![O mapa mental “Birthday party plan” aberto ao lado do chat que o pediu: “Birthday party” no centro e cinco ramos coloridos, Guests, Place, Food, Music e Games, espalhados dos dois lados, cada um levando a notas adesivas como “Plan B if it rains”, “Party playlist” e “Order pizza”, com a barra de ferramentas do quadro acima para adicionar notas, caixas, texto e quadros, desfazer, refazer e Organizar](./docs/assets/screenshot-whiteboard.webp)
+
 ### Respostas a partir dos seus próprios documentos
 
 **Documentos** reúne coleções dos seus arquivos (texto simples, Markdown, CSV, HTML,

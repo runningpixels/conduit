@@ -28,7 +28,7 @@ use std::pin::Pin;
 use std::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
 
-const PROVIDERS: [&str; 15] = [
+const PROVIDERS: [&str; 16] = [
     "cerebras",
     "sambanova",
     "deepinfra",
@@ -42,6 +42,7 @@ const PROVIDERS: [&str; 15] = [
     "nebius",
     "chutes",
     "siliconflow",
+    "aimlapi",
     "venice",
     "cohere",
 ];
@@ -68,6 +69,7 @@ fn default_model(provider: &str) -> &'static str {
         "nebius" => "Qwen/Qwen3-30B-A3B-Instruct-2507",
         "chutes" => "Qwen/Qwen3.8-27B-TEE",
         "siliconflow" => "Qwen/Qwen3-8B",
+        "aimlapi" => "openai/gpt-5.4-nano",
         "venice" => "openai-gpt-oss-120b",
         "cohere" => "command-r7b-12-2024",
         _ => "",

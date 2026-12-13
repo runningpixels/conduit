@@ -120,6 +120,7 @@ pub fn registry() -> Vec<Box<dyn ProviderAdapter>> {
         Box::new(crate::adapters::openai_preset::OpenAiPresetAdapter::nebius()),
         Box::new(crate::adapters::openai_preset::OpenAiPresetAdapter::chutes()),
         Box::new(crate::adapters::openai_preset::OpenAiPresetAdapter::siliconflow()),
+        Box::new(crate::adapters::openai_preset::OpenAiPresetAdapter::aimlapi()),
         Box::new(crate::adapters::openai_preset::OpenAiPresetAdapter::venice()),
         Box::new(crate::adapters::openai_preset::OpenAiPresetAdapter::cohere()),
         Box::new(crate::adapters::openai_preset::OpenAiPresetAdapter::llamacpp()),

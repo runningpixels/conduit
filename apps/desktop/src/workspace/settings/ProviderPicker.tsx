@@ -56,6 +56,7 @@ export const FALLBACK_PROVIDER_BRANDS: { id: string; brand: string }[] = [
   { id: 'nebius', brand: 'Nebius' },
   { id: 'chutes', brand: 'Chutes' },
   { id: 'siliconflow', brand: 'SiliconFlow' },
+  { id: 'aimlapi', brand: 'AI/ML API' },
   { id: 'venice', brand: 'Venice AI' },
   { id: 'cohere', brand: 'Cohere' },
   { id: 'llamacpp', brand: 'llama.cpp' },

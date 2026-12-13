@@ -5,6 +5,7 @@
  *
  * Distinct from [`WebSearchMode`]: mode chooses hosted vs local; this chooses
  * the local provider. Exa works without a key (rate-limited); keys for
- * Exa/Tavily/Brave/SearXNG live in the credential store, not in this struct.
+ * Exa/Tavily/Brave/SearXNG/AI/ML API live in the credential store, not in
+ * this struct.
  */
-export type LocalSearchBackend = "exa" | "duckduckgo" | "tavily" | "brave" | "searxng";
+export type LocalSearchBackend = "exa" | "duckduckgo" | "tavily" | "brave" | "searxng" | "aimlapi";

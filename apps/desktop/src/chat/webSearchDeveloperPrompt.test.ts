@@ -59,6 +59,12 @@ describe('localWebSearchDeveloperPromptFor', () => {
     expect(prompt).toContain('live web results');
     expect(prompt).not.toContain('Instant Answer');
   });
+
+  it('names AI/ML API when that backend is selected', () => {
+    const prompt = localWebSearchDeveloperPromptFor('aimlapi');
+    expect(prompt).toContain('AI/ML API');
+    expect(prompt).toContain('live web results');
+  });
 });
 
 describe('webSearchCreateDeveloperPromptFor', () => {

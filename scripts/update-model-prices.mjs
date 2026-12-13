@@ -56,6 +56,7 @@ export const PROVIDER_KEYS = {
   nebius: 'nebius',
   chutes: 'chutes',
   siliconflow: 'siliconflow',
+  aimlapi: 'aimlapi',
   venice: 'venice',
   cohere: 'cohere',
 };

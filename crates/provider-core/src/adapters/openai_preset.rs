@@ -327,6 +327,22 @@ impl OpenAiPresetAdapter {
         ))
     }
 
+    /// AI/ML API: one key for chat models from many vendors. Its `/models`
+    /// also lists image, video and Anthropic-shaped models; only the
+    /// chat-completions ones are kept (`listed_for_another_endpoint`).
+    pub fn aimlapi() -> Self {
+        Self(OpenAiAdapter::preset(
+            "aimlapi",
+            "AI/ML API",
+            "https://api.aimlapi.com/v1",
+            false,
+            false,
+            &[],
+            false,
+            false,
+        ))
+    }
+
     pub fn venice() -> Self {
         Self(OpenAiAdapter::preset(
             "venice",
@@ -612,6 +628,7 @@ mod tests {
             OpenAiPresetAdapter::qwen(),
             OpenAiPresetAdapter::together(),
             OpenAiPresetAdapter::fireworks(),
+            OpenAiPresetAdapter::aimlapi(),
         ]
     }
 
@@ -662,7 +679,15 @@ mod tests {
     fn tier_a_presets_follow_the_expansion_plan() {
         use crate::catalog::{descriptor, CredentialMode};
 
-        for id in ["xai", "zai", "moonshot", "qwen", "together", "fireworks"] {
+        for id in [
+            "xai",
+            "zai",
+            "moonshot",
+            "qwen",
+            "together",
+            "fireworks",
+            "aimlapi",
+        ] {
             let desc = descriptor(id).unwrap_or_else(|| panic!("no descriptor for {id}"));
             assert_eq!(desc.tier, 2, "{id}: tier");
             assert!(

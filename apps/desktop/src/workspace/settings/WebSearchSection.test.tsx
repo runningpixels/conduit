@@ -88,6 +88,15 @@ describe('WebSearchSection', () => {
     expect(openExternalUrl).toHaveBeenCalledWith(SEARCH_KEY_PAGES.tavily);
   });
 
+  it('offers AI/ML API with its own key, its signup page and the cost', () => {
+    renderSection({ localBackend: 'aimlapi' });
+    expect(screen.getByRole('radio', { name: /^AI\/ML API/ })).toBeChecked();
+    expect(screen.getByText(/capped at 5 cents/)).toBeInTheDocument();
+    expect(screen.getByText('AI/ML API API key')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Get a key from AI\/ML API/ }));
+    expect(openExternalUrl).toHaveBeenCalledWith(SEARCH_KEY_PAGES.aimlapi);
+  });
+
   it('points a DuckDuckGo user at Exa, with a one-click switch', () => {
     const { onUpdate } = renderSection({ localBackend: 'duckduckgo' });
     expect(screen.getByRole('note')).toHaveTextContent(/most searches come back empty/);

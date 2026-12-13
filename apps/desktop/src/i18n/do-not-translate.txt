@@ -46,6 +46,7 @@ AGPL
 # エクスプローラー, so that string should be localised.
 SearXNG
 Tavily
+AI/ML API
 Brave
 DuckDuckGo
 Rust

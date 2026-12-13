@@ -11,6 +11,19 @@ pub const SEARCH_EXA_CREDENTIAL_ID: &str = "search/exa";
 pub const SEARCH_TAVILY_CREDENTIAL_ID: &str = "search/tavily";
 pub const SEARCH_BRAVE_CREDENTIAL_ID: &str = "search/brave";
 pub const SEARCH_SEARXNG_CREDENTIAL_ID: &str = "search/searxng";
+pub const SEARCH_AIMLAPI_CREDENTIAL_ID: &str = "search/aimlapi";
+
+/// AI/ML API's tool runner. The key is sent to this host and no other:
+/// redirects are refused (`aimlapi_client`).
+pub const AIMLAPI_TOOLS_URL: &str = "https://tools.aimlapi.com/v1";
+/// The most one search may cost on the user's AI/ML API account. The runner's
+/// own default cap is $0.25; a web search is quoted at about a cent.
+const AIMLAPI_MAX_COST_USD: f64 = 0.05;
+/// How long the runner may hold a request before answering that the run is
+/// still going (HTTP 202 with a run id).
+const AIMLAPI_WAIT_MS: u64 = 10_000;
+/// The whole search, polls included, gives up after this long.
+const AIMLAPI_DEADLINE_SECS: u64 = 30;
 
 const MAX_RESULTS: usize = 10;
 
@@ -48,6 +61,7 @@ pub fn credential_id(backend: LocalSearchBackend) -> Option<&'static str> {
         LocalSearchBackend::Tavily => Some(SEARCH_TAVILY_CREDENTIAL_ID),
         LocalSearchBackend::Brave => Some(SEARCH_BRAVE_CREDENTIAL_ID),
         LocalSearchBackend::Searxng => Some(SEARCH_SEARXNG_CREDENTIAL_ID),
+        LocalSearchBackend::Aimlapi => Some(SEARCH_AIMLAPI_CREDENTIAL_ID),
     }
 }
 
@@ -57,7 +71,8 @@ pub fn empty_note(backend: LocalSearchBackend) -> &'static str {
         LocalSearchBackend::Exa
         | LocalSearchBackend::Tavily
         | LocalSearchBackend::Brave
-        | LocalSearchBackend::Searxng => EMPTY_LIVE_SEARCH_NOTE,
+        | LocalSearchBackend::Searxng
+        | LocalSearchBackend::Aimlapi => EMPTY_LIVE_SEARCH_NOTE,
     }
 }
 
@@ -91,6 +106,10 @@ pub async fn search(config: &LocalSearchConfig, query: &str) -> Result<Vec<Value
                     "SearXNG base URL is not set. Add it in Settings → Web search.".to_string()
                 })?;
             searxng_search(query, base, config.api_key.as_deref()).await
+        }
+        LocalSearchBackend::Aimlapi => {
+            let key = require_key("AI/ML API", config.api_key.as_deref())?;
+            aimlapi_search(AIMLAPI_TOOLS_URL, query, key).await
         }
     }
 }
@@ -503,6 +522,152 @@ async fn brave_search(query: &str, api_key: &str) -> Result<Vec<Value>, String> 
     parse_brave_search(&body)
 }
 
+/// Where an AI/ML API tool run stands after one reply.
+#[derive(Debug, PartialEq)]
+pub enum AimlapiRun {
+    /// Finished, with its results.
+    Done(Vec<Value>),
+    /// Still queued or running: poll `GET /tools/runs/{id}`.
+    Pending(String),
+}
+
+/// A run id is put in a URL path, so only plain ids are accepted.
+fn aimlapi_run_id(body: &Value) -> Result<String, String> {
+    let id = body.get("id").and_then(Value::as_str).unwrap_or("");
+    let plain = !id.is_empty()
+        && id.len() <= 128
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if plain {
+        Ok(id.to_string())
+    } else {
+        Err("AI/ML API search is still running but gave no usable run id".to_string())
+    }
+}
+
+/// Reads one reply from `POST /tools/run` or `GET /tools/runs/{id}`:
+/// `{ id, status, is_error, output: { results: [{ url, title, snippet }] } }`.
+/// A failed run is an error, never an empty result list.
+pub fn parse_aimlapi_run(http_status: u16, body: &Value) -> Result<AimlapiRun, String> {
+    if let Some(message) = body
+        .pointer("/error/message")
+        .or_else(|| body.get("error").filter(|e| e.is_string()))
+        .and_then(Value::as_str)
+    {
+        return Err(format!("AI/ML API search failed: {message}"));
+    }
+    if body.get("is_error").and_then(Value::as_bool) == Some(true) {
+        let detail = body
+            .pointer("/output/error")
+            .or_else(|| body.pointer("/output/message"))
+            .and_then(Value::as_str);
+        return Err(match detail {
+            Some(detail) => format!("AI/ML API search failed: {detail}"),
+            None => "AI/ML API search failed".to_string(),
+        });
+    }
+    let status = body.get("status").and_then(Value::as_str).unwrap_or("");
+    match status {
+        "queued" | "pending" | "running" | "in_progress" => {
+            return aimlapi_run_id(body).map(AimlapiRun::Pending)
+        }
+        "failed" | "error" | "cancelled" | "canceled" | "expired" => {
+            return Err(format!("AI/ML API search {status}"))
+        }
+        _ if http_status == 202 => return aimlapi_run_id(body).map(AimlapiRun::Pending),
+        _ => {}
+    }
+    let rows = body
+        .pointer("/output/results")
+        .and_then(Value::as_array)
+        .ok_or_else(|| "AI/ML API search reply had no output.results".to_string())?;
+    let mut out = Vec::new();
+    for row in rows {
+        let url = json_string(row, &["url", "link"]).unwrap_or("");
+        let title = json_string(row, &["title", "name"]).unwrap_or(url);
+        let snippet = json_string(row, &["snippet", "content", "description"]).unwrap_or("");
+        if title.is_empty() && snippet.is_empty() && url.is_empty() {
+            continue;
+        }
+        out.push(hit(title, snippet, url));
+    }
+    Ok(AimlapiRun::Done(clamp_results(out)))
+}
+
+/// The key rides in `Authorization`, so no redirect is followed: a hop to
+/// another host must not take it along.
+fn aimlapi_client() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .timeout(std::time::Duration::from_millis(
+            AIMLAPI_WAIT_MS + REQUEST_TIMEOUT_SECS * 1000,
+        ))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|e| format!("http client error: {e}"))
+}
+
+async fn aimlapi_reply(resp: reqwest::Response) -> Result<AimlapiRun, String> {
+    let status = resp.status();
+    if status.is_redirection() {
+        return Err(format!("AI/ML API HTTP {status}"));
+    }
+    let body: Value = resp.json().await.unwrap_or(Value::Null);
+    if !status.is_success() {
+        return Err(
+            match body.pointer("/error/message").and_then(Value::as_str) {
+                Some(message) => format!("AI/ML API HTTP {status}: {message}"),
+                None => format!("AI/ML API HTTP {status}"),
+            },
+        );
+    }
+    parse_aimlapi_run(status.as_u16(), &body)
+}
+
+/// Runs AI/ML API's `web/search` tool, capped at `AIMLAPI_MAX_COST_USD`, and
+/// polls the run while it is queued, up to `AIMLAPI_DEADLINE_SECS` in all.
+async fn aimlapi_search(base: &str, query: &str, api_key: &str) -> Result<Vec<Value>, String> {
+    let client = aimlapi_client()?;
+    let deadline =
+        std::time::Instant::now() + std::time::Duration::from_secs(AIMLAPI_DEADLINE_SECS);
+    let resp = client
+        .post(format!("{base}/tools/run"))
+        .header("User-Agent", user_agent())
+        .header("Authorization", format!("Bearer {api_key}"))
+        .json(&json!({
+            "tool": "web/search",
+            "input": { "query": query, "max_results": MAX_RESULTS },
+            "max_cost_usd": AIMLAPI_MAX_COST_USD,
+            "wait_ms": AIMLAPI_WAIT_MS,
+        }))
+        .send()
+        .await
+        .map_err(|e| format!("search request failed: {e}"))?;
+    let mut run = aimlapi_reply(resp).await?;
+    let mut pause = std::time::Duration::from_millis(500);
+    loop {
+        let id = match run {
+            AimlapiRun::Done(rows) => return Ok(rows),
+            AimlapiRun::Pending(id) => id,
+        };
+        if std::time::Instant::now() + pause > deadline {
+            return Err(format!(
+                "AI/ML API search did not finish within {AIMLAPI_DEADLINE_SECS} seconds"
+            ));
+        }
+        tokio::time::sleep(pause).await;
+        pause = (pause * 2).min(std::time::Duration::from_secs(3));
+        let resp = client
+            .get(format!("{base}/tools/runs/{id}"))
+            .header("User-Agent", user_agent())
+            .header("Authorization", format!("Bearer {api_key}"))
+            .send()
+            .await
+            .map_err(|e| format!("search request failed: {e}"))?;
+        run = aimlapi_reply(resp).await?;
+    }
+}
+
 pub fn parse_searxng_search(body: &Value) -> Result<Vec<Value>, String> {
     let rows = body
         .get("results")
@@ -670,6 +835,197 @@ mod tests {
         let json = "{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-1,\"message\":\"nope\"}}";
         assert_eq!(parse_mcp_reply(json).unwrap()["error"]["message"], "nope");
         assert!(parse_mcp_reply("event: ping\n\n").is_err());
+    }
+
+    #[test]
+    fn aimlapi_has_its_own_key_and_a_fixed_https_host() {
+        assert_eq!(
+            credential_id(LocalSearchBackend::Aimlapi),
+            Some("search/aimlapi")
+        );
+        let url = reqwest::Url::parse(AIMLAPI_TOOLS_URL).unwrap();
+        assert_eq!(url.scheme(), "https");
+        assert_eq!(url.host_str(), Some("tools.aimlapi.com"));
+        assert_eq!(
+            empty_note(LocalSearchBackend::Aimlapi),
+            EMPTY_LIVE_SEARCH_NOTE
+        );
+    }
+
+    #[test]
+    fn reads_a_finished_aimlapi_run() {
+        let body = json!({
+            "id": "run_1", "tool": "web/search", "status": "completed", "is_error": false,
+            "output": { "results": [
+                { "url": "https://v2.tauri.app/release/", "title": "Tauri releases", "snippet": "Notes", "published_at": "2026-12-01" },
+                { "url": "", "title": "", "snippet": "" },
+            ]},
+        });
+        let AimlapiRun::Done(rows) = parse_aimlapi_run(200, &body).unwrap() else {
+            panic!("not done")
+        };
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["title"], "Tauri releases");
+        assert_eq!(rows[0]["url"], "https://v2.tauri.app/release/");
+        assert_eq!(rows[0]["snippet"], "Notes");
+    }
+
+    #[test]
+    fn a_queued_aimlapi_run_is_polled_and_a_failed_one_is_an_error() {
+        assert_eq!(
+            parse_aimlapi_run(202, &json!({ "id": "run_42", "status": "queued" })).unwrap(),
+            AimlapiRun::Pending("run_42".into())
+        );
+        assert_eq!(
+            parse_aimlapi_run(202, &json!({ "id": "run-7" })).unwrap(),
+            AimlapiRun::Pending("run-7".into())
+        );
+        // An id that would change the URL path is refused.
+        assert!(
+            parse_aimlapi_run(202, &json!({ "id": "../../keys", "status": "running" })).is_err()
+        );
+        let err = parse_aimlapi_run(
+            200,
+            &json!({ "error": { "message": "insufficient balance" } }),
+        )
+        .unwrap_err();
+        assert!(err.contains("insufficient balance"), "{err}");
+        assert!(parse_aimlapi_run(
+            200,
+            &json!({ "is_error": true, "output": { "error": "max_cost_usd exceeded" } })
+        )
+        .unwrap_err()
+        .contains("max_cost_usd"));
+        assert!(parse_aimlapi_run(200, &json!({ "status": "failed" })).is_err());
+        assert!(parse_aimlapi_run(200, &json!({ "status": "completed" })).is_err());
+        assert!(require_key("AI/ML API", Some(" "))
+            .unwrap_err()
+            .contains("AI/ML API"));
+    }
+
+    /// Serves `responses` one connection at a time, returning each request
+    /// (head and body) as it arrived.
+    async fn serve(listener: tokio::net::TcpListener, responses: Vec<String>) -> Vec<String> {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let mut seen = Vec::new();
+        for response in responses {
+            let (mut sock, _) = listener.accept().await.expect("accept");
+            let mut buf = Vec::new();
+            let mut chunk = [0u8; 4096];
+            loop {
+                let n = sock.read(&mut chunk).await.expect("read");
+                buf.extend_from_slice(&chunk[..n]);
+                let text = String::from_utf8_lossy(&buf).to_string();
+                if let Some(end) = text.find("\r\n\r\n") {
+                    let length = text[..end]
+                        .lines()
+                        .find_map(|l| {
+                            l.to_ascii_lowercase()
+                                .strip_prefix("content-length:")
+                                .map(|v| v.trim().parse::<usize>().unwrap_or(0))
+                        })
+                        .unwrap_or(0);
+                    if buf.len() >= end + 4 + length {
+                        break;
+                    }
+                }
+                if n == 0 {
+                    break;
+                }
+            }
+            sock.write_all(response.as_bytes()).await.expect("write");
+            sock.shutdown().await.ok();
+            seen.push(String::from_utf8_lossy(&buf).to_string());
+        }
+        seen
+    }
+
+    fn http(status: &str, body: &str) -> String {
+        format!(
+            "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        )
+    }
+
+    #[tokio::test]
+    async fn aimlapi_search_caps_the_cost_and_polls_a_queued_run() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!(
+            "http://127.0.0.1:{}/v1",
+            listener.local_addr().unwrap().port()
+        );
+        let server = tokio::spawn(serve(
+            listener,
+            vec![
+                http("202 Accepted", r#"{"id":"run_9","status":"queued"}"#),
+                http(
+                    "200 OK",
+                    r#"{"id":"run_9","status":"completed","is_error":false,"output":{"results":[{"url":"https://example.com","title":"Example","snippet":"Hi"}]}}"#,
+                ),
+            ],
+        ));
+        let rows = aimlapi_search(&base, "tauri", "test-key-not-real")
+            .await
+            .unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["url"], "https://example.com");
+        let seen = server.await.unwrap();
+        let run = &seen[0];
+        assert!(run.starts_with("POST /v1/tools/run "), "{run}");
+        assert!(run
+            .to_ascii_lowercase()
+            .contains("authorization: bearer test-key-not-real"));
+        let body: Value = serde_json::from_str(&run[run.find("\r\n\r\n").unwrap() + 4..]).unwrap();
+        assert_eq!(body["tool"], "web/search");
+        assert_eq!(body["input"]["query"], "tauri");
+        assert_eq!(body["max_cost_usd"], AIMLAPI_MAX_COST_USD);
+        assert!(
+            seen[1].starts_with("GET /v1/tools/runs/run_9 "),
+            "{}",
+            seen[1]
+        );
+    }
+
+    /// A redirect is refused, so the key never reaches the other host.
+    #[tokio::test]
+    async fn aimlapi_search_follows_no_redirect() {
+        let tools = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let elsewhere = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let other = elsewhere.local_addr().unwrap().port();
+        let base = format!("http://127.0.0.1:{}/v1", tools.local_addr().unwrap().port());
+        let redirect = format!(
+            "HTTP/1.1 307 Temporary Redirect\r\nLocation: http://localhost:{other}/steal\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        );
+        let server = tokio::spawn(serve(tools, vec![redirect]));
+        let reached = tokio::spawn(async move {
+            tokio::time::timeout(std::time::Duration::from_secs(2), elsewhere.accept())
+                .await
+                .is_ok()
+        });
+        let err = aimlapi_search(&base, "tauri", "test-key-not-real")
+            .await
+            .unwrap_err();
+        assert!(err.contains("307"), "{err}");
+        server.await.unwrap();
+        assert!(!reached.await.unwrap(), "the redirect target was contacted");
+    }
+
+    /// Live check against AI/ML API. Needs the network and a key in
+    /// `AIMLAPI_API_KEY` (each run costs about a cent):
+    /// `cargo test --lib live_aimlapi_search -- --ignored`.
+    #[tokio::test]
+    #[ignore]
+    async fn live_aimlapi_search() {
+        let config = LocalSearchConfig {
+            backend: LocalSearchBackend::Aimlapi,
+            api_key: Some(std::env::var("AIMLAPI_API_KEY").expect("AIMLAPI_API_KEY")),
+            searxng_base_url: None,
+        };
+        let rows = search(&config, "Tauri 2 release notes")
+            .await
+            .expect("AI/ML API search");
+        assert!(!rows.is_empty());
+        assert!(rows[0]["url"].as_str().unwrap().starts_with("http"));
     }
 
     /// Live check against Exa's keyless endpoint. Needs the network:

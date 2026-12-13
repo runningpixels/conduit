@@ -33,6 +33,7 @@ export const SEARCH_CREDENTIAL_IDS = {
   tavily: 'search/tavily',
   brave: 'search/brave',
   searxng: 'search/searxng',
+  aimlapi: 'search/aimlapi',
 } as const;
 
 export function localSearchBackendOf(
@@ -53,6 +54,8 @@ export function localSearchBackendLabel(
       return 'Brave';
     case 'searxng':
       return 'SearXNG';
+    case 'aimlapi':
+      return 'AI/ML API';
     case 'duckduckgo':
       return 'DuckDuckGo';
   }

@@ -7,6 +7,16 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **AI/ML API.** A new provider in Settings → Providers: one AI/ML API key
+  gives chat models from many vendors. The model picker lists only its chat
+  models, priced from the bundled price snapshot.
+- **AI/ML API web search.** A new local search backend in Settings → Web
+  search that uses an AI/ML API key, stored separately from the provider key.
+  Each search is billed to that account, about a cent, and Conduit caps it at
+  5 cents. Exa stays the default.
+
 ## [1.0.0-rc.43] - 2026-12-12
 
 Ask for a whiteboard and Conduit draws one you can move around and edit:

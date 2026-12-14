@@ -10,6 +10,8 @@ When the user asks for an animation to watch (an animated explainer, motion grap
 `<section data-scene="intro" data-duration="4" data-label="Intro">…</section>`
 Each section fills the stage and shows only during its time. `data-label` names it in the player. `data-transition="fade"`, `"slide"` or `"zoom"` brings a scene in over `data-transition-duration` seconds (default 0.5). Give each scene one idea, and leave it on screen long enough to read: about one second per 3 words of text.
 
+**Changing scenes.** The player numbers scenes from 1 in page order, so "scene 2" is the second `data-scene` section. To make a scene slower or faster, change its `data-duration` and stretch or shrink its animation durations and delays by the same factor; to rename it, change `data-label`. Change only the scenes asked about. The user can also edit scene names and lengths in the player; build on those values rather than restoring earlier ones.
+
 **Animate with CSS.** Ordinary `@keyframes` animations are the main tool. An animation inside a scene starts when the scene starts; use `animation-delay` to stagger elements, and `animation-fill-mode: both` so an element waits in its first frame and holds its last. Each scene also has `--t` (seconds into the scene) and `--p` (0 to 1) for `calc()`, and the root has `--time` and `--progress`.
 
 **Helpers** on `window.motion`, for what CSS can't do (call them once, from a script at the end of the body; a range is a scene id or `[startSeconds, endSeconds]`):

@@ -1551,6 +1551,14 @@ export function DocumentPanel({
                   {...(resolveKind(effectiveArtifact.kind, effectiveArtifact.mimeType) === 'whiteboard'
                     ? { readOnly: editState === 'editing', onArtifactUpdated }
                     : {})}
+                  // A motion page's scene names and lengths are edited from its
+                  // player, saved like the source view saves; not mid-turn.
+                  {...(networkArtifactId && editState !== 'editing'
+                    ? {
+                        onSaveHtml: (text: string) =>
+                          onSaveContent(effectiveArtifact.id, { kind: 'text', text }, effectiveArtifact.mimeType),
+                      }
+                    : {})}
                 />
               );
             })()}

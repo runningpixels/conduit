@@ -103,6 +103,8 @@ import { parseMotionFrameMessage } from './motion/motionMessages';
 import { useMotionPlayer } from './motion/useMotionPlayer';
 import { MotionPlayer } from './motion/MotionPlayer';
 import { useMotionExport } from './motion/useMotionExport';
+import { applySceneEdits, type SceneEdit } from './motion/motionScenes';
+import type { SceneSaveResult } from './motion/MotionSceneEditor';
 
 export type ArtifactColorScheme = 'light' | 'dark';
 
@@ -167,6 +169,12 @@ export interface HtmlArtifactRendererProps {
    * is served from its own origin (see the module notes).
    */
   principal?: string;
+  /**
+   * Saves a changed page (motion: scene names and lengths from the player).
+   * Absent where the page can't be changed by hand: the streaming preview, or
+   * while a turn is editing it.
+   */
+  onSaveHtml?: (html: string) => Promise<void>;
 }
 
 /// Sandbox flags. NEVER add allow-top-navigation / allow-popups /
@@ -359,6 +367,7 @@ export function HtmlArtifactRenderer({
   fullWebAccess = false,
   onBlockedLoad,
   principal,
+  onSaveHtml,
 }: HtmlArtifactRendererProps) {
   const t = useT();
   const { locale } = useLocale();
@@ -439,6 +448,20 @@ export function HtmlArtifactRenderer({
   });
   const motionPlayerRef = useRef(motionPlayer);
   motionPlayerRef.current = motionPlayer;
+  // The scene editor writes names and lengths into the page as the player
+  // read it; a page that changed meanwhile (a turn rewrote it) is left alone.
+  const htmlRef = useRef(html);
+  htmlRef.current = html;
+  const onSaveHtmlRef = useRef(onSaveHtml);
+  onSaveHtmlRef.current = onSaveHtml;
+  const editMotionScenes = useCallback(async (edits: Map<number, SceneEdit>): Promise<SceneSaveResult> => {
+    const save = onSaveHtmlRef.current;
+    const ids = (motionPlayerRef.current.info?.scenes ?? []).map((s) => s.id);
+    const next = applySceneEdits(htmlRef.current, ids, edits);
+    if (next == null || !save) return 'changed';
+    if (next !== htmlRef.current) await save(next);
+    return 'saved';
+  }, []);
   // Saving as a video renders the document the player shows, built when asked
   // for: offline (no network bridge; the allowlist CSP still applies), with
   // no page bridge, since nothing answers it in the export window.
@@ -674,7 +697,11 @@ export function HtmlArtifactRenderer({
       <div className="artifact-motion-stage" style={{ position: 'relative' }}>
         {frameArea}
       </div>
-      <MotionPlayer player={motionPlayer} exporter={motionExporter} />
+      <MotionPlayer
+        player={motionPlayer}
+        exporter={motionExporter}
+        onEditScenes={onSaveHtml ? editMotionScenes : undefined}
+      />
     </div>
   );
 }

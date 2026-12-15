@@ -51,6 +51,9 @@ pub struct OpenAiAdapter {
     /// When true, always POST to `/responses` with the Responses-API payload shape
     /// (e.g. OpenCode Zen GPT models).
     pub force_responses: bool,
+    /// Header that carries the key instead of `Authorization: Bearer`
+    /// (Azure OpenAI takes `api-key`). `None` sends a bearer token.
+    pub api_key_header: Option<&'static str>,
 }
 
 impl OpenAiAdapter {
@@ -64,6 +67,7 @@ impl OpenAiAdapter {
             extra_headers: &[],
             force_chat_completions: false,
             force_responses: false,
+            api_key_header: None,
         }
     }
 
@@ -77,6 +81,7 @@ impl OpenAiAdapter {
             extra_headers: &[],
             force_chat_completions: false,
             force_responses: false,
+            api_key_header: None,
         }
     }
 
@@ -100,6 +105,7 @@ impl OpenAiAdapter {
             extra_headers,
             force_chat_completions,
             force_responses,
+            api_key_header: None,
         }
     }
 
@@ -131,7 +137,10 @@ impl OpenAiAdapter {
         } else {
             return Err(missing_key());
         };
-        crate::transport::bearer_header_with_extras(token, self.extra_headers)
+        match self.api_key_header {
+            Some(name) => crate::transport::key_header_with_extras(name, token, self.extra_headers),
+            None => crate::transport::bearer_header_with_extras(token, self.extra_headers),
+        }
     }
 }
 

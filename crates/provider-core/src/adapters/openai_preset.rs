@@ -369,6 +369,110 @@ impl OpenAiPresetAdapter {
         ))
     }
 
+    pub fn baseten() -> Self {
+        Self(OpenAiAdapter::preset(
+            "baseten",
+            "Baseten",
+            "https://inference.baseten.co/v1",
+            false,
+            false,
+            &[],
+            false,
+            false,
+        ))
+    }
+
+    pub fn requesty() -> Self {
+        Self(OpenAiAdapter::preset(
+            "requesty",
+            "Requesty",
+            "https://router.requesty.ai/v1",
+            false,
+            false,
+            &[],
+            false,
+            false,
+        ))
+    }
+
+    pub fn featherless() -> Self {
+        Self(OpenAiAdapter::preset(
+            "featherless",
+            "Featherless",
+            "https://api.featherless.ai/v1",
+            false,
+            false,
+            &[],
+            false,
+            false,
+        ))
+    }
+
+    pub fn hyperbolic() -> Self {
+        Self(OpenAiAdapter::preset(
+            "hyperbolic",
+            "Hyperbolic",
+            "https://api.hyperbolic.ai/inference/v1",
+            false,
+            false,
+            &[],
+            false,
+            false,
+        ))
+    }
+
+    pub fn scaleway() -> Self {
+        Self(OpenAiAdapter::preset(
+            "scaleway",
+            "Scaleway",
+            "https://api.scaleway.ai/v1",
+            false,
+            false,
+            &[],
+            false,
+            false,
+        ))
+    }
+
+    pub fn ovhcloud() -> Self {
+        Self(OpenAiAdapter::preset(
+            "ovhcloud",
+            "OVHcloud AI Endpoints",
+            "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+            false,
+            false,
+            &[],
+            false,
+            false,
+        ))
+    }
+
+    pub fn hetzner() -> Self {
+        Self(OpenAiAdapter::preset(
+            "hetzner",
+            "Hetzner",
+            "https://inference.hetzner.com/v1",
+            false,
+            false,
+            &[],
+            false,
+            false,
+        ))
+    }
+
+    pub fn stepfun() -> Self {
+        Self(OpenAiAdapter::preset(
+            "stepfun",
+            "StepFun",
+            "https://api.stepfun.ai/v1",
+            false,
+            false,
+            &[],
+            false,
+            false,
+        ))
+    }
+
     pub fn llamacpp() -> Self {
         Self(OpenAiAdapter::preset(
             "llamacpp",
@@ -629,6 +733,14 @@ mod tests {
             OpenAiPresetAdapter::together(),
             OpenAiPresetAdapter::fireworks(),
             OpenAiPresetAdapter::aimlapi(),
+            OpenAiPresetAdapter::baseten(),
+            OpenAiPresetAdapter::requesty(),
+            OpenAiPresetAdapter::featherless(),
+            OpenAiPresetAdapter::hyperbolic(),
+            OpenAiPresetAdapter::scaleway(),
+            OpenAiPresetAdapter::ovhcloud(),
+            OpenAiPresetAdapter::hetzner(),
+            OpenAiPresetAdapter::stepfun(),
         ]
     }
 

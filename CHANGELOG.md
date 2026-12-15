@@ -7,6 +7,23 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **Eight new providers** in Settings → Providers: Baseten, Requesty,
+  Featherless, Hyperbolic, StepFun, and three hosted in Europe: Scaleway,
+  OVHcloud AI Endpoints and Hetzner. Each takes its own API key; all but
+  Featherless and Hyperbolic are priced from the bundled price snapshot.
+- **Azure OpenAI.** Enter your resource's endpoint (any form the Azure portal
+  shows, for example `https://my-resource.openai.azure.com`) and key, then
+  type a deployment name as the model. Deployments of other models in Azure
+  AI Foundry, such as DeepSeek or Llama, work the same way.
+
+### Fixed
+
+- A saved key for any built-in provider is now refused when an agent tries to
+  type it into a web page. Before, only some providers' keys were checked
+  unless the provider was active.
+
 ## [1.0.0-rc.44] - 2026-12-13
 
 Animations are checked after they are written, and AI/ML API joins the

@@ -48,6 +48,29 @@ pub fn bearer_header(token: &str) -> Result<HeaderMap, ProviderError> {
     bearer_header_with_extras(token, &[])
 }
 
+/// Like [`bearer_header_with_extras`], but the key goes in a header of its own
+/// (`api-key: <key>`) and no `Authorization` header is sent.
+pub fn key_header_with_extras(
+    name: &str,
+    key: &str,
+    extras: &[(&str, &str)],
+) -> Result<HeaderMap, ProviderError> {
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        HeaderName::from_bytes(name.as_bytes()).map_err(|e| crate::error::fatal(e.to_string()))?,
+        HeaderValue::from_str(key).map_err(|e| crate::error::fatal(e.to_string()))?,
+    );
+    headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    for (extra, value) in extras {
+        headers.insert(
+            HeaderName::from_bytes(extra.as_bytes())
+                .map_err(|e| crate::error::fatal(e.to_string()))?,
+            HeaderValue::from_str(value).map_err(|e| crate::error::fatal(e.to_string()))?,
+        );
+    }
+    Ok(headers)
+}
+
 pub fn bearer_header_with_extras(
     token: &str,
     extras: &[(&str, &str)],

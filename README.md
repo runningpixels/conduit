@@ -18,7 +18,7 @@
 ![Conduit on Windows, light mode: with the Ferry docs and a sync metrics CSV attached, a chat built a dark "Ferry sync health" dashboard for the 21 September stall, open beside it: four tiles for a 50-minute stall, a 2,034 ms peak p95 commit latency, 184,244 chunks waiting and 2,720 stalled clients; a latency chart with the stall shaded and a dashed "Lock released" line the chat added on request; a bar chart of chunks waiting every 5 minutes; a donut of stalled clients by platform; and a cause-and-fix strip citing the runbook](./docs/assets/screenshot-hero.webp)
 
 Conduit is an open-source desktop app for working with large language models.
-Bring your own key for any of twenty-three providers, or run a local model with
+Bring your own key for any of forty-seven providers, or run a local model with
 Ollama or LM Studio, and ask for things you can keep: a **personal app** that
 pulls live data and installs like any other app, a **slide deck** you edit by asking, a **spreadsheet** whose formulas
 recalculate, an **animation** you can save as an MP4 on Windows, a **whiteboard** you and the assistant both edit, an **answer cited from
@@ -380,7 +380,7 @@ Pick any model you have set up from the composer: Anthropic, OpenAI, Gemini,
 OpenRouter, OpenCode Zen, Groq, DeepSeek, Mistral, xAI, Z.ai, Moonshot AI, Qwen,
 Together AI, Fireworks AI, Cerebras, SambaNova, DeepInfra, Novita AI, MiniMax,
 NVIDIA NIM, Perplexity, Hugging Face, Vercel AI Gateway, Ollama Cloud, Nebius,
-Chutes, SiliconFlow, Venice AI, AI/ML API, Cohere, LM Studio, Ollama, llama.cpp, vLLM, Jan,
+Chutes, SiliconFlow, Venice AI, AI/ML API, Cohere, Baseten, Requesty, Featherless, Hyperbolic, Scaleway, OVHcloud AI Endpoints, Hetzner, StepFun, Azure OpenAI, Amazon Bedrock, Google Vertex AI, LM Studio, Ollama, llama.cpp, vLLM, Jan,
 or any OpenAI-compatible endpoint.
 When a chat nears the model's context window, older turns are summarised
 automatically so it keeps going.
@@ -520,7 +520,7 @@ left is checking it on real installs before calling it final.
 
 | Area | State |
 |---|---|
-| Provider streaming (23 providers, cancellation, normalization) | Working |
+| Provider streaming (47 providers, cancellation, normalization) | Working |
 | Local SQLite persistence, migrations, encryption at rest | Working |
 | MCP connector runtime (stdio and streamable HTTP, consent, supervision) | Working |
 | Artifacts — create, render, edit, export | Working |

@@ -233,10 +233,12 @@ import {
 import { markDocumentWritesHeld, readDocumentWriteStreaming, recordDocumentWrite } from './streamingBehavior';
 import { placeholderSections } from './documentBuild';
 import {
+  classifyDocumentTurnIntent,
   documentWriteDeveloperPromptFor,
   informationalDeveloperPromptFor,
   type DocumentTurnIntent,
 } from './documentTurnIntent';
+import { replyMadeNoDocument, turnAsksForDocument } from './noDocumentReply';
 import { CONDUIT_BRAND_SYSTEM_APPENDIX, looksLikeBrandThemeRequest } from './brandPrompt';
 import {
   createQueuedMessage,
@@ -1518,6 +1520,9 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
   const messageQueuesRef = useRef(messageQueues);
   messageQueuesRef.current = messageQueues;
   const turnsRef = useRef(turns);
+  /** Request ids of this session's turns that asked for a document
+   *  (`turnAsksForDocument`): a reply to one that made none says so. */
+  const documentAskedRequestsRef = useRef(new Set<string>());
   turnsRef.current = turns;
   /** When true, the in-flight handleSend finally must not auto-drain (Send now). */
   const skipNextDrainRef = useRef(false);
@@ -2783,6 +2788,16 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
         ? createContinuedStreamState(continuing.turn.streamState)
         : createAssistantStreamState(request.requestId, searchBackend);
     setActiveTurnOutputLimit(request.generationControls?.maxTokens ?? undefined);
+    if (
+      !continuing &&
+      turnAsksForDocument(
+        toolDefinitions.map((tool) => tool.name),
+        documentScope,
+        classifyDocumentTurnIntent(trimmed),
+      )
+    ) {
+      documentAskedRequestsRef.current.add(request.requestId);
+    }
     setActiveTurnDocumentWriteHeld(
       toolDefinitions.some((tool) => isDocumentContentTool(tool.name)) &&
         readDocumentWriteStreaming(turnSettings.activeProvider, turnSettings.activeModel) === 'holds',
@@ -4342,6 +4357,10 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
                     onStatus={onStatus}
                     isLast={turn.id === visibleTurns[visibleTurns.length - 1]?.id}
                     onRetry={() => void retryLastPrompt()}
+                    madeNoDocument={
+                      documentAskedRequestsRef.current.has(turn.streamState.requestId) &&
+                      replyMadeNoDocument(turn.streamState)
+                    }
                     onRetryWithoutLimit={effectiveMaxTokens ? () => void retryLastPromptWithoutLimit() : undefined}
                     onContinue={activeRequestId ? undefined : () => void continueLastReply()}
                     onContinueBuilding={() =>

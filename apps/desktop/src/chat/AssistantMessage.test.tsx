@@ -521,6 +521,39 @@ describe('AssistantMessage chronological timeline', () => {
   });
 });
 
+describe('AssistantMessage no document made', () => {
+  it('says the model replied without the document, with Retry on the last reply', () => {
+    const onRetry = vi.fn();
+    render(
+      <AssistantMessage
+        state={{ ...streaming(), streaming: false, finishReason: 'stop' }}
+        provider="openrouter"
+        modelId="z-ai/glm-5"
+        messageId="m1"
+        madeNoDocument
+        onRetry={onRetry}
+      />,
+    );
+
+    const note = screen.getByText('z-ai/glm-5 replied without making the document. Retry, or try another model.');
+    const retry = note.parentElement!.querySelector('button')!;
+    expect(retry).toHaveTextContent('Retry');
+    fireEvent.click(retry);
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing unless told the reply made no document', () => {
+    render(
+      <AssistantMessage
+        state={{ ...streaming(), streaming: false, finishReason: 'stop' }}
+        provider="openrouter"
+        modelId="z-ai/glm-5"
+      />,
+    );
+    expect(screen.queryByText(/without making the document/)).toBeNull();
+  });
+});
+
 describe('AssistantMessage output limit', () => {
   it('says a reply was cut off when it stopped at the output limit', () => {
     render(

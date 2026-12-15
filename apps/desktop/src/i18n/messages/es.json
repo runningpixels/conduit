@@ -477,6 +477,8 @@
   "chat.assistant.actions.forkLabel": "Bifurcar el chat en este mensaje",
   "chat.assistant.actions.retryTitle": "Reintentar esta respuesta. Esta se conserva como versión anterior.",
   "chat.assistant.cutOff": "Cortada: esta respuesta alcanzó el límite de salida. Aumenta «Tokens máximos» en Ajustes → Preferencias de chat → Parámetros del modelo.",
+  "chat.assistant.noDocument": "{model} respondió sin crear el documento. Vuelve a intentarlo o prueba con otro modelo.",
+  "chat.assistant.noDocumentUnnamed": "El modelo respondió sin crear el documento. Vuelve a intentarlo o prueba con otro modelo.",
   "chat.assistant.liveMeta": "{elapsed}s · {tokenCount} tok",
   "chat.assistant.liveMetaLimit": "{elapsed}s · {tokenCount} / {limit} tok",
   "chat.assistant.retryWithoutLimit": "Reintentar sin el límite de tokens",

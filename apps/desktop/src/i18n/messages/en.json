@@ -477,6 +477,8 @@
   "chat.assistant.actions.forkLabel": "Fork chat at this message",
   "chat.assistant.actions.retryTitle": "Retry this response. This one is kept as an earlier version.",
   "chat.assistant.cutOff": "Cut off — this reply reached the output limit. Raise Max tokens in Settings → Chat defaults → Model parameters.",
+  "chat.assistant.noDocument": "{model} replied without making the document. Retry, or try another model.",
+  "chat.assistant.noDocumentUnnamed": "The model replied without making the document. Retry, or try another model.",
   "chat.assistant.liveMeta": "{elapsed}s · {tokenCount} tok",
   "chat.assistant.liveMetaLimit": "{elapsed}s · {tokenCount} / {limit} tok",
   "chat.assistant.retryWithoutLimit": "Retry without the token limit",

@@ -8,6 +8,7 @@ use futures::stream::{Stream, StreamExt};
 use std::pin::Pin;
 
 pub mod anthropic;
+pub mod azure;
 pub mod gemini;
 pub mod ollama;
 pub mod openai;

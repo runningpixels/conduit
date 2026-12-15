@@ -476,6 +476,11 @@ mod tests {
             if LOCAL_PROVIDERS.contains(&id) || id == "openai_compat" {
                 continue;
             }
+            // Featherless sells flat-rate plans (no per-token price), and
+            // Hyperbolic is not on models.dev; both stay unpriced.
+            if matches!(id, "featherless" | "hyperbolic") {
+                continue;
+            }
             let count = snapshot().providers.get(id).map_or(0, HashMap::len);
             assert!(count > 0, "no snapshot prices for provider {id}");
         }

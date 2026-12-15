@@ -59,6 +59,13 @@ export const PROVIDER_KEYS = {
   aimlapi: 'aimlapi',
   venice: 'venice',
   cohere: 'cohere',
+  baseten: 'baseten',
+  requesty: 'requesty',
+  scaleway: 'scaleway',
+  ovhcloud: 'ovhcloud',
+  hetzner: 'hetzner',
+  stepfun: 'stepfun-ai',
+  azure: 'azure',
 };
 
 if (process.argv.includes('--check')) {

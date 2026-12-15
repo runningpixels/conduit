@@ -28,7 +28,7 @@ use std::pin::Pin;
 use std::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
 
-const PROVIDERS: [&str; 16] = [
+const PROVIDERS: [&str; 24] = [
     "cerebras",
     "sambanova",
     "deepinfra",
@@ -45,6 +45,14 @@ const PROVIDERS: [&str; 16] = [
     "aimlapi",
     "venice",
     "cohere",
+    "baseten",
+    "requesty",
+    "featherless",
+    "hyperbolic",
+    "scaleway",
+    "ovhcloud",
+    "hetzner",
+    "stepfun",
 ];
 
 const MAX_TOKENS: u32 = 64;
@@ -57,13 +65,13 @@ const CANCEL_DRAIN_TIMEOUT: Duration = Duration::from_secs(10);
 fn default_model(provider: &str) -> &'static str {
     match provider {
         "cerebras" => "llama3.1-8b",
-        "sambanova" => "Meta-Llama-3.1-8B-Instruct",
-        "deepinfra" => "meta-llama/Meta-Llama-3.1-8B-Instruct",
-        "novita" => "meta-llama/llama-3.1-8b-instruct",
+        "sambanova" => "gpt-oss-120b",
+        "deepinfra" => "Qwen/Qwen3-14B",
+        "novita" => "deepseek/deepseek-v4.1-flash",
         "minimax" => "MiniMax-M2",
-        "nvidia" => "meta/llama-3.1-8b-instruct",
+        "nvidia" => "google/gemma-3-4b-it",
         "perplexity" => "perplexity/glm-5.3-flash",
-        "huggingface" => "meta-llama/Llama-3.2-1B-Instruct",
+        "huggingface" => "meta-llama/Llama-3.1-8B-Instruct",
         "vercel" => "alibaba/qwen-3-14b",
         "ollama_cloud" => "gpt-oss:20b",
         "nebius" => "Qwen/Qwen3-30B-A3B-Instruct-2507",
@@ -72,6 +80,14 @@ fn default_model(provider: &str) -> &'static str {
         "aimlapi" => "openai/gpt-5.4-nano",
         "venice" => "openai-gpt-oss-120b",
         "cohere" => "command-r7b-12-2024",
+        "baseten" => "zai-org/GLM-5.3",
+        "requesty" => "deepseek/deepseek-v4.1-flash",
+        "featherless" => "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+        "hyperbolic" => "glm-5.3-flash",
+        "scaleway" => "gemma-4-26b-a4b-it",
+        "ovhcloud" => "gpt-oss-20b",
+        "hetzner" => "zai-org/GLM-5.3-Flash",
+        "stepfun" => "step-3.5-flash",
         _ => "",
     }
 }

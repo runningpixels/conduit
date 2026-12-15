@@ -141,3 +141,100 @@
   .motion-player-export-bar { display: none; }
   .motion-player-time { min-width: 0; }
 }
+
+/* The scene name opens the scene editor where the page can be changed. */
+.motion-player { position: relative; }
+.motion-player-scene-btn {
+  padding: 2px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-pill);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.motion-player-scene-btn:hover,
+.motion-player-scene-btn[aria-expanded='true'] {
+  color: var(--ink);
+  border-color: var(--line-hi);
+}
+.motion-player-scene-btn:focus-visible {
+  outline: var(--ring-width) solid var(--ring-color);
+  outline-offset: var(--ring-offset);
+}
+
+/* The scene editor opens upward from the bar, like the save menu. */
+.motion-scenes {
+  position: absolute;
+  right: var(--sp-3);
+  bottom: calc(100% + 6px);
+  z-index: 20;
+  width: min(360px, calc(100% - 2 * var(--sp-3)));
+  max-height: min(420px, 70vh);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--card);
+  box-shadow: var(--lift);
+  color: var(--ink-2);
+}
+.motion-scenes-title {
+  font-weight: 600;
+  color: var(--ink);
+}
+.motion-scenes-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.motion-scenes-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.motion-scenes-n {
+  flex: none;
+  width: 1.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+.motion-scenes-name {
+  flex: 1;
+  min-width: 0;
+}
+.motion-scenes-seconds {
+  flex: none;
+  width: 5em;
+  font-variant-numeric: tabular-nums;
+}
+.motion-scenes-unit {
+  flex: none;
+  color: var(--ink-3);
+}
+.motion-scenes-hint,
+.motion-scenes-error {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+.motion-scenes-error {
+  color: var(--warn);
+}
+.motion-scenes-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+.motion-scenes-total {
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}

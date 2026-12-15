@@ -4077,7 +4077,18 @@
     "artifacts.motion.check.blank": "5ccba68d580834a188daf8b1cd1907cd967ca659",
     "artifacts.motion.check.outside": "c4152c194e9ee19ce5d92ece83a55245545eb60b",
     "artifacts.motion.check.unstable": "a0821e61da9b5877dce712c89675cc65b188e2f8",
-    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70"
+    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70",
+    "artifacts.motion.scenes.open": "95290b53ff7b1db2f5239c254e54425940e54955",
+    "artifacts.motion.scenes.title": "f77fd1fdb9f4cff6b858579ce147342ecf28dcd0",
+    "artifacts.motion.scenes.name": "c7e0d2c3a4b6111201125127ae9a47bbb75e2b5b",
+    "artifacts.motion.scenes.length": "11bb49d46f5d63213cb775ccb581cb776827f056",
+    "artifacts.motion.scenes.unit": "a0f1490a20d0211c997b44bc357e1972deab8ae3",
+    "artifacts.motion.scenes.total": "fe1e5b35f0ef7b85f33c0d1ed6db64e9c9fc2a40",
+    "artifacts.motion.scenes.hint": "c9b8be78986dc5efb520f17ccafe3729845c9b76",
+    "artifacts.motion.scenes.save": "efc007a393f66cdb14d57d385822a3d9e36ef873",
+    "artifacts.motion.scenes.cancel": "77dfd2135f4db726c47299bb55be26f7f4525a46",
+    "artifacts.motion.scenes.changed": "5f990944b5ff3d73aa472465ec3fac9262d815b6",
+    "artifacts.motion.scenes.saveFailed": "ee4868ea03e29c223ca2498d0b15cd069579bc3a"
   },
   "es": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -8157,7 +8168,18 @@
     "artifacts.motion.check.blank": "5ccba68d580834a188daf8b1cd1907cd967ca659",
     "artifacts.motion.check.outside": "c4152c194e9ee19ce5d92ece83a55245545eb60b",
     "artifacts.motion.check.unstable": "a0821e61da9b5877dce712c89675cc65b188e2f8",
-    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70"
+    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70",
+    "artifacts.motion.scenes.open": "95290b53ff7b1db2f5239c254e54425940e54955",
+    "artifacts.motion.scenes.title": "f77fd1fdb9f4cff6b858579ce147342ecf28dcd0",
+    "artifacts.motion.scenes.name": "c7e0d2c3a4b6111201125127ae9a47bbb75e2b5b",
+    "artifacts.motion.scenes.length": "11bb49d46f5d63213cb775ccb581cb776827f056",
+    "artifacts.motion.scenes.unit": "a0f1490a20d0211c997b44bc357e1972deab8ae3",
+    "artifacts.motion.scenes.total": "fe1e5b35f0ef7b85f33c0d1ed6db64e9c9fc2a40",
+    "artifacts.motion.scenes.hint": "c9b8be78986dc5efb520f17ccafe3729845c9b76",
+    "artifacts.motion.scenes.save": "efc007a393f66cdb14d57d385822a3d9e36ef873",
+    "artifacts.motion.scenes.cancel": "77dfd2135f4db726c47299bb55be26f7f4525a46",
+    "artifacts.motion.scenes.changed": "5f990944b5ff3d73aa472465ec3fac9262d815b6",
+    "artifacts.motion.scenes.saveFailed": "ee4868ea03e29c223ca2498d0b15cd069579bc3a"
   },
   "fr": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -12237,7 +12259,18 @@
     "artifacts.motion.check.blank": "5ccba68d580834a188daf8b1cd1907cd967ca659",
     "artifacts.motion.check.outside": "c4152c194e9ee19ce5d92ece83a55245545eb60b",
     "artifacts.motion.check.unstable": "a0821e61da9b5877dce712c89675cc65b188e2f8",
-    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70"
+    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70",
+    "artifacts.motion.scenes.open": "95290b53ff7b1db2f5239c254e54425940e54955",
+    "artifacts.motion.scenes.title": "f77fd1fdb9f4cff6b858579ce147342ecf28dcd0",
+    "artifacts.motion.scenes.name": "c7e0d2c3a4b6111201125127ae9a47bbb75e2b5b",
+    "artifacts.motion.scenes.length": "11bb49d46f5d63213cb775ccb581cb776827f056",
+    "artifacts.motion.scenes.unit": "a0f1490a20d0211c997b44bc357e1972deab8ae3",
+    "artifacts.motion.scenes.total": "fe1e5b35f0ef7b85f33c0d1ed6db64e9c9fc2a40",
+    "artifacts.motion.scenes.hint": "c9b8be78986dc5efb520f17ccafe3729845c9b76",
+    "artifacts.motion.scenes.save": "efc007a393f66cdb14d57d385822a3d9e36ef873",
+    "artifacts.motion.scenes.cancel": "77dfd2135f4db726c47299bb55be26f7f4525a46",
+    "artifacts.motion.scenes.changed": "5f990944b5ff3d73aa472465ec3fac9262d815b6",
+    "artifacts.motion.scenes.saveFailed": "ee4868ea03e29c223ca2498d0b15cd069579bc3a"
   },
   "ja": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -16317,7 +16350,18 @@
     "artifacts.motion.check.blank": "5ccba68d580834a188daf8b1cd1907cd967ca659",
     "artifacts.motion.check.outside": "c4152c194e9ee19ce5d92ece83a55245545eb60b",
     "artifacts.motion.check.unstable": "a0821e61da9b5877dce712c89675cc65b188e2f8",
-    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70"
+    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70",
+    "artifacts.motion.scenes.open": "95290b53ff7b1db2f5239c254e54425940e54955",
+    "artifacts.motion.scenes.title": "f77fd1fdb9f4cff6b858579ce147342ecf28dcd0",
+    "artifacts.motion.scenes.name": "c7e0d2c3a4b6111201125127ae9a47bbb75e2b5b",
+    "artifacts.motion.scenes.length": "11bb49d46f5d63213cb775ccb581cb776827f056",
+    "artifacts.motion.scenes.unit": "a0f1490a20d0211c997b44bc357e1972deab8ae3",
+    "artifacts.motion.scenes.total": "fe1e5b35f0ef7b85f33c0d1ed6db64e9c9fc2a40",
+    "artifacts.motion.scenes.hint": "c9b8be78986dc5efb520f17ccafe3729845c9b76",
+    "artifacts.motion.scenes.save": "efc007a393f66cdb14d57d385822a3d9e36ef873",
+    "artifacts.motion.scenes.cancel": "77dfd2135f4db726c47299bb55be26f7f4525a46",
+    "artifacts.motion.scenes.changed": "5f990944b5ff3d73aa472465ec3fac9262d815b6",
+    "artifacts.motion.scenes.saveFailed": "ee4868ea03e29c223ca2498d0b15cd069579bc3a"
   },
   "ko": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -20397,7 +20441,18 @@
     "artifacts.motion.check.blank": "5ccba68d580834a188daf8b1cd1907cd967ca659",
     "artifacts.motion.check.outside": "c4152c194e9ee19ce5d92ece83a55245545eb60b",
     "artifacts.motion.check.unstable": "a0821e61da9b5877dce712c89675cc65b188e2f8",
-    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70"
+    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70",
+    "artifacts.motion.scenes.open": "95290b53ff7b1db2f5239c254e54425940e54955",
+    "artifacts.motion.scenes.title": "f77fd1fdb9f4cff6b858579ce147342ecf28dcd0",
+    "artifacts.motion.scenes.name": "c7e0d2c3a4b6111201125127ae9a47bbb75e2b5b",
+    "artifacts.motion.scenes.length": "11bb49d46f5d63213cb775ccb581cb776827f056",
+    "artifacts.motion.scenes.unit": "a0f1490a20d0211c997b44bc357e1972deab8ae3",
+    "artifacts.motion.scenes.total": "fe1e5b35f0ef7b85f33c0d1ed6db64e9c9fc2a40",
+    "artifacts.motion.scenes.hint": "c9b8be78986dc5efb520f17ccafe3729845c9b76",
+    "artifacts.motion.scenes.save": "efc007a393f66cdb14d57d385822a3d9e36ef873",
+    "artifacts.motion.scenes.cancel": "77dfd2135f4db726c47299bb55be26f7f4525a46",
+    "artifacts.motion.scenes.changed": "5f990944b5ff3d73aa472465ec3fac9262d815b6",
+    "artifacts.motion.scenes.saveFailed": "ee4868ea03e29c223ca2498d0b15cd069579bc3a"
   },
   "pt-BR": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -24477,7 +24532,18 @@
     "artifacts.motion.check.blank": "5ccba68d580834a188daf8b1cd1907cd967ca659",
     "artifacts.motion.check.outside": "c4152c194e9ee19ce5d92ece83a55245545eb60b",
     "artifacts.motion.check.unstable": "a0821e61da9b5877dce712c89675cc65b188e2f8",
-    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70"
+    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70",
+    "artifacts.motion.scenes.open": "95290b53ff7b1db2f5239c254e54425940e54955",
+    "artifacts.motion.scenes.title": "f77fd1fdb9f4cff6b858579ce147342ecf28dcd0",
+    "artifacts.motion.scenes.name": "c7e0d2c3a4b6111201125127ae9a47bbb75e2b5b",
+    "artifacts.motion.scenes.length": "11bb49d46f5d63213cb775ccb581cb776827f056",
+    "artifacts.motion.scenes.unit": "a0f1490a20d0211c997b44bc357e1972deab8ae3",
+    "artifacts.motion.scenes.total": "fe1e5b35f0ef7b85f33c0d1ed6db64e9c9fc2a40",
+    "artifacts.motion.scenes.hint": "c9b8be78986dc5efb520f17ccafe3729845c9b76",
+    "artifacts.motion.scenes.save": "efc007a393f66cdb14d57d385822a3d9e36ef873",
+    "artifacts.motion.scenes.cancel": "77dfd2135f4db726c47299bb55be26f7f4525a46",
+    "artifacts.motion.scenes.changed": "5f990944b5ff3d73aa472465ec3fac9262d815b6",
+    "artifacts.motion.scenes.saveFailed": "ee4868ea03e29c223ca2498d0b15cd069579bc3a"
   },
   "zh-CN": {
     "app.deleteAllHistory.confirmLabel": "08170580cbf4275bbc82f95ca2564a30804a3e28",
@@ -28557,6 +28623,17 @@
     "artifacts.motion.check.blank": "5ccba68d580834a188daf8b1cd1907cd967ca659",
     "artifacts.motion.check.outside": "c4152c194e9ee19ce5d92ece83a55245545eb60b",
     "artifacts.motion.check.unstable": "a0821e61da9b5877dce712c89675cc65b188e2f8",
-    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70"
+    "artifacts.motion.check.note": "b6afbcd8af76c898807bdd1a854f1fee20c6dc70",
+    "artifacts.motion.scenes.open": "95290b53ff7b1db2f5239c254e54425940e54955",
+    "artifacts.motion.scenes.title": "f77fd1fdb9f4cff6b858579ce147342ecf28dcd0",
+    "artifacts.motion.scenes.name": "c7e0d2c3a4b6111201125127ae9a47bbb75e2b5b",
+    "artifacts.motion.scenes.length": "11bb49d46f5d63213cb775ccb581cb776827f056",
+    "artifacts.motion.scenes.unit": "a0f1490a20d0211c997b44bc357e1972deab8ae3",
+    "artifacts.motion.scenes.total": "fe1e5b35f0ef7b85f33c0d1ed6db64e9c9fc2a40",
+    "artifacts.motion.scenes.hint": "c9b8be78986dc5efb520f17ccafe3729845c9b76",
+    "artifacts.motion.scenes.save": "efc007a393f66cdb14d57d385822a3d9e36ef873",
+    "artifacts.motion.scenes.cancel": "77dfd2135f4db726c47299bb55be26f7f4525a46",
+    "artifacts.motion.scenes.changed": "5f990944b5ff3d73aa472465ec3fac9262d815b6",
+    "artifacts.motion.scenes.saveFailed": "ee4868ea03e29c223ca2498d0b15cd069579bc3a"
   }
 }

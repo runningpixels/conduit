@@ -1,6 +1,7 @@
 /// The bar under a motion artifact: play/pause, the time, a scrubber with a
 /// mark at each scene's start, the current scene, a loop toggle and, where
-/// export is available, "Save as video" with its progress.
+/// export is available, "Save as video" with its progress. Where the page can
+/// be changed by hand, the scene name opens the scene editor.
 ///
 /// Keys while the bar has focus: Space or K plays/pauses, ←/→ move one frame,
 /// Shift+←/→ one second, Home/End jump to the ends.
@@ -12,14 +13,21 @@ import { formatMotionTime } from './motionMeta';
 import type { MotionPlayer as Player } from './useMotionPlayer';
 import { exportFraction, type MotionExporter } from './useMotionExport';
 import { Menu } from '../../workspace/Menu';
+import { MotionSceneEditor, type SceneSaveResult } from './MotionSceneEditor';
+import type { SceneEdit } from './motionScenes';
 
 export interface MotionPlayerProps {
   player: Player;
   /** Absent where a video can't be saved (not Windows yet). */
   exporter?: MotionExporter | null;
+  /**
+   * Saves scene names and lengths into the page. Absent where the page can't
+   * be changed by hand (the streaming preview, or while a turn edits it).
+   */
+  onEditScenes?: (edits: Map<number, SceneEdit>) => Promise<SceneSaveResult>;
 }
 
-export function MotionPlayer({ player, exporter }: MotionPlayerProps) {
+export function MotionPlayer({ player, exporter, onEditScenes }: MotionPlayerProps) {
   const t = useT();
   const { info, time, playing, loop } = player;
   const duration = info?.duration ?? 0;
@@ -56,6 +64,13 @@ export function MotionPlayer({ player, exporter }: MotionPlayerProps) {
   );
 
   const ready = info != null;
+  const [scenesOpen, setScenesOpen] = useState(false);
+  const scenesTriggerRef = useRef<HTMLButtonElement>(null);
+  const canEditScenes = onEditScenes != null && ready && scenes.length > 0;
+  const closeScenes = useCallback(() => {
+    setScenesOpen(false);
+    scenesTriggerRef.current?.focus();
+  }, []);
   const [saveMenuOpen, setSaveMenuOpen] = useState(false);
   const saveTriggerRef = useRef<HTMLButtonElement>(null);
   const exportState = exporter?.state ?? { status: 'idle' as const };
@@ -141,12 +156,35 @@ export function MotionPlayer({ player, exporter }: MotionPlayerProps) {
           )}
           <span className="motion-player-export-text">{notice}</span>
         </span>
+      ) : canEditScenes ? (
+        <button
+          ref={scenesTriggerRef}
+          type="button"
+          className="motion-player-scene motion-player-scene-btn"
+          title={t('artifacts.motion.scenes.open')}
+          aria-label={`${t('artifacts.motion.scenes.open')}: ${currentLabel}`}
+          aria-haspopup="dialog"
+          aria-expanded={scenesOpen}
+          onClick={() => {
+            player.pause();
+            setScenesOpen((open) => !open);
+          }}
+        >
+          {currentLabel || t('artifacts.motion.scenes.title')}
+        </button>
       ) : (
         currentLabel && (
           <span className="motion-player-scene" title={currentLabel}>
             {currentLabel}
           </span>
         )
+      )}
+      {scenesOpen && canEditScenes && onEditScenes && (
+        <MotionSceneEditor
+          scenes={scenes.map((s) => ({ id: s.id, label: s.label, duration: s.duration }))}
+          onSave={onEditScenes}
+          onClose={closeScenes}
+        />
       )}
       <button
         type="button"

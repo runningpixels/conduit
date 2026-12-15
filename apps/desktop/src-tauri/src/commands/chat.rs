@@ -392,6 +392,28 @@ pub async fn delete_conversation(
     .map_err(|e| e.to_string())
 }
 
+/// Delete a chat the user is leaving if they never put anything in it (see
+/// `conversations::delete_if_empty_chat`). A chat with a turn running is
+/// kept: its first message may not be saved yet. Returns whether it went.
+#[tauri::command]
+pub async fn discard_empty_conversation(
+    state: State<'_, AppState>,
+    stream_manager: State<'_, StreamManager>,
+    conversation_id: String,
+) -> Result<bool, String> {
+    if stream_manager.turn_holder(&conversation_id).is_some() {
+        return Ok(false);
+    }
+    let deleted = conversations::delete_if_empty_chat(&state.db, &conversation_id)
+        .await
+        .map_err(|e| e.to_string())?;
+    if deleted {
+        stream_manager.chat_browsers().close(&conversation_id);
+        crate::chat_processes::forget_conversation(&conversation_id);
+    }
+    Ok(deleted)
+}
+
 #[tauri::command]
 pub async fn set_conversation_title(
     state: State<'_, AppState>,

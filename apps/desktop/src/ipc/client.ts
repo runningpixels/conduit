@@ -524,6 +524,11 @@ export async function deleteConversation(conversationId: string): Promise<void> 
   await invokeCommand('delete_conversation', { conversationId });
 }
 
+/** Delete a chat being left if nothing was ever put in it; true when it went. */
+export async function discardEmptyConversation(conversationId: string): Promise<boolean> {
+  return invokeCommand<boolean>('discard_empty_conversation', { conversationId });
+}
+
 export async function setConversationTitle(conversationId: string, title: string): Promise<void> {
   await invokeCommand('set_conversation_title', { conversationId, title });
 }

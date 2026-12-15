@@ -4281,6 +4281,7 @@ dependencies = [
  "futures",
  "infer",
  "reqwest 0.12.28",
+ "ring",
  "serde",
  "serde_json",
  "thiserror 2.0.21",

@@ -9,12 +9,16 @@ use std::pin::Pin;
 
 pub mod anthropic;
 pub mod azure;
+pub mod bedrock;
 pub mod gemini;
 pub mod ollama;
 pub mod openai;
 pub mod openai_compat;
 pub mod openai_preset;
 pub mod opencode_zen;
+#[cfg(test)]
+pub(crate) mod test_server;
+pub mod vertex;
 
 /// The message's visible text. Reasoning parts are not part of it: a model's
 /// earlier reasoning is never replayed to a provider as if it had said it.

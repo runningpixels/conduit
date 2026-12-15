@@ -9,6 +9,11 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- **Edit animation scenes.** Click the scene name in an animation's player
+  to rename scenes and change how long each one lasts; the new total shows
+  as you type. Asking in chat to "make scene 2 slower" now changes the
+  second scene and stretches its movement to match.
+
 - **Eight new providers** in Settings → Providers: Baseten, Requesty,
   Featherless, Hyperbolic, StepFun, and three hosted in Europe: Scaleway,
   OVHcloud AI Endpoints and Hetzner. Each takes its own API key; all but
@@ -17,12 +22,25 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   shows, for example `https://my-resource.openai.azure.com`) and key, then
   type a deployment name as the model. Deployments of other models in Azure
   AI Foundry, such as DeepSeek or Llama, work the same way.
+- **Amazon Bedrock.** Use a Bedrock API key and set your AWS region (for
+  example `eu-west-1`) as the base URL. Current Claude models and the open
+  models Bedrock serves in the OpenAI format (Mistral, DeepSeek, Qwen, GLM,
+  Kimi, gpt-oss and others) are listed with prices. Llama, Nova and older
+  Claude models are not supported yet.
+- **Google Vertex AI.** Paste your service-account key file (JSON), or
+  gcloud's application default credentials file, as the key; Conduit gets
+  and renews Google access tokens itself. Gemini, Claude and the open models
+  on Vertex (Llama, DeepSeek, Qwen, gpt-oss, Grok) are listed with prices.
+  The location defaults to `global`; set another as the base URL.
 
 ### Fixed
 
 - A saved key for any built-in provider is now refused when an agent tries to
   type it into a web page. Before, only some providers' keys were checked
   unless the provider was active.
+- On Windows, keys longer than about 1,200 characters (such as a Google
+  service-account key file) can now be saved; the Windows credential store
+  cannot hold them in one entry, so they are split across several.
 
 ## [1.0.0-rc.44] - 2026-12-13
 

@@ -68,6 +68,8 @@ export const FALLBACK_PROVIDER_BRANDS: { id: string; brand: string }[] = [
   { id: 'hetzner', brand: 'Hetzner' },
   { id: 'stepfun', brand: 'StepFun' },
   { id: 'azure', brand: 'Azure OpenAI' },
+  { id: 'bedrock', brand: 'Amazon Bedrock' },
+  { id: 'vertex', brand: 'Google Vertex AI' },
   { id: 'llamacpp', brand: 'llama.cpp' },
   { id: 'vllm', brand: 'vLLM' },
   { id: 'jan', brand: 'Jan' },

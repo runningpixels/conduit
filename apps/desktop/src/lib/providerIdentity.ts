@@ -63,6 +63,8 @@ export const DISPLAY_NAMES: Record<string, string> = {
   hetzner: 'Hetzner',
   stepfun: 'StepFun',
   azure: 'Azure OpenAI',
+  bedrock: 'Amazon Bedrock',
+  vertex: 'Google Vertex AI',
   llamacpp: 'llama.cpp',
   vllm: 'vLLM',
   jan: 'Jan',

@@ -144,7 +144,7 @@ pub fn model_accepts_images(provider_id: &str, model_id: &str) -> bool {
         // sambanova, deepinfra, novita, minimax, nvidia, perplexity,
         // huggingface, vercel, ollama_cloud, nebius, chutes, siliconflow,
         // aimlapi, venice, cohere, baseten, requesty, featherless, hyperbolic,
-        // scaleway, ovhcloud, hetzner, stepfun, azure) deliberately
+        // scaleway, ovhcloud, hetzner, stepfun, azure, bedrock, vertex) deliberately
         // have no arm: their vision support is per-model, so they take the
         // heuristic below (provider-expansion plan, D8).
         "ollama" => ollama_model_accepts_images(&model),
@@ -284,6 +284,8 @@ mod tests {
             "hetzner",
             "stepfun",
             "azure",
+            "bedrock",
+            "vertex",
         ] {
             assert!(
                 model_accepts_images(provider, "qwen2.5-vl-72b-instruct"),

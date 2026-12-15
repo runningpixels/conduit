@@ -51,6 +51,8 @@ describe('providerHueId', () => {
       'hetzner',
       'stepfun',
       'azure',
+      'bedrock',
+      'vertex',
       'llamacpp',
       'vllm',
       'jan',

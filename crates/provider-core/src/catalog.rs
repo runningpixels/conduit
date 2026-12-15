@@ -454,6 +454,31 @@ pub const PROVIDER_DESCRIPTORS: &[ProviderDescriptor] = &[
         ),
     },
     ProviderDescriptor {
+        id: "bedrock",
+        display_name: "Amazon Bedrock",
+        default_base_url: Some(crate::adapters::bedrock::BEDROCK_DEFAULT_ENDPOINT),
+        credential_mode: CredentialMode::Required,
+        is_local: false,
+        show_base_url_field: true,
+        tier: 2,
+        description: Some(
+            "Claude and open models with a Bedrock API key; set your AWS region as the base URL",
+        ),
+    },
+    ProviderDescriptor {
+        id: "vertex",
+        display_name: "Google Vertex AI",
+        // The location (default global); the project comes from the key file.
+        default_base_url: None,
+        credential_mode: CredentialMode::Required,
+        is_local: false,
+        show_base_url_field: true,
+        tier: 2,
+        description: Some(
+            "Gemini, Claude and open models; paste a service-account key file (JSON) as the key",
+        ),
+    },
+    ProviderDescriptor {
         id: "llamacpp",
         display_name: "llama.cpp",
         default_base_url: Some("http://localhost:8080/v1"),

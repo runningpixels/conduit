@@ -132,6 +132,8 @@ pub fn registry() -> Vec<Box<dyn ProviderAdapter>> {
         Box::new(crate::adapters::openai_preset::OpenAiPresetAdapter::hetzner()),
         Box::new(crate::adapters::openai_preset::OpenAiPresetAdapter::stepfun()),
         Box::new(crate::adapters::azure::AzureOpenAiAdapter::new()),
+        Box::new(crate::adapters::bedrock::BedrockAdapter::new()),
+        Box::new(crate::adapters::vertex::VertexAdapter::new()),
         Box::new(crate::adapters::openai_preset::OpenAiPresetAdapter::llamacpp()),
         Box::new(crate::adapters::openai_preset::OpenAiPresetAdapter::vllm()),
         Box::new(crate::adapters::openai_preset::OpenAiPresetAdapter::jan()),

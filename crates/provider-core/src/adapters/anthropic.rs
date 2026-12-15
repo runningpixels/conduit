@@ -882,52 +882,64 @@ impl ProviderAdapter for AnthropicAdapter {
 
     async fn stream_chat(
         &self,
-        mut request: ProviderRequest,
+        request: ProviderRequest,
         ctx: AdapterContext,
         cancel: CancellationToken,
     ) -> Result<Pin<Box<dyn Stream<Item = ProviderEvent> + Send>>, ProviderError> {
         let key = ctx.api_key.as_deref().ok_or_else(missing_key)?;
-        let web_search_intent = request
-            .web_search
-            .as_ref()
-            .map(|w| w.enabled)
-            .unwrap_or(false);
-        if ctx.local_only && web_search_intent {
-            return Err(ProviderError {
-                provider_code: Some("local_only_block".to_string()),
-                retryable: false,
-                message: "Web search is disabled while local-only mode is on.".to_string(),
-            });
-        }
+        let base = base_url(&ctx);
+        let url = format!("{base}/v1/messages");
+        let headers = api_key_header(key)?;
+        stream_messages_to(request, &ctx, cancel, &base, url, headers, |body| {
+            enable_eager_tool_input(body, &base)
+        })
+        .await
+    }
+}
 
-        let search_unavailable =
-            withhold_hosted_search_off_anthropic(&mut request, &base_url(&ctx));
+/// A Messages-API stream sent to `url` with `headers`: the Anthropic API
+/// itself, or Claude on another cloud (Vertex AI), whose body differs in a
+/// few fields that `adjust` changes. `resolved_base` decides whether hosted
+/// web search is available (only on Anthropic's own host).
+pub(crate) async fn stream_messages_to(
+    mut request: ProviderRequest,
+    ctx: &AdapterContext,
+    cancel: CancellationToken,
+    resolved_base: &str,
+    url: String,
+    headers: reqwest::header::HeaderMap,
+    adjust: impl FnOnce(&mut Value),
+) -> Result<Pin<Box<dyn Stream<Item = ProviderEvent> + Send>>, ProviderError> {
+    let web_search_intent = request
+        .web_search
+        .as_ref()
+        .map(|w| w.enabled)
+        .unwrap_or(false);
+    if ctx.local_only && web_search_intent {
+        return Err(ProviderError {
+            provider_code: Some("local_only_block".to_string()),
+            retryable: false,
+            message: "Web search is disabled while local-only mode is on.".to_string(),
+        });
+    }
 
-        let normalized = normalized_or_err(request)?;
-        let request_id = normalized.request.request_id.clone();
-        let mut body = build_payload(&normalized);
-        enable_eager_tool_input(&mut body, &base_url(&ctx));
+    let search_unavailable = withhold_hosted_search_off_anthropic(&mut request, resolved_base);
 
-        let sse = post_sse(
-            &ctx.http,
-            SseRequest {
-                url: format!("{}/v1/messages", base_url(&ctx)),
-                headers: api_key_header(key)?,
-                body,
-            },
-            cancel,
-        )
-        .await?;
+    let normalized = normalized_or_err(request)?;
+    let request_id = normalized.request.request_id.clone();
+    let mut body = build_payload(&normalized);
+    adjust(&mut body);
 
-        let inner = wrap_sse_stream(request_id, AnthropicParser::new(), sse);
-        if let Some(unavailable) = search_unavailable {
-            let prefix = async_stream::stream! {
-                yield unavailable;
-            };
-            Ok(Box::pin(prefix.chain(inner)))
-        } else {
-            Ok(inner)
-        }
+    let sse = post_sse(&ctx.http, SseRequest { url, headers, body }, cancel).await?;
+
+    let inner = wrap_sse_stream(request_id, AnthropicParser::new(), sse);
+    if let Some(unavailable) = search_unavailable {
+        let prefix = async_stream::stream! {
+            yield unavailable;
+        };
+        Ok(Box::pin(prefix.chain(inner)))
+    } else {
+        Ok(inner)
     }
 }
 

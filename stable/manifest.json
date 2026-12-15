@@ -1,27 +1,27 @@
 {
-  "version": "1.0.0-rc.44",
-  "notes": "Conduit v1.0.0-rc.44 (stable channel). What's new: https://conduitllm.com/changelog#v1-rc-44",
-  "pub_date": "2026-12-13T23:25:10.783Z",
+  "version": "1.0.0-rc.45",
+  "notes": "Conduit v1.0.0-rc.45 (stable channel). What's new: https://conduitllm.com/changelog#v1-rc-45",
+  "pub_date": "2026-12-15T18:03:27.460Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUaW41Vk81MzFlQmpBQkhYM215NVdoeXNzWm5JcmxPVnBOSEdjY2dCMFYrSXFVOGZQbzlWbDkwbUlmT3lhQWJ1OUZLb25nQUEwZEdoemo4dXdlcTdLSVdnOEtBN1FMaGc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjA0MjExCWZpbGU6Q29uZHVpdC5hcHAudGFyLmd6CXZlcnNpb246MS4wLjAtcmMuNDQKN2R6QytCa2d2ZzJGNjRrb1VDbFJROVlvWTVmbFNvMktRL01LUTVmQ3JsRjFZS3g3UzVVUGJaaDA4U3k2MUxUeFhVdUtTRkpFNjh5YlNJV0I0SDlxQWc9PQo=",
-      "url": "https://github.com/runningpixels/conduit/releases/download/v1.0.0-rc.44/Conduit_1.0.0-rc.44_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUaW41Vk81MzFlQmlOcDV5R1Q3UUJKekhDc3dsaGVaeFo1QlorU21PZ0JNcVBlMmRxUyszLzFtMkdPZHNoRGF5Sncyamk5Ums3UGJva0VxeWxWWk01NGg3WnhOOFZPZGdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzU3MDg5CWZpbGU6Q29uZHVpdC5hcHAudGFyLmd6CXZlcnNpb246MS4wLjAtcmMuNDUKODZ2VjRKMWNzaG55Ni9BTTZGSXVpZWhCMk5vdkhCWlhrSW4xdFkrS1FGS25OOS81R3JMM3FFL3pNSFdOaVY2dE1xMDFxQSs0N1NGR29veHBZSFNZQUE9PQo=",
+      "url": "https://github.com/runningpixels/conduit/releases/download/v1.0.0-rc.45/Conduit_1.0.0-rc.45_aarch64.app.tar.gz"
     },
     "linux-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUaW41Vk81MzFlQmd2dWFaOHRQSlBSdmtzVnF2cy9pK1E2MUxJREZvZ2tVRXdweStZM2RGWmN4bU03Y0dIQWlwNDVydEVSV0c0RnpNMnUzOW1xK2MwQWlqdzFSWDVlYVFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjAzNDA2CWZpbGU6Q29uZHVpdF8xLjAuMC1yYy40NF9hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjEuMC4wLXJjLjQ0CkF6K1M4NFRlVXkyOG5za0hscXJjRXgrbEVsQ3ZydDZydU9oRnVuRXQ3WnVXOG1aQy9BUVh5bjVjSElQUXpOei8xVURFUFRVdFFwYSthS2dXVGJFQURBPT0K",
-      "url": "https://github.com/runningpixels/conduit/releases/download/v1.0.0-rc.44/Conduit_1.0.0-rc.44_amd64.AppImage"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUaW41Vk81MzFlQmsrUzc4MVNaYUs5RURrbDJWNXdjQ3FaVmFXZkdlT2NGOXROck1lRHMzcjJvWDVXWEdocy9xc1kyWWJLb0RGUWFqSVVBYys0b0V2dkhVZlJUaG1kQWdJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzU2NzM5CWZpbGU6Q29uZHVpdF8xLjAuMC1yYy40NV9hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjEuMC4wLXJjLjQ1CkR4ajZ4eXpmWDVCSW04dWZ5Z1M1aWMrMDVtMlhkdCtwbkNic05ZKzJtSWcxejJ2SkJ5UXlPdGdXanJqeTVkVjhIcWJiRzhUM09zNm05c0ZPSEVZV0N3PT0K",
+      "url": "https://github.com/runningpixels/conduit/releases/download/v1.0.0-rc.45/Conduit_1.0.0-rc.45_amd64.AppImage"
     },
     "linux-x86_64-deb": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUaW41Vk81MzFlQm5rOTVHMkFKUGVJZFAvUnVNQlpOb0x6N2MxTlNGcHowd0VpRTZ1NE5nNy80dTJzZ1pEZVFmeUJicklXUmdUYUk2NldZd1Fib3dvczh4UENaN0RCZGdRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjAzNDA2CWZpbGU6Q29uZHVpdF8xLjAuMC1yYy40NF9hbWQ2NC5kZWIJdmVyc2lvbjoxLjAuMC1yYy40NAowTUJwcHo2RE1SWlRTUFpJOEZzdWUxNHQyblgzaEh6TEdlN0drellvU1V0ay9uTWphVHZoVFA4MDdoK1dJMityTnJDSFJLSEUyRS9vbC9RU1A0dXNCdz09Cg==",
-      "url": "https://github.com/runningpixels/conduit/releases/download/v1.0.0-rc.44/Conduit_1.0.0-rc.44_amd64.deb"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUaW41Vk81MzFlQnFQT0xNTzRUcDUvSVRRU1czdnpEYVdDdk1MZlFKQ0ZGM1RtU2cxTU1Fd0k5bHpMekZuVmt0Z1gyc0ZUcHcyWEh2SHZqcjV3WFNxdGIyb0YwVXBuSFFVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzU2NzM5CWZpbGU6Q29uZHVpdF8xLjAuMC1yYy40NV9hbWQ2NC5kZWIJdmVyc2lvbjoxLjAuMC1yYy40NQpuOUxVdW9CNFhITnU1VVNLejFDeGkvbVBxYy9UVEFxOWRmWHZMTHovcEsyOUo3TnhxMEc1cDBVbCs0eUYrUXhvbEUrN3cyNWc5RkFzemppQVJRNFpEdz09Cg==",
+      "url": "https://github.com/runningpixels/conduit/releases/download/v1.0.0-rc.45/Conduit_1.0.0-rc.45_amd64.deb"
     },
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUaW41Vk81MzFlQnFtNnhvUWtyR0xjQWRYaWZPaEN5cXV6b0tXOUQzd2tVV21ocnNSU0U5OEI3MGZ1NmJteTF6UXFnQTZFSFpyRC9lUzViVVJLS0lUa3VINEo0MXNWMHdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjAzOTMyCWZpbGU6Q29uZHVpdF8xLjAuMC1yYy40NF94NjQtc2V0dXAuZXhlCXZlcnNpb246MS4wLjAtcmMuNDQKa3l6YUlPamsvN2h2Z3lCOE1uRFdFNVB4WWwyNDljdXdiVFdkWElrdW9qN21ram51RDM0a3ZYZ00vS1BvL3ZJM1ZNRStZQURuUHhXQjVVU1ZyczVSQ1E9PQo=",
-      "url": "https://github.com/runningpixels/conduit/releases/download/v1.0.0-rc.44/Conduit_1.0.0-rc.44_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUaW41Vk81MzFlQmd1d05PdFJaK3BhUW1RWmNpQVhOUUJpS3BnTWFYVlFMaVFhdTV1Q3NIUW9SdloxT1BQMFBOeXZyK1U0d2ZGSFFPYkVsWGd6enoyNG1wUGpMWkZpNWdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzU3MzY4CWZpbGU6Q29uZHVpdF8xLjAuMC1yYy40NV94NjQtc2V0dXAuZXhlCXZlcnNpb246MS4wLjAtcmMuNDUKTFlkbGxveEFtdEwrbkJlNnNpajJvTEoyRFlJR1RUQzdicXBBUUkvYjFhT1Y4MThZMmlKcUV1VjdSN08zSmY0NEFsOWFvcm9QNFZxQzhRQ0JLRGNUQ3c9PQo=",
+      "url": "https://github.com/runningpixels/conduit/releases/download/v1.0.0-rc.45/Conduit_1.0.0-rc.45_x64-setup.exe"
     },
     "darwin-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUaW41Vk81MzFlQm9nUkhsQmhTWFFGSUNQZy9URkRPcTU2bkNhaDJxUDcwQ0VvYWp1WEZydHhJeTRDVmJKcmNyYmZ1NlhIcjhWV2JJQUJsMm1veDlOWXVXSHZqcG1YN2drPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MjA0MjM1CWZpbGU6Q29uZHVpdC5hcHAudGFyLmd6CXZlcnNpb246MS4wLjAtcmMuNDQKU0FNWUE5YVZ0MjJjZFZwSnBveFRuZnRrNHNWbCs2dEtIYVV3aS9LZVlReFowbHhUQlJ5UEFFSzJaejkwSDNDN1JaU3pwdmxTNDQ5M1FHOU8ydzY4Qmc9PQo=",
-      "url": "https://github.com/runningpixels/conduit/releases/download/v1.0.0-rc.44/Conduit_1.0.0-rc.44_x64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUaW41Vk81MzFlQmgzVU83cVcxd2xJSDNuc2lWOXEvZk12SnY4N00yYXhldDcvd0gxTGJaQXhqVVplL3pzN25zeXpoeGExaEk4SVlMRDNYYkFlTUFrazVUTGtIektJdFFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzU3NzMxCWZpbGU6Q29uZHVpdC5hcHAudGFyLmd6CXZlcnNpb246MS4wLjAtcmMuNDUKVnE4OWhEZUJ6MDk4d2pZQ2NZa2JwZVdVTTFXcmhlb3VVR0VIY3RJcC91dDJJS2R2bUVlYnlGaXlHNzB2dUtGNjgxZ1R4TnJtdHFFdndFSHd0Yjg1RHc9PQo=",
+      "url": "https://github.com/runningpixels/conduit/releases/download/v1.0.0-rc.45/Conduit_1.0.0-rc.45_x64.app.tar.gz"
     }
   }
 }

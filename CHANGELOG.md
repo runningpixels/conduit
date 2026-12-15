@@ -7,6 +7,11 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.0.0-rc.45] - 2026-12-15
+
+Eleven new providers, including Azure OpenAI, Amazon Bedrock and Google Vertex
+AI, and you can now edit an animation's scenes directly in its player.
+
 ### Added
 
 - **Edit animation scenes.** Click the scene name in an animation's player

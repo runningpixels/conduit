@@ -117,7 +117,7 @@ const IPC_EXPORTS = [
   'cancelChatStream', 'steerChatStream', 'submitAskUser', 'getConversationMessages', 'getConversationCompaction', 'compactConversation', 'getRequestEventLog',
   'startResearch', 'approveResearchBrief', 'stopResearch', 'cancelResearch', 'getResearchRun',
   'createConversation', 'listConversations', 'getConversation',
-  'deleteConversation', 'setConversationTitle', 'setConversationPinned',
+  'deleteConversation', 'discardEmptyConversation', 'setConversationTitle', 'setConversationPinned',
   'setConversationArchived', 'setConversationFolder', 'listConversationFolders',
   'createConversationFolder', 'renameConversationFolder', 'deleteConversationFolder',
   'deleteAllConversations',

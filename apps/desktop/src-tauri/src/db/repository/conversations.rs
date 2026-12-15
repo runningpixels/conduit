@@ -814,6 +814,60 @@ pub async fn ensure_exists(pool: &SqlitePool, id: &str) -> Result<(), DbError> {
     Ok(())
 }
 
+/// SQL true for a row of `conversations` that is an empty chat: a listed chat
+/// (`kind = 'chat'`) the user never put anything in. No message (superseded
+/// ones count too), no name, pin, archive or fork origin, no instructions of
+/// its own, not written by a scheduled task, and nothing else that hangs off
+/// it: no artifact, attachment, research run, draft, deck, workflow, agent
+/// call, skill, document collection, excluded document or usage row. Toggles
+/// in `metadata` (browser, commands, folder access) and the project it was
+/// started in do not count: they are a click away in the next new chat.
+///
+/// Anything it misses errs towards keeping the chat. Deleting one this does
+/// select loses nothing the user typed or made.
+const EMPTY_CHAT_SQL: &str = "conversations.kind = 'chat' \
+     AND (conversations.title IS NULL OR TRIM(conversations.title) = '') \
+     AND conversations.pinned_at IS NULL \
+     AND conversations.archived_at IS NULL \
+     AND conversations.forked_from_conversation_id IS NULL \
+     AND conversations.user_instructions IS NULL \
+     AND NOT COALESCE(json_valid(conversations.metadata) \
+         AND json_extract(conversations.metadata, '$.scheduled') IS NOT NULL, 0) \
+     AND NOT EXISTS (SELECT 1 FROM messages x WHERE x.conversation_id = conversations.id) \
+     AND NOT EXISTS (SELECT 1 FROM artifacts x WHERE x.conversation_id = conversations.id) \
+     AND NOT EXISTS (SELECT 1 FROM attachments x WHERE x.conversation_id = conversations.id) \
+     AND NOT EXISTS (SELECT 1 FROM research_runs x WHERE x.conversation_id = conversations.id) \
+     AND NOT EXISTS (SELECT 1 FROM drafts x WHERE x.conversation_id = conversations.id) \
+     AND NOT EXISTS (SELECT 1 FROM decks x WHERE x.conversation_id = conversations.id) \
+     AND NOT EXISTS (SELECT 1 FROM workflows x WHERE x.conversation_id = conversations.id) \
+     AND NOT EXISTS (SELECT 1 FROM agent_calls x WHERE x.conversation_id = conversations.id) \
+     AND NOT EXISTS (SELECT 1 FROM conversation_skills x WHERE x.conversation_id = conversations.id) \
+     AND NOT EXISTS (SELECT 1 FROM conversation_collections x WHERE x.conversation_id = conversations.id) \
+     AND NOT EXISTS (SELECT 1 FROM conversation_excluded_documents x WHERE x.conversation_id = conversations.id) \
+     AND NOT EXISTS (SELECT 1 FROM usage_summary x WHERE x.conversation_id = conversations.id)";
+
+/// Delete `id` if it is an empty chat ([`EMPTY_CHAT_SQL`]), in one statement so
+/// nothing can land in it between the check and the delete. Returns whether
+/// it was deleted. An empty chat owns no files, so none are removed.
+pub async fn delete_if_empty_chat(pool: &SqlitePool, id: &str) -> Result<bool, DbError> {
+    let sql = format!("DELETE FROM conversations WHERE id = ? AND {EMPTY_CHAT_SQL}");
+    let done = sqlx::query(&sql).bind(id).execute(pool).await?;
+    Ok(done.rows_affected() > 0)
+}
+
+/// Delete every empty chat ([`EMPTY_CHAT_SQL`]) except `keep`, returning the
+/// ids deleted. The startup sweep: a chat opened and left without a word
+/// should not wait in the history rail for the user to delete it.
+pub async fn delete_empty_chats(
+    pool: &SqlitePool,
+    keep: Option<&str>,
+) -> Result<Vec<String>, DbError> {
+    let sql =
+        format!("DELETE FROM conversations WHERE id IS NOT ? AND {EMPTY_CHAT_SQL} RETURNING id");
+    let rows: Vec<(String,)> = sqlx::query_as(&sql).bind(keep).fetch_all(pool).await?;
+    Ok(rows.into_iter().map(|(id,)| id).collect())
+}
+
 /// Mark what a conversation is: `'chat'` (the default, listed in the history
 /// rail), `'automation'` (a workflow's own conversation, not listed) or
 /// `'deck'` (the chat bound to a Slides deck, shown only in Slides) or `'draft'`
@@ -1387,5 +1441,96 @@ mod tests {
             .unwrap();
         let row = get(&pool, &conv.id).await.unwrap().unwrap();
         assert!(row.metadata.is_none());
+    }
+
+    async fn add_message(pool: &SqlitePool, conversation_id: &str) {
+        sqlx::query(
+            "INSERT INTO messages (id, conversation_id, role, created_at) VALUES (?, ?, 'user', ?)",
+        )
+        .bind(Uuid::new_v4().to_string())
+        .bind(conversation_id)
+        .bind(now_iso8601())
+        .execute(pool)
+        .await
+        .unwrap();
+    }
+
+    #[tokio::test]
+    async fn delete_if_empty_chat_deletes_only_a_chat_with_nothing_in_it() {
+        let pool = memory_pool().await;
+        let empty = create(&pool, None).await.unwrap();
+        // Toggles alone do not make a chat worth keeping.
+        set_workspace_disabled(&pool, &empty.id, true)
+            .await
+            .unwrap();
+        assert!(delete_if_empty_chat(&pool, &empty.id).await.unwrap());
+        assert!(get(&pool, &empty.id).await.unwrap().is_none());
+        // Gone already: nothing to delete.
+        assert!(!delete_if_empty_chat(&pool, &empty.id).await.unwrap());
+
+        let said = create(&pool, None).await.unwrap();
+        add_message(&pool, &said.id).await;
+        assert!(!delete_if_empty_chat(&pool, &said.id).await.unwrap());
+
+        let named = create(&pool, Some("Ideas")).await.unwrap();
+        assert!(!delete_if_empty_chat(&pool, &named.id).await.unwrap());
+
+        let pinned = create(&pool, None).await.unwrap();
+        set_pinned(&pool, &pinned.id, true).await.unwrap();
+        assert!(!delete_if_empty_chat(&pool, &pinned.id).await.unwrap());
+
+        let scheduled = create(&pool, None).await.unwrap();
+        sqlx::query(
+            "UPDATE conversations SET metadata = '{\"scheduled\":{\"runId\":\"r\"}}' WHERE id = ?",
+        )
+        .bind(&scheduled.id)
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert!(!delete_if_empty_chat(&pool, &scheduled.id).await.unwrap());
+
+        let deck_chat = create(&pool, None).await.unwrap();
+        set_kind(&pool, &deck_chat.id, "deck").await.unwrap();
+        assert!(!delete_if_empty_chat(&pool, &deck_chat.id).await.unwrap());
+
+        let with_file = create(&pool, None).await.unwrap();
+        sqlx::query(
+            "INSERT INTO attachments (id, conversation_id, path, mime_type, size_bytes, created_at) \
+             VALUES ('a1', ?, 'x/a1', 'text/plain', 1, ?)",
+        )
+        .bind(&with_file.id)
+        .bind(now_iso8601())
+        .execute(&pool)
+        .await
+        .unwrap();
+        assert!(!delete_if_empty_chat(&pool, &with_file.id).await.unwrap());
+
+        for kept in [&said, &named, &pinned, &scheduled, &deck_chat, &with_file] {
+            assert!(get(&pool, &kept.id).await.unwrap().is_some());
+        }
+    }
+
+    #[tokio::test]
+    async fn delete_empty_chats_sweeps_all_but_the_one_kept() {
+        let pool = memory_pool().await;
+        let a = create(&pool, None).await.unwrap();
+        let b = create(&pool, None).await.unwrap();
+        let open = create(&pool, None).await.unwrap();
+        let said = create(&pool, None).await.unwrap();
+        add_message(&pool, &said.id).await;
+
+        let mut gone = delete_empty_chats(&pool, Some(&open.id)).await.unwrap();
+        gone.sort();
+        let mut want = vec![a.id.clone(), b.id.clone()];
+        want.sort();
+        assert_eq!(gone, want);
+        assert!(get(&pool, &open.id).await.unwrap().is_some());
+        assert!(get(&pool, &said.id).await.unwrap().is_some());
+
+        assert_eq!(
+            delete_empty_chats(&pool, None).await.unwrap(),
+            vec![open.id]
+        );
+        assert!(get(&pool, &said.id).await.unwrap().is_some());
     }
 }

@@ -132,7 +132,7 @@ const IPC_EXPORTS = [
   'cancelChatStream', 'steerChatStream', 'submitAskUser', 'getConversationMessages', 'getConversationCompaction', 'compactConversation', 'getRequestEventLog',
   'startResearch', 'approveResearchBrief', 'stopResearch', 'cancelResearch', 'getResearchRun',
   'createConversation', 'listConversations', 'getConversation',
-  'deleteConversation', 'setConversationTitle', 'setConversationPinned',
+  'deleteConversation', 'discardEmptyConversation', 'setConversationTitle', 'setConversationPinned',
   'setConversationArchived', 'setConversationFolder', 'listConversationFolders',
   'createConversationFolder', 'renameConversationFolder', 'deleteConversationFolder',
   'deleteAllConversations',
@@ -308,6 +308,40 @@ describe('App shell', { timeout: 20_000 }, () => {
     } finally {
       vi.mocked(client.listApps).mockImplementation(async () => [] as never);
       vi.mocked(client.openApp).mockImplementation(async () => null as never);
+    }
+  });
+
+  // New chat used to leave an "Untitled chat" row behind every time it was
+  // clicked and nothing was said: it now reopens the empty chat on screen, and
+  // a chat left with nothing in it is handed to the backend to drop.
+  it('reuses the empty chat for New chat and drops it when left', async () => {
+    const client = await import('./ipc/client');
+    const now = new Date().toISOString();
+    vi.mocked(client.listConversations).mockImplementation(async () => [
+      { id: 'c-empty', updatedAt: now, messageCount: 0 },
+      { id: 'c-real', updatedAt: now, messageCount: 2, displayTitle: 'Trip plans' },
+    ]);
+    vi.mocked(client.createConversation).mockClear();
+    vi.mocked(client.discardEmptyConversation).mockClear();
+    vi.mocked(client.discardEmptyConversation).mockImplementation(async () => true);
+    try {
+      const { default: App } = await import('./App');
+      render(<App />);
+      await waitFor(() => expect(document.querySelector('.dest-page[data-destination="home"]')).not.toBeNull());
+      fireEvent.click(screen.getByRole('button', { name: 'Chats' }));
+      const row = await screen.findByText('Trip plans');
+
+      fireEvent.click(document.querySelector('.sb-item.newchat')!);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(client.createConversation).not.toHaveBeenCalled();
+      expect(client.discardEmptyConversation).not.toHaveBeenCalled();
+
+      fireEvent.click(row);
+      await waitFor(() => expect(client.discardEmptyConversation).toHaveBeenCalledWith('c-empty'));
+      expect(client.discardEmptyConversation).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.mocked(client.listConversations).mockImplementation(async () => [] as never);
+      vi.mocked(client.discardEmptyConversation).mockImplementation(async () => null as never);
     }
   });
 

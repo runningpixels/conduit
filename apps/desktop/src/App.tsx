@@ -17,6 +17,7 @@ import {
   createConversation,
   deleteAllConversations,
   deleteConversation,
+  discardEmptyConversation,
   exportArtifact,
   getAppPaths,
   getArtifact,
@@ -1251,7 +1252,58 @@ export default function App() {
     }
   }, [ensureConversation, refreshConversations]);
 
+  /** The open chat, when nothing has been put in it yet and it sits in
+   *  `folderId` (no folder when undefined): New chat opens it again rather
+   *  than making another empty one. */
+  const reusableEmptyChat = useCallback(
+    (folderId?: string) => {
+      if (!activeConversationId || activeDeckRef.current || activeDraftRef.current) return false;
+      const row = conversations.find((c) => c.id === activeConversationId);
+      return (
+        row != null &&
+        row.messageCount === 0 &&
+        !row.title?.trim() &&
+        !row.pinnedAt &&
+        !row.archivedAt &&
+        !row.scheduled &&
+        (row.folderId ?? undefined) === folderId &&
+        (chatViewRef.current?.isEmpty() ?? false)
+      );
+    },
+    [activeConversationId, conversations],
+  );
+
+  const focusComposer = useCallback(() => {
+    requestAnimationFrame(() => {
+      (document.querySelector('.composer-textarea') as HTMLTextAreaElement | null)?.focus();
+    });
+  }, []);
+
+  // A chat left without anything put in it goes, so New chat clicks do not
+  // pile up as "Untitled chat" rows. The backend keeps it if anything at all
+  // hangs off it (a message, a file, a name, a pin, a running turn…); the
+  // startup sweep catches the one open at quit.
+  const previousConversationIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    const left = previousConversationIdRef.current;
+    previousConversationIdRef.current = activeConversationId;
+    if (!left || left === activeConversationId) return;
+    void Promise.resolve()
+      .then(() => discardEmptyConversation(left))
+      .then((deleted) => {
+        if (deleted) void refreshConversations();
+      })
+      .catch(() => {
+        /* best effort: the startup sweep tries again */
+      });
+  }, [activeConversationId, refreshConversations]);
+
   const handleNewChat = useCallback(async () => {
+    if (reusableEmptyChat()) {
+      clearWorkspaceArtifactSelection();
+      focusComposer();
+      return;
+    }
     try {
       const created = await createConversation();
       setActiveConversationId(created.id);
@@ -1261,7 +1313,7 @@ export default function App() {
     } catch (error) {
       setStatus(makeStatus(error instanceof Error ? error.message : t('app.status.createChatFailed'), 'error'));
     }
-  }, [clearWorkspaceArtifactSelection, refreshConversations]);
+  }, [clearWorkspaceArtifactSelection, focusComposer, refreshConversations, reusableEmptyChat]);
 
   const handleSelectConversation = useCallback(
     (id: string) => {
@@ -3213,6 +3265,11 @@ export default function App() {
   /** A new chat filed in a project from the start, so its first message already uses the project. */
   const handleNewChatInFolder = useCallback(
     async (folderId: string) => {
+      if (reusableEmptyChat(folderId)) {
+        clearWorkspaceArtifactSelection();
+        focusComposer();
+        return;
+      }
       try {
         const created = await createConversation(undefined, folderId);
         setActiveConversationId(created.id);
@@ -3223,7 +3280,7 @@ export default function App() {
         setStatus(makeStatus(error instanceof Error ? error.message : t('app.status.createChatFailed'), 'error'));
       }
     },
-    [clearWorkspaceArtifactSelection, refreshConversations],
+    [clearWorkspaceArtifactSelection, focusComposer, refreshConversations, reusableEmptyChat],
   );
 
   const handleProjectSettingsSaved = useCallback(async () => {

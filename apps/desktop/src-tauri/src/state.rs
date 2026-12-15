@@ -291,6 +291,10 @@ impl AppState {
         let _ = backfill::backfill_legacy_streams(&db, &paths.streams).await;
         let _ = reconcile::reconcile_all(&db).await;
         let _ = recover::recover_interrupted_streams(&db).await;
+        // Chats opened and left without a word: the app drops one when the
+        // user leaves it, and this catches those left open at the last quit.
+        // Before any window or scheduled run exists, so none is in use.
+        let _ = crate::db::repository::conversations::delete_empty_chats(&db, None).await;
 
         // M6: initialize encryption-at-rest. The tier is read from the raw
         // settings JSON (`encryptionAtRest: bool`, camelCase) so the knob lives

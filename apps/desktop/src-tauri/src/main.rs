@@ -182,6 +182,7 @@ fn main() {
             list_conversations,
             get_conversation,
             delete_conversation,
+            discard_empty_conversation,
             set_conversation_title,
             set_conversation_pinned,
             set_conversation_archived,

@@ -477,6 +477,8 @@
   "chat.assistant.actions.forkLabel": "このメッセージでチャットを分岐",
   "chat.assistant.actions.retryTitle": "この応答を再試行します。今の応答は以前のバージョンとして残ります。",
   "chat.assistant.cutOff": "出力の上限に達したため、この回答は途中で終わっています。設定 → チャットの既定値 → モデルパラメーター で「最大トークン数」を増やしてください。",
+  "chat.assistant.noDocument": "{model} はドキュメントを作成せずに応答しました。再試行するか、別のモデルをお試しください。",
+  "chat.assistant.noDocumentUnnamed": "モデルはドキュメントを作成せずに応答しました。再試行するか、別のモデルをお試しください。",
   "chat.assistant.liveMeta": "{elapsed}秒 · {tokenCount} tok",
   "chat.assistant.liveMetaLimit": "{elapsed}秒 · {tokenCount} / {limit} トークン",
   "chat.assistant.retryWithoutLimit": "トークン上限なしで再試行",

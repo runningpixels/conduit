@@ -477,6 +477,8 @@
   "chat.assistant.actions.forkLabel": "从这条消息分支聊天",
   "chat.assistant.actions.retryTitle": "重试这条回复。当前回复会保留为较早的版本。",
   "chat.assistant.cutOff": "此回复已达到输出上限，内容被截断。请在 设置 → 聊天默认设置 → 模型参数 中调高\"最大 Token 数\"。",
+  "chat.assistant.noDocument": "{model} 回复了，但没有生成文档。请重试，或换一个模型。",
+  "chat.assistant.noDocumentUnnamed": "模型回复了，但没有生成文档。请重试，或换一个模型。",
   "chat.assistant.liveMeta": "{elapsed}秒 · {tokenCount} tok",
   "chat.assistant.liveMetaLimit": "{elapsed}秒 · {tokenCount} / {limit} Token",
   "chat.assistant.retryWithoutLimit": "不限 Token 数重试",

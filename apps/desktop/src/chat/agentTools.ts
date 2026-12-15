@@ -1,7 +1,7 @@
 import type { DeckStage, DraftStage, ToolDefinition } from '@conduit/config-schema';
 import type { Artifact } from '../ipc/contracts';
 import type { AssistantStreamState, ToolCallState } from './streamState';
-import { classifyDocumentTurnIntent, type DocumentTurnIntent } from './documentTurnIntent';
+import { asksForNewDocumentVersion, classifyDocumentTurnIntent, type DocumentTurnIntent } from './documentTurnIntent';
 import { looksLikeBrandThemeRequest } from './brandPrompt';
 import { looksLikeImageGenerationRequest } from './imageGenerationPrompt';
 import { defaultImageModel } from './modelGeneratesImages';
@@ -1302,8 +1302,13 @@ export function workspaceFolderLabel(root: string): string {
 /** Offered with every document write or edit: part-by-part building and targeted revisions. */
 const DOCUMENT_REVISION_TOOL_NAMES = new Set(['patch_document', 'read_document']);
 
-/** Built-in document tools exposed to the model for a given turn intent. */
-export function selectBuiltinDocumentTools(intent: DocumentTurnIntent): ToolDefinition[] {
+/** Built-in document tools exposed to the model for a given turn intent.
+ *  `newVersion`: an edit turn that asks for a new take on the document
+ *  (`asksForNewDocumentVersion`) also gets the write tools. */
+export function selectBuiltinDocumentTools(
+  intent: DocumentTurnIntent,
+  options: { newVersion?: boolean } = {},
+): ToolDefinition[] {
   const utilityTools = builtinToolDefinitions().filter(
     (t) => UTILITY_TOOL_NAMES.has(t.name) || SCHEDULING_TOOL_NAMES.has(t.name),
   );
@@ -1326,10 +1331,16 @@ export function selectBuiltinDocumentTools(intent: DocumentTurnIntent): ToolDefi
         ),
       ];
     case 'edit':
+      // Edit turns change the document in place, so a revision does not leave
+      // a second page behind. "Make it in a new style" or "start over" may
+      // want a page of its own: without a write tool the model announced one
+      // and stopped. The edit prompt still says to write a new document only
+      // when asked for a separate one.
       return [
         ...utilityTools,
         ...documentTools.filter(
           (tool) =>
+            (options.newVersion === true && tool.name.startsWith('write_')) ||
             tool.name.startsWith('edit_') ||
             DOCUMENT_REVISION_TOOL_NAMES.has(tool.name) ||
             tool.name === 'export_document',
@@ -1809,7 +1820,9 @@ export function selectBuiltinTurnTools(
   const startDeckTools = deckRequest
     ? builtinToolDefinitions().filter((tool) => tool.name === START_DECK_TOOL_NAME)
     : [];
-  const documentTools = selectBuiltinDocumentTools(intent);
+  const documentTools = selectBuiltinDocumentTools(intent, {
+    newVersion: intent === 'edit' && asksForNewDocumentVersion(prompt),
+  });
   // A spreadsheet request swaps the document write and edit tools for the
   // spreadsheet tools, as a deck request does for `start_deck`. In a chat that
   // already has a spreadsheet, any turn that is not a new document gets the

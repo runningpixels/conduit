@@ -1979,6 +1979,8 @@
 }
 .turn-continue-building:hover { background: color-mix(in srgb, var(--hue) 22%, transparent); color: var(--ink); }
 .turn-cutoff-note { color: var(--warn); font-size: var(--fs-xl); margin: 6px 0 0; }
+/* Asked for a document, the reply made none: the note, then Retry under it. */
+.turn-no-document { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 
 /* Under a turn that created or changed documents: still working / done / stopped. */
 /* One sentence that wraps like text, so a narrow column never strands the

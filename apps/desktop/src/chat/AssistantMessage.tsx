@@ -54,6 +54,9 @@ interface AssistantMessageProps {
   onStatus?: (message: string) => void;
   /// P3.1 — retry this turn (remove last assistant turn + resend the prompt).
   onRetry?: () => void;
+  /** The turn asked for a document and the reply ended without making one
+   *  (`replyMadeNoDocument`): say so, with Retry on the last reply. */
+  madeNoDocument?: boolean;
   /** Continue a document build that stopped at the turn time limit. */
   onContinueBuilding?: () => void;
   /** Write this reply further from where the output limit cut it off. Pass it
@@ -206,6 +209,7 @@ export function AssistantMessage({
   onOpenArtifact,
   onStatus,
   onRetry,
+  madeNoDocument = false,
   onContinueBuilding,
   onContinue,
   onRetryWithoutLimit,
@@ -393,6 +397,23 @@ export function AssistantMessage({
         <p className="turn-cutoff-note" role="status">
           {t('chat.assistant.cutOff')}
         </p>
+      )}
+      {/* Asked for a document, the model answered and stopped without making
+          one ("I'll create…" and nothing). Without this the turn reads as
+          done and the user is left wondering what happened. */}
+      {madeNoDocument && !state.streaming && (
+        <div className="turn-no-document" role="status">
+          <p className="turn-cutoff-note">
+            {modelId
+              ? t('chat.assistant.noDocument', { model: modelId })
+              : t('chat.assistant.noDocumentUnnamed')}
+          </p>
+          {showActions && onRetry && (
+            <button type="button" className="act turn-continue-building" onClick={onRetry}>
+              {t('common.actions.retry')}
+            </button>
+          )}
+        </div>
       )}
       {/* Continue writes the same reply further, from where it stopped. Only
           the last reply, and only when no turn is running (the caller passes

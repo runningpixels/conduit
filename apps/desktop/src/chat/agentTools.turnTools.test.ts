@@ -140,6 +140,36 @@ describe('selectBuiltinTurnTools intent override', () => {
   });
 });
 
+// Live: with a page in scope, "make it in a new style - this doesn't look
+// great" routed as an edit with no write tool; the model said it would make a
+// new page and stopped.
+describe('selectBuiltinTurnTools new version of a document', () => {
+  const settings = { memoryEnabled: false };
+  const toolNames = (prompt: string) =>
+    selectBuiltinTurnTools(prompt, settings, null, 'edit').tools.map((t) => t.name);
+
+  it('offers the write tools beside the edit tools when the edit asks for a new take', () => {
+    for (const prompt of [
+      "make it in a new style - this doesn't look great",
+      'try another version with bigger type',
+      'start over, this is not working',
+      'redo it from scratch',
+    ]) {
+      const tools = toolNames(prompt);
+      expect(tools, prompt).toContain('write_html_document');
+      expect(tools, prompt).toContain('edit_html_document');
+      expect(tools, prompt).toContain('patch_document');
+    }
+  });
+
+  it('keeps a plain edit to the edit tools', () => {
+    for (const prompt of ['make the header blue', 'thanks!', 'add a summary section']) {
+      expect(toolNames(prompt), prompt).not.toContain('write_html_document');
+      expect(toolNames(prompt), prompt).toContain('edit_html_document');
+    }
+  });
+});
+
 describe('selectBuiltinTurnTools draft web search', () => {
   const names = (settings: Parameters<typeof selectBuiltinTurnTools>[1], webSearch?: boolean) =>
     selectBuiltinTurnTools('', settings, null, undefined, undefined, null, 'draft', webSearch).tools.map(

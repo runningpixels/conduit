@@ -74,6 +74,19 @@ export function looksLikeInformationalQuestion(prompt: string): boolean {
   return trimmed.endsWith('?');
 }
 
+/* A new take on the document rather than a change to it: "make it in a new
+ * style", "another version", "start over", "redo it from scratch". Read on
+ * edit turns only (a document is in scope), to offer the write tools beside
+ * the edit ones. English only, like the rest; a miss leaves the edit tools,
+ * which can rewrite the whole page in place. */
+const NEW_VERSION_REGEX =
+  /\b(new|another|fresh|different|separate|second)\s+(\w+\s+)?(one|version|take|style|design|look|layout|artifact|page|document|draft|copy|variant)\b|\bfrom\s+scratch\b|\bstart\s+(over|again|fresh)\b|\bre-?do\b|\brebuild\b|\bre-?design\b/i;
+
+/** True when an edit-sounding prompt asks for a new version of the document. */
+export function asksForNewDocumentVersion(prompt: string): boolean {
+  return NEW_VERSION_REGEX.test(prompt);
+}
+
 /**
  * Classify the user's turn for document-tool routing and prompt injection.
  */

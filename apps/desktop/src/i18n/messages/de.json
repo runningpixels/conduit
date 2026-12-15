@@ -477,6 +477,8 @@
   "chat.assistant.actions.forkLabel": "Chat an dieser Nachricht verzweigen",
   "chat.assistant.actions.retryTitle": "Diese Antwort erneut versuchen. Diese bleibt als frühere Version erhalten.",
   "chat.assistant.cutOff": "Abgeschnitten – diese Antwort hat das Ausgabelimit erreicht. Erhöhe „Max. Tokens“ unter Einstellungen → Chat-Vorgaben → Modellparameter.",
+  "chat.assistant.noDocument": "{model} hat geantwortet, ohne das Dokument zu erstellen. Versuche es noch einmal oder mit einem anderen Modell.",
+  "chat.assistant.noDocumentUnnamed": "Das Modell hat geantwortet, ohne das Dokument zu erstellen. Versuche es noch einmal oder mit einem anderen Modell.",
   "chat.assistant.liveMeta": "{elapsed}s · {tokenCount} Tok.",
   "chat.assistant.liveMetaLimit": "{elapsed}s · {tokenCount} / {limit} Tok.",
   "chat.assistant.retryWithoutLimit": "Ohne Token-Limit erneut versuchen",

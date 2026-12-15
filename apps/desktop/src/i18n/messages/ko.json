@@ -477,6 +477,8 @@
   "chat.assistant.actions.forkLabel": "이 메시지에서 채팅 분기",
   "chat.assistant.actions.retryTitle": "이 응답을 다시 시도합니다. 지금 응답은 이전 버전으로 남습니다.",
   "chat.assistant.cutOff": "출력 한도에 도달해 이 답변이 중간에 끊겼습니다. 설정 → 채팅 기본값 → 모델 매개변수에서 \"최대 토큰 수\"를 늘리세요.",
+  "chat.assistant.noDocument": "{model}이(가) 문서를 만들지 않고 응답했습니다. 다시 시도하거나 다른 모델을 사용해 보세요.",
+  "chat.assistant.noDocumentUnnamed": "모델이 문서를 만들지 않고 응답했습니다. 다시 시도하거나 다른 모델을 사용해 보세요.",
   "chat.assistant.liveMeta": "{elapsed}초 · {tokenCount} tok",
   "chat.assistant.liveMetaLimit": "{elapsed}초 · {tokenCount} / {limit} 토큰",
   "chat.assistant.retryWithoutLimit": "토큰 한도 없이 다시 시도",

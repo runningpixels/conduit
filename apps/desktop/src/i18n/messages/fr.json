@@ -477,6 +477,8 @@
   "chat.assistant.actions.forkLabel": "Bifurquer la conversation à ce message",
   "chat.assistant.actions.retryTitle": "Réessayer cette réponse. Celle-ci est conservée comme version précédente.",
   "chat.assistant.cutOff": "Tronquée : cette réponse a atteint la limite de sortie. Augmentez « Tokens max. » dans Réglages → Préférences de conversation → Paramètres du modèle.",
+  "chat.assistant.noDocument": "{model} a répondu sans créer le document. Réessayez, ou essayez un autre modèle.",
+  "chat.assistant.noDocumentUnnamed": "Le modèle a répondu sans créer le document. Réessayez, ou essayez un autre modèle.",
   "chat.assistant.liveMeta": "{elapsed}s · {tokenCount} tok",
   "chat.assistant.liveMetaLimit": "{elapsed}s · {tokenCount} / {limit} tok",
   "chat.assistant.retryWithoutLimit": "Réessayer sans la limite de tokens",

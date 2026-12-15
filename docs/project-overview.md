@@ -56,7 +56,7 @@ The provider-agnostic core. Everything LLM-shaped flows through here.
   `xai`, `zai`, `moonshot`, `qwen`, `together`, `fireworks`, `cerebras`,
   `sambanova`, `deepinfra`, `novita`, `minimax`, `nvidia`, `perplexity`
   (Agent API, Responses only), `huggingface`, `vercel`, `ollama_cloud`,
-  `nebius`, `chutes`, `siliconflow`, `aimlapi`, `venice`, `cohere`, `baseten`, `requesty`, `featherless`, `hyperbolic`, `scaleway`, `ovhcloud`, `hetzner`, `stepfun`, `azure`, `lmstudio`,
+  `nebius`, `chutes`, `siliconflow`, `aimlapi`, `venice`, `cohere`, `baseten`, `requesty`, `featherless`, `hyperbolic`, `scaleway`, `ovhcloud`, `hetzner`, `stepfun`, `azure`, `bedrock`, `vertex`, `lmstudio`,
   `llamacpp`, `vllm`, `jan` (local servers on their default ports),
   `openai_compat` (any OpenAI-compatible base URL), and `ollama` (local, no
   key). Most of the OpenAI-compatible ones are `openai_preset` presets.

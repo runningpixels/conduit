@@ -231,6 +231,31 @@ pub fn snapshot_accepts_images(provider_id: &str, model_id: &str) -> Option<bool
     snapshot_model(provider_id, model_id)?.image_input
 }
 
+/// The snapshot's models for a provider that has no usable model listing of
+/// its own (Bedrock, Vertex AI), keeping those `keep` accepts, sorted by id.
+/// Each carries its snapshot price.
+pub fn snapshot_models(
+    provider_id: &str,
+    keep: impl Fn(&str) -> bool,
+) -> Vec<crate::schema::ModelInfo> {
+    let Some(models) = snapshot().providers.get(provider_id) else {
+        return Vec::new();
+    };
+    let mut out: Vec<crate::schema::ModelInfo> = models
+        .iter()
+        .filter(|(id, _)| keep(id))
+        .map(|(id, model)| crate::schema::ModelInfo {
+            id: id.clone(),
+            display_name: None,
+            price: Some(model.price),
+            accepts_file_input: None,
+            accepts_image_input: model.image_input,
+        })
+        .collect();
+    out.sort_by(|a, b| a.id.cmp(&b.id));
+    out
+}
+
 fn retired_price(provider_id: &str, model_id: &str) -> Option<ModelPrice> {
     candidate_ids(model_id).iter().find_map(|candidate| {
         RETIRED

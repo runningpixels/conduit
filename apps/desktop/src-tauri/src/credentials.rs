@@ -112,10 +112,7 @@ impl CredentialStore {
     ) -> Result<CredentialSummary, String> {
         match self.mode {
             KeychainMode::Os => {
-                let entry = Entry::new(&self.service_name, provider_id)
-                    .map_err(|error| error.to_string())?;
-                entry
-                    .set_password(secret)
+                os_set(&self.service_name, provider_id, secret)
                     .map_err(|error| error.to_string())?;
             }
             KeychainMode::File => {
@@ -173,22 +170,13 @@ impl CredentialStore {
     /// Returns Err if the secret doesn't exist or can't be retrieved.
     pub fn get_secret(&self, provider_id: &str) -> Result<String, AppError> {
         match self.mode {
-            KeychainMode::Os => {
-                let entry = Entry::new(&self.service_name, provider_id).map_err(|error| {
-                    AppError::new(
-                        "error.keychain.access",
-                        format!("Failed to access keychain: {error}"),
-                    )
-                    .with("detail", error.to_string())
-                })?;
-                entry.get_password().map_err(|error| {
-                    AppError::new(
-                        "error.keychain.retrieve",
-                        format!("Failed to retrieve secret: {error}"),
-                    )
-                    .with("detail", error.to_string())
-                })
-            }
+            KeychainMode::Os => os_get(&self.service_name, provider_id).map_err(|error| {
+                AppError::new(
+                    "error.keychain.retrieve",
+                    format!("Failed to retrieve secret: {error}"),
+                )
+                .with("detail", error.to_string())
+            }),
             KeychainMode::File => self
                 .read_file_store()?
                 .get(provider_id)
@@ -206,23 +194,14 @@ impl CredentialStore {
     /// Remove a secret. Removing one that isn't there is not an error.
     pub fn delete_secret(&self, id: &str) -> Result<(), AppError> {
         match self.mode {
-            KeychainMode::Os => {
-                let entry = Entry::new(&self.service_name, id).map_err(|error| {
-                    AppError::new(
-                        "error.keychain.access",
-                        format!("Failed to access keychain: {error}"),
-                    )
-                    .with("detail", error.to_string())
-                })?;
-                match entry.delete_credential() {
-                    Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-                    Err(error) => Err(AppError::new(
-                        "error.keychain.delete",
-                        format!("Failed to delete the secret: {error}"),
-                    )
-                    .with("detail", error.to_string())),
-                }
-            }
+            KeychainMode::Os => match os_delete(&self.service_name, id) {
+                Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+                Err(error) => Err(AppError::new(
+                    "error.keychain.delete",
+                    format!("Failed to delete the secret: {error}"),
+                )
+                .with("detail", error.to_string())),
+            },
             KeychainMode::File => {
                 let mut map = self.read_file_store()?;
                 if map.remove(id).is_some() {
@@ -374,9 +353,126 @@ fn path_exists(path: &Path) -> bool {
     std::fs::metadata(path).is_ok()
 }
 
+// --- OS keychain, with long secrets split across entries -----------------
+//
+// Windows Credential Manager holds at most 2560 bytes per secret, and the
+// keyring crate stores text as UTF-16 there, so about 1280 characters fit. A
+// Google service-account key file is about 2300. A longer secret is written
+// as parts (`<id>#part0`, `<id>#part1`, …) and the main entry holds only
+// [`CHUNK_MARK`] and the part count.
+
+const CHUNK_CHARS: usize = 1000;
+const CHUNK_MARK: &str = "conduit-chunked:";
+
+fn part_name(id: &str, index: usize) -> String {
+    format!("{id}#part{index}")
+}
+
+fn chunk_count(main: &str) -> Option<usize> {
+    main.strip_prefix(CHUNK_MARK)?.parse().ok()
+}
+
+/// The secret as stored: itself when short, else its parts.
+fn split_secret(secret: &str) -> Vec<String> {
+    let chars: Vec<char> = secret.chars().collect();
+    if chars.len() <= CHUNK_CHARS && !secret.starts_with(CHUNK_MARK) {
+        return vec![secret.to_string()];
+    }
+    chars
+        .chunks(CHUNK_CHARS)
+        .map(|part| part.iter().collect())
+        .collect()
+}
+
+fn delete_parts(service: &str, id: &str) -> keyring::Result<()> {
+    let main = match Entry::new(service, id)?.get_password() {
+        Ok(main) => main,
+        Err(keyring::Error::NoEntry) => return Ok(()),
+        Err(error) => return Err(error),
+    };
+    for index in 0..chunk_count(&main).unwrap_or(0) {
+        match Entry::new(service, &part_name(id, index))?.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
+}
+
+fn os_set(service: &str, id: &str, secret: &str) -> keyring::Result<()> {
+    delete_parts(service, id)?;
+    let parts = split_secret(secret);
+    if parts.len() == 1 && parts[0] == secret {
+        return Entry::new(service, id)?.set_password(secret);
+    }
+    for (index, part) in parts.iter().enumerate() {
+        Entry::new(service, &part_name(id, index))?.set_password(part)?;
+    }
+    Entry::new(service, id)?.set_password(&format!("{CHUNK_MARK}{}", parts.len()))
+}
+
+fn os_get(service: &str, id: &str) -> keyring::Result<String> {
+    let main = Entry::new(service, id)?.get_password()?;
+    let Some(count) = chunk_count(&main) else {
+        return Ok(main);
+    };
+    let mut secret = String::new();
+    for index in 0..count {
+        secret.push_str(&Entry::new(service, &part_name(id, index))?.get_password()?);
+    }
+    Ok(secret)
+}
+
+fn os_delete(service: &str, id: &str) -> keyring::Result<()> {
+    delete_parts(service, id)?;
+    Entry::new(service, id)?.delete_credential()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn long_secrets_split_into_parts_that_rejoin() {
+        assert_eq!(split_secret("sk-short"), vec!["sk-short".to_string()]);
+        let long = "é".repeat(2_400);
+        let parts = split_secret(&long);
+        assert_eq!(parts.len(), 3);
+        assert!(parts.iter().all(|p| p.chars().count() <= CHUNK_CHARS));
+        assert_eq!(parts.concat(), long);
+        // A secret that happens to start with the marker is stored as parts,
+        // so reading it back never mistakes it for a part count.
+        assert_eq!(split_secret("conduit-chunked:2").len(), 1);
+        assert_eq!(split_secret("conduit-chunked:2")[0], "conduit-chunked:2");
+        assert_eq!(chunk_count("conduit-chunked:3"), Some(3));
+        assert_eq!(chunk_count("sk-abc"), None);
+    }
+
+    /// The real Windows Credential Manager, which rejects one entry this long.
+    #[cfg(windows)]
+    #[test]
+    fn a_service_account_sized_secret_round_trips_through_the_os_keychain() {
+        let service = format!("conduit-test-chunks-{}", uuid::Uuid::new_v4());
+        let secret = format!(
+            "{{\"type\":\"service_account\",\"k\":\"{}\"}}",
+            "x".repeat(2_400)
+        );
+        os_set(&service, "vertex", &secret).unwrap();
+        assert_eq!(os_get(&service, "vertex").unwrap(), secret);
+        os_set(&service, "vertex", "short").unwrap();
+        assert_eq!(os_get(&service, "vertex").unwrap(), "short");
+        assert!(matches!(
+            Entry::new(&service, &part_name("vertex", 0))
+                .unwrap()
+                .get_password(),
+            Err(keyring::Error::NoEntry)
+        ));
+        os_delete(&service, "vertex").unwrap();
+        assert!(matches!(
+            os_get(&service, "vertex"),
+            Err(keyring::Error::NoEntry)
+        ));
+    }
 
     /// The env var is process-global, so these run under one lock and always
     /// restore it — a leaked key would make an unrelated test pass for the

@@ -66,6 +66,9 @@ export const PROVIDER_KEYS = {
   hetzner: 'hetzner',
   stepfun: 'stepfun-ai',
   azure: 'azure',
+  bedrock: 'amazon-bedrock',
+  // Vertex lists Claude separately; both go under one Conduit provider.
+  vertex: ['google-vertex', 'google-vertex-anthropic'],
 };
 
 if (process.argv.includes('--check')) {
@@ -91,11 +94,14 @@ const price = (value) => (typeof value === 'number' && Number.isFinite(value) &&
 
 const providers = {};
 let modelCount = 0;
-for (const [conduitId, key] of Object.entries(PROVIDER_KEYS)) {
-  const models = catalog[key]?.models;
-  if (!models) {
-    console.error(`model-prices: models.dev has no provider "${key}" (for ${conduitId})`);
-    process.exit(1);
+for (const [conduitId, keys] of Object.entries(PROVIDER_KEYS)) {
+  const models = {};
+  for (const key of [keys].flat()) {
+    if (!catalog[key]?.models) {
+      console.error(`model-prices: models.dev has no provider "${key}" (for ${conduitId})`);
+      process.exit(1);
+    }
+    Object.assign(models, catalog[key].models);
   }
   const entries = {};
   for (const id of Object.keys(models).sort()) {

@@ -35,6 +35,9 @@ tokio-util = { version = "0.7", features = ["rt"] }
 # direct dependency in name only. See `brand.rs` module doc comment.
 toml = "1"
 url = "2.5"
+# Vertex AI: RS256-signs the service-account token request. Already in the
+# lockfile through rustls.
+ring = "0.17"
 uuid = { version = "1.11", features = ["v4"] }
 
 [dev-dependencies]

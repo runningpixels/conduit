@@ -288,6 +288,34 @@ pub async fn post_json(
     response.json().await.map_err(|e| fatal(e.to_string()))
 }
 
+/// POSTs an `application/x-www-form-urlencoded` body (already encoded) and
+/// decodes a JSON response: OAuth token exchanges. Not retried — a token
+/// request that fails is reported, and the next chat turn asks again.
+pub async fn post_form(
+    http: &HttpClient,
+    url: &str,
+    form: String,
+) -> Result<serde_json::Value, ProviderError> {
+    let resp = http
+        .client
+        .post(url)
+        .header(
+            CONTENT_TYPE,
+            HeaderValue::from_static("application/x-www-form-urlencoded"),
+        )
+        .body(form)
+        .timeout(Duration::from_secs(30))
+        .send()
+        .await
+        .map_err(classify_send_error)?;
+    let status = resp.status().as_u16();
+    if status >= 400 {
+        let body = resp.text().await.unwrap_or_default();
+        return Err(from_http_status(status, &body));
+    }
+    resp.json().await.map_err(|e| fatal(e.to_string()))
+}
+
 /// One file sent in a multipart form.
 pub struct MultipartFile {
     /// The form field the file goes in (`file` for OpenAI-style uploads).

@@ -160,6 +160,27 @@ async fn wait_for_restart_count(
     }
 }
 
+/// Wait until the connector is running again after `restarts` restarts.
+async fn wait_for_restarts(
+    pool: &conduit_desktop::db::DbPool,
+    vid: &str,
+    restarts: i64,
+    deadline: Duration,
+) -> bool {
+    let end = Instant::now() + deadline;
+    loop {
+        if let Some(s) = runtime_state(pool, vid).await {
+            if s.health == "healthy" && s.restart_count == restarts {
+                return true;
+            }
+        }
+        if Instant::now() >= end {
+            return false;
+        }
+        tokio::time::sleep(Duration::from_millis(30)).await;
+    }
+}
+
 async fn wait_for_health(
     pool: &conduit_desktop::db::DbPool,
     vid: &str,
@@ -261,12 +282,20 @@ async fn repeated_crashes_hit_cap_and_go_down() {
 
     // Crash more times than the restart cap. Each `exit` crashes; the supervisor
     // restarts until the cap, then marks the connector `down` and stops.
-    for _ in 0..(RESTART_MAX + 1) {
+    //
+    // Each crash must land on a running process, so wait for the previous
+    // restart to finish first. A fixed pause was not enough: with the other
+    // tests starting processes in parallel a restart can take longer, the next
+    // `exit` then hit a connector that was already dead, the crash went
+    // uncounted and the cap was never reached.
+    for crashes in 0..=RESTART_MAX {
+        assert!(
+            wait_for_restarts(&pool, &vid, crashes as i64, Duration::from_secs(10)).await,
+            "restart {crashes} did not finish"
+        );
         let _ = mgr
             .invoke_tool(&vid, "exit", &json!({}), &CancellationToken::new())
             .await;
-        // give the supervisor a tick to react
-        tokio::time::sleep(Duration::from_millis(120)).await;
     }
 
     assert!(

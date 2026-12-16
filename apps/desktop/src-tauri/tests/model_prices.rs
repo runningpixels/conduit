@@ -90,12 +90,14 @@ async fn an_override_prices_a_custom_endpoint_and_survives_a_restart() {
     assert_eq!(resolved.source, PriceSource::Override);
     assert_eq!(resolved.price, price(0.5, 1.5));
 
+    state.db.close().await;
     drop(state);
     let reloaded = state_at(root.path()).await;
     let resolved = reloaded
         .resolve_model_price("openai_compat", "my-model")
         .expect("override persisted");
     assert_eq!(resolved.source, PriceSource::Override);
+    reloaded.db.close().await;
 }
 
 #[tokio::test]
@@ -116,6 +118,7 @@ async fn invalid_overrides_are_rejected_whole() {
         );
     }
     assert!(state.settings().unwrap().model_price_overrides.is_empty());
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -131,6 +134,7 @@ async fn a_later_override_for_the_same_model_replaces_the_earlier() {
     let saved = state.settings().unwrap().model_price_overrides;
     assert_eq!(saved.len(), 1);
     assert_eq!(saved[0].price, price(2.0, 2.0));
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -160,6 +164,7 @@ async fn a_listed_price_beats_the_snapshot_but_not_an_override() {
         .unwrap();
     let resolved = state.resolve_model_price("openrouter", model).unwrap();
     assert_eq!(resolved.source, PriceSource::Override);
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -197,4 +202,5 @@ async fn openrouter_image_support_comes_from_its_listing() {
     );
     // Other providers keep the static rule.
     assert!(state.model_sees_images("openai", "gpt-4o"));
+    state.db.close().await;
 }

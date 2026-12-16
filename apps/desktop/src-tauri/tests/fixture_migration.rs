@@ -61,6 +61,8 @@ async fn every_fixture_migrates_and_is_internally_consistent() {
         db::migrations::reconcile_on_startup(&pool)
             .await
             .unwrap_or_else(|e| panic!("reconcile fixture {}: {e}", path.display()));
+        // Close so the scratch dir can be removed (Windows keeps open files).
+        pool.close().await;
     }
 
     assert!(

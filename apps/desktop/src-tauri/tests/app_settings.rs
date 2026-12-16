@@ -279,6 +279,7 @@ async fn the_quick_ask_shortcut_is_off_by_default() {
     // A patch without the field leaves it alone.
     state.update_settings(shortcut_patch("{}")).unwrap();
     assert_eq!(state.settings().unwrap().quick_ask_shortcut, None);
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -295,6 +296,7 @@ async fn the_quick_ask_shortcut_round_trips_and_clears() {
     );
 
     // Persisted: a fresh load from the same folder reads it back.
+    state.db.close().await;
     drop(state);
     let paths = conduit_desktop::paths::resolve_in(dir.path()).unwrap();
     let state = AppState::load_with_paths(paths, "Conduit-test")
@@ -318,6 +320,7 @@ async fn the_quick_ask_shortcut_round_trips_and_clears() {
         .update_settings(shortcut_patch(r#"{"quickAskShortcut":null}"#))
         .unwrap();
     assert_eq!(cleared.quick_ask_shortcut, None);
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -337,6 +340,7 @@ async fn an_invalid_quick_ask_shortcut_is_refused_and_not_saved() {
         state.settings().unwrap().quick_ask_shortcut.as_deref(),
         Some("Alt+Q")
     );
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -377,4 +381,5 @@ async fn the_dictation_provider_starts_automatic_and_takes_only_transcribers() {
         .unwrap();
     assert_eq!(cleared.dictation_provider, None);
     assert_eq!(cleared.dictation_button, Some(false));
+    state.db.close().await;
 }

@@ -28,8 +28,9 @@ async fn init_pool_sets_pragmas() {
     assert_eq!(busy_timeout, 5000);
 
     // foreign_keys is a per-connection PRAGMA; assert it survives a fresh
-    // acquire from the pool.
-    drop(pool);
+    // acquire from the pool. Close, not drop: a dropped pool leaves the file
+    // open and the tempdir undeletable on Windows.
+    pool.close().await;
     let pool = db::init_pool(&db_path).await.expect("re-init");
     let (foreign_keys,): (i64,) = sqlx::query_as("PRAGMA foreign_keys")
         .fetch_one(&pool)
@@ -39,4 +40,5 @@ async fn init_pool_sets_pragmas() {
         foreign_keys, 1,
         "foreign_keys must hold on every connection"
     );
+    pool.close().await;
 }

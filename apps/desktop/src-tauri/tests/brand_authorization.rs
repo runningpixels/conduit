@@ -127,6 +127,7 @@ async fn set_brand_config_refuses_when_locked_even_with_branding_enabled() {
         !state.paths.branding.join("brand.md").exists(),
         "a refused write must not land on disk"
     );
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -137,6 +138,7 @@ async fn set_brand_config_refuses_when_branding_disabled_even_if_build_allows_it
     let err = set_brand_config_impl(&state, IDENTITY_ONLY_BRAND_MD.to_string(), true).unwrap_err();
     assert!(err.contains("disabled"), "error: {err}");
     assert!(!state.paths.branding.join("brand.md").exists());
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -148,6 +150,7 @@ async fn set_brand_config_succeeds_when_unlocked_and_enabled() {
         set_brand_config_impl(&state, IDENTITY_ONLY_BRAND_MD.to_string(), true).expect("write");
     assert_eq!(config.identity.app_name, "Northwind");
     assert!(state.paths.branding.join("brand.md").exists());
+    state.db.close().await;
 }
 
 // =============================================================================
@@ -166,6 +169,7 @@ async fn clear_brand_config_refuses_when_locked() {
         state.paths.branding.join("brand.md").exists(),
         "a refused clear must not remove anything"
     );
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -181,6 +185,7 @@ async fn clear_brand_config_permitted_even_when_branding_disabled() {
 
     clear_brand_config_impl(&state, true).expect("clear must be permitted while unlocked");
     assert!(!state.paths.branding.join("brand.md").exists());
+    state.db.close().await;
 }
 
 // =============================================================================
@@ -196,6 +201,7 @@ async fn apply_brand_edits_refuses_when_locked() {
     let err = apply_brand_edits_impl(&state, config, false).unwrap_err();
     assert!(err.contains("does not permit"), "error: {err}");
     assert!(!state.paths.branding.join("brand.md").exists());
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -207,6 +213,7 @@ async fn apply_brand_edits_refuses_when_branding_disabled() {
     let err = apply_brand_edits_impl(&state, config, true).unwrap_err();
     assert!(err.contains("disabled"), "error: {err}");
     assert!(!state.paths.branding.join("brand.md").exists());
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -217,6 +224,7 @@ async fn apply_brand_edits_succeeds_when_unlocked_and_enabled() {
 
     let applied = apply_brand_edits_impl(&state, config, true).expect("apply");
     assert_eq!(applied.identity.app_name, "Northwind");
+    state.db.close().await;
 }
 
 // =============================================================================
@@ -235,6 +243,7 @@ async fn import_brand_file_refuses_when_locked() {
         .unwrap_err();
     assert!(err.contains("does not permit"), "error: {err}");
     assert!(!state.paths.branding.join("brand.md").exists());
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -249,6 +258,7 @@ async fn import_brand_file_refuses_when_branding_disabled() {
         .unwrap_err();
     assert!(err.contains("disabled"), "error: {err}");
     assert!(!state.paths.branding.join("brand.md").exists());
+    state.db.close().await;
 }
 
 // =============================================================================
@@ -273,6 +283,7 @@ async fn write_and_read_agree_when_branding_disabled() {
     // succeeding into a state the read side would never surface.
     assert!(set_brand_config_impl(&state, IDENTITY_ONLY_BRAND_MD.to_string(), true).is_err());
     assert!(get_brand_config_impl(&state).unwrap().is_none());
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -295,4 +306,5 @@ async fn write_and_read_agree_when_build_is_locked() {
     // Unaffected the whole time.
     let on_disk = fs::read_to_string(state.paths.branding.join("brand.md")).unwrap();
     assert_eq!(on_disk, IDENTITY_ONLY_BRAND_MD);
+    state.db.close().await;
 }

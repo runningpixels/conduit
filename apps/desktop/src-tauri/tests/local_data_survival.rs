@@ -91,17 +91,16 @@ async fn settings_and_db_survive_in_place_reopen() {
     seed_pool.close().await;
 
     // Baseline schema_migrations count for the "DB intact" check.
-    let (fresh_count,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM schema_migrations")
-        .fetch_one(
-            &db::migrations::open_with_migrations(
-                &tempfile::tempdir().unwrap().path().join("fresh.sqlite"),
-            )
+    let fresh_dir = tempfile::tempdir().unwrap();
+    let (fresh_pool, _) =
+        db::migrations::open_with_migrations(&fresh_dir.path().join("fresh.sqlite"))
             .await
-            .unwrap()
-            .0,
-        )
+            .unwrap();
+    let (fresh_count,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM schema_migrations")
+        .fetch_one(&fresh_pool)
         .await
         .unwrap();
+    fresh_pool.close().await;
 
     // 3. Re-open the same paths (the in-place upgrade reinstall).
     let state = AppState::load_with_paths(paths.clone(), "Conduit-test")
@@ -223,6 +222,7 @@ async fn settings_and_db_survive_in_place_reopen() {
 
     // 5. A second cold reload (relaunch after the upgrade) reflects the
     //    persisted typed change AND the still-present raw knob.
+    state.db.close().await;
     drop(state);
     let state2 = AppState::load_with_paths(paths.clone(), "Conduit-test")
         .await
@@ -239,4 +239,5 @@ async fn settings_and_db_survive_in_place_reopen() {
         .await
         .expect("list conversations2");
     assert!(rows2.iter().any(|c| c.id == seeded.id));
+    state2.db.close().await;
 }

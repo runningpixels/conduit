@@ -98,10 +98,36 @@ fn user_agent(app: &AppHandle) -> String {
 /// integrity check on the **copy** (the live store is never touched), and
 /// return `Ok(())` only if both pass. On failure, returns a user-safe message
 /// so the caller refuses to apply the update — auto-update never proceeds over
-/// a store that is not migration-safe. The temp dir is cleaned up on drop.
+/// a store that is not migration-safe. The temp dir is removed afterwards.
 async fn migration_precheck(paths: &AppPaths) -> Result<(), String> {
-    let dir = tempfile::tempdir().map_err(|e| format!("precheck: temp dir: {e}"))?;
-    let dst = dir.path().join("conduit.sqlite");
+    migration_precheck_in(paths, &std::env::temp_dir()).await
+}
+
+/// [`migration_precheck`] with the temp copy made under `scratch_root`, so a
+/// test can check that nothing is left behind.
+///
+/// The copy's pool must be closed before the dir is removed: on Windows an
+/// open SQLite file cannot be deleted, and `TempDir`'s drop swallows that
+/// error, which once left a full-size copy of the user's database in `%TEMP%`
+/// on every update.
+async fn migration_precheck_in(paths: &AppPaths, scratch_root: &Path) -> Result<(), String> {
+    let dir = tempfile::Builder::new()
+        .prefix("conduit-precheck-")
+        .tempdir_in(scratch_root)
+        .map_err(|e| format!("precheck: temp dir: {e}"))?;
+    let verdict = precheck_copy_in(paths, dir.path()).await;
+    let leftover = dir.path().to_path_buf();
+    if let Err(e) = dir.close() {
+        tracing::warn!(
+            "update precheck: could not remove {}: {e}",
+            leftover.display()
+        );
+    }
+    verdict
+}
+
+async fn precheck_copy_in(paths: &AppPaths, scratch: &Path) -> Result<(), String> {
+    let dst = scratch.join("conduit.sqlite");
 
     fs::copy(&paths.database, &dst).map_err(|e| format!("precheck: copy database: {e}"))?;
     // Copy the WAL sidecars so the copy reflects all committed data.
@@ -130,27 +156,31 @@ async fn migration_precheck(paths: &AppPaths) -> Result<(), String> {
              and update manually."
         )
     })?;
-    if recovery.is_some() {
+    let verdict = if recovery.is_some() {
         let app_name = crate::brand::app_name();
-        return Err(format!(
+        Err(format!(
             "{app_name} will not auto-update: a dry-run on a copy of your local data \
              showed it would not migrate cleanly and would be reset to an empty \
              store. Your data is untouched; export a diagnostics bundle, then \
              update manually or contact support."
-        ));
-    }
-    // Belt-and-suspenders: `open_with_migrations` already runs the integrity
-    // check on the happy path, but re-affirming it keeps the precheck honest if
-    // that internal call is ever refactored away.
-    migrations::reconcile_on_startup(&pool).await.map_err(|e| {
-        let app_name = crate::brand::app_name();
-        format!(
-            "{app_name} will not auto-update: your local data did not pass the \
+        ))
+    } else {
+        // Belt-and-suspenders: `open_with_migrations` already runs the integrity
+        // check on the happy path, but re-affirming it keeps the precheck honest
+        // if that internal call is ever refactored away.
+        migrations::reconcile_on_startup(&pool).await.map_err(|e| {
+            let app_name = crate::brand::app_name();
+            format!(
+                "{app_name} will not auto-update: your local data did not pass the \
                  integrity check ({e}). Your data is untouched; export a diagnostics \
                  bundle and update manually."
-        )
-    })?;
-    Ok(())
+            )
+        })
+    };
+    // `close` waits for every connection to shut; a bare drop leaves the
+    // files open and the temp dir undeletable on Windows.
+    pool.close().await;
+    verdict
 }
 
 /// An update that has been downloaded and signature-verified but not yet
@@ -480,6 +510,15 @@ mod tests {
         }
     }
 
+    /// The precheck's copy of the database must be gone once it returns.
+    fn assert_scratch_empty(scratch: &Path) {
+        let left: Vec<_> = fs::read_dir(scratch)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .collect();
+        assert!(left.is_empty(), "precheck left files behind: {left:?}");
+    }
+
     #[test]
     fn check_record_round_trips_through_the_updates_dir() {
         let dir = tempfile::tempdir().unwrap();
@@ -543,7 +582,9 @@ mod tests {
         pool.close().await;
 
         let paths = scratch_paths(dir.path(), db.clone());
-        assert!(migration_precheck(&paths).await.is_ok());
+        let scratch = tempfile::tempdir().unwrap();
+        assert!(migration_precheck_in(&paths, scratch.path()).await.is_ok());
+        assert_scratch_empty(scratch.path());
         // The live store is still present and openable — the precheck only ever
         // touched a copy.
         let (pool2, recovery2) = migrations::open_with_migrations(&db).await.unwrap();
@@ -559,11 +600,13 @@ mod tests {
         let before = std::fs::read(&db).unwrap();
 
         let paths = scratch_paths(dir.path(), db.clone());
-        let result = migration_precheck(&paths).await;
+        let scratch = tempfile::tempdir().unwrap();
+        let result = migration_precheck_in(&paths, scratch.path()).await;
         assert!(
             result.is_err(),
             "precheck must refuse over an unopenable store"
         );
+        assert_scratch_empty(scratch.path());
         let msg = result.unwrap_err();
         assert!(
             msg.contains("will not auto-update"),

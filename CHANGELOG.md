@@ -7,6 +7,39 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.0.0-rc.46] - 2026-12-16
+
+Empty chats no longer pile up as "Untitled chat", a reply that should have
+made a document and didn't now says so, and updating no longer leaves a
+copy of your data in the temp folder.
+
+### Changed
+
+- **Empty chats are removed.** A chat you open with New chat and leave
+  without sending anything is deleted when you switch to another chat, and
+  New chat reuses an empty chat instead of making another. On the first
+  launch of this version, empty chats from before are removed. A chat with
+  anything in it (a message, a name, a pin, an attached file, its own
+  instructions) is always kept.
+
+### Added
+
+- **"Replied without making the document."** When you ask for a document or
+  a change to one and the model answers without making it, a line under the
+  reply says so, with a Retry button. Some models describe the page they
+  are about to write and then stop.
+
+### Fixed
+
+- Asking for a new version of an open document ("make it in a new style",
+  "start over", "another version") now lets the model write a new document,
+  not only edit the open one.
+- On Windows, each update left a full copy of your database in the temp
+  folder (`%LOCALAPPDATA%\Temp`), because the check Conduit runs on a copy of
+  your data before updating never closed that copy. The check now cleans up
+  after itself, and copies left by earlier updates are removed when Conduit
+  starts, once they are more than a day old.
+
 ## [1.0.0-rc.45] - 2026-12-15
 
 Eleven new providers, including Azure OpenAI, Amazon Bedrock and Google Vertex

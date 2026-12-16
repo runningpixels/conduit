@@ -107,6 +107,7 @@ async fn get_brand_logo_is_none_when_unbranded() {
         .expect("load state");
 
     assert_eq!(get_brand_logo_impl(&state).unwrap(), None);
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -116,6 +117,7 @@ async fn get_brand_logo_is_none_when_branding_enabled_but_no_logo_named() {
     branding::set(&state.paths.branding, IDENTITY_ONLY_BRAND_MD).unwrap();
 
     assert_eq!(get_brand_logo_impl(&state).unwrap(), None);
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -139,6 +141,7 @@ async fn save_then_get_round_trips_to_a_valid_data_uri() {
     use base64::{engine::general_purpose::STANDARD, Engine};
     let decoded = STANDARD.decode(encoded).expect("valid base64");
     assert_eq!(decoded, PNG_BYTES);
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -159,6 +162,7 @@ async fn swapped_hostile_file_is_caught_on_read() {
 
     let err = get_brand_logo_impl(&state).unwrap_err();
     assert!(err.contains("magic bytes"), "error: {err}");
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -174,6 +178,7 @@ async fn clear_brand_logo_removes_file_and_reference_and_is_idempotent() {
     assert!(!state.paths.branding.join("logo.png").exists());
 
     branding::clear_logo(&state.paths.branding).expect("clearing twice must still succeed");
+    state.db.close().await;
 }
 
 // -------------------------------------------------------------------
@@ -193,6 +198,7 @@ async fn save_brand_logo_refuses_when_build_is_locked_even_with_branding_enabled
     assert!(err.contains("does not permit"), "error: {err}");
     // Refused, not a silent no-op: nothing landed on disk.
     assert!(!state.paths.branding.join("logo.png").exists());
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -210,6 +216,7 @@ async fn save_brand_logo_refuses_when_branding_disabled_even_if_build_allows_it(
     let err = save_brand_logo_impl(&state, PNG_BYTES, "logo.png", true).unwrap_err();
     assert!(err.contains("disabled"), "error: {err}");
     assert!(!state.paths.branding.join("logo.png").exists());
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -223,6 +230,7 @@ async fn clear_brand_logo_refuses_when_locked() {
     assert!(err.contains("does not permit"), "error: {err}");
     // Refused, not a silent no-op: the logo is still there.
     assert!(state.paths.branding.join("logo.png").exists());
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -247,4 +255,5 @@ async fn clear_brand_logo_permitted_even_when_branding_disabled() {
 
     clear_brand_logo_impl(&state, true).expect("clear must be permitted while unlocked");
     assert!(!state.paths.branding.join("logo.png").exists());
+    state.db.close().await;
 }

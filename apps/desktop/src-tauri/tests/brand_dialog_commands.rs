@@ -115,6 +115,7 @@ async fn import_dialog_cancel_is_ok_none_not_an_error() {
         !state.paths.branding.join("brand.md").exists(),
         "a cancelled import must write nothing"
     );
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -133,6 +134,7 @@ async fn import_dialog_some_path_delegates_to_branding_import() {
 
     let on_disk = fs::read_to_string(state.paths.branding.join("brand.md")).unwrap();
     assert_eq!(on_disk, IDENTITY_ONLY_BRAND_MD);
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -147,6 +149,7 @@ async fn import_dialog_invalid_source_is_a_real_error_not_none() {
     let err = import_brand_file_dialog_impl(&state, Some(source_path), true).unwrap_err();
     assert!(err.contains("frontmatter"), "error: {err}");
     assert!(!state.paths.branding.join("brand.md").exists());
+    state.db.close().await;
 }
 
 // -------------------------------------------------------------------
@@ -167,6 +170,7 @@ async fn import_dialog_refuses_when_build_is_locked_even_with_branding_enabled()
     let err = import_brand_file_dialog_impl(&state, Some(source_path), false).unwrap_err();
     assert!(err.contains("does not permit"), "error: {err}");
     assert!(!state.paths.branding.join("brand.md").exists());
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -183,6 +187,7 @@ async fn import_dialog_refuses_when_branding_disabled_even_if_build_allows_it() 
     let err = import_brand_file_dialog_impl(&state, Some(source_path), true).unwrap_err();
     assert!(err.contains("disabled"), "error: {err}");
     assert!(!state.paths.branding.join("brand.md").exists());
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -195,6 +200,7 @@ async fn import_dialog_cancel_bypasses_the_gate_entirely() {
     let result =
         import_brand_file_dialog_impl(&state, None, false).expect("cancel must not be Err");
     assert!(result.is_none());
+    state.db.close().await;
 }
 
 // -------------------------------------------------------------------
@@ -216,6 +222,7 @@ async fn export_dialog_cancel_is_ok_none_not_an_error() {
         !dest_path.exists(),
         "a cancelled export must write nothing, even though a destination existed"
     );
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -234,6 +241,7 @@ async fn export_dialog_some_path_delegates_to_branding_export() {
         fs::read_to_string(&dest_path).unwrap(),
         IDENTITY_ONLY_BRAND_MD
     );
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -247,4 +255,5 @@ async fn export_dialog_missing_parent_is_a_real_error_not_none() {
 
     let err = export_brand_config_dialog_impl(&state, Some(dest_path)).unwrap_err();
     assert!(err.contains("does not exist"), "error: {err}");
+    state.db.close().await;
 }

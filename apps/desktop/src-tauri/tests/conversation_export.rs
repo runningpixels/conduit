@@ -194,6 +194,7 @@ async fn dialog_impl_cancel_is_success() {
             .await
             .unwrap();
     assert!(result.is_none());
+    state.db.close().await;
 }
 
 #[tokio::test]
@@ -233,6 +234,7 @@ async fn dialog_impl_writes_the_file() {
     assert!(body.contains("\"schemaVersion\": 1"));
     assert!(!body.contains("abcd1234"), "got {body}");
     assert!(result.bytes_written > 0);
+    state.db.close().await;
 }
 
 #[tokio::test]

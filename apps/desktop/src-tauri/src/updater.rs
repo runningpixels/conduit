@@ -183,6 +183,95 @@ async fn precheck_copy_in(paths: &AppPaths, scratch: &Path) -> Result<(), String
     verdict
 }
 
+/// The only files a precheck copy holds.
+const PRECHECK_FILES: [&str; 3] = ["conduit.sqlite", "conduit.sqlite-wal", "conduit.sqlite-shm"];
+
+/// How old a leftover must be before the sweep removes it, so a precheck
+/// running right now in another instance is never touched.
+const PRECHECK_LEFTOVER_AGE: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
+
+/// Remove database copies earlier versions' update prechecks left in
+/// `temp_dir`. Up to rc.45 the precheck never closed its copy, so on Windows
+/// every update left a full-size copy of the user's database behind in a
+/// `.tmpXXXXXX` folder; newer ones are named `conduit-precheck-*`.
+///
+/// Deliberately narrow, because this deletes files in a folder every program
+/// shares. A folder is removed only if all of these hold:
+/// - its name starts with `.tmp` or `conduit-precheck-`, and it is a real
+///   folder, not a link;
+/// - it holds nothing but `conduit.sqlite` and its `-wal`/`-shm` files, with
+///   no subfolders, and `conduit.sqlite` starts with the SQLite header;
+/// - it was last changed more than a day before `now`.
+///
+/// Best-effort: anything unreadable is skipped. Returns how many were removed.
+pub fn sweep_stale_precheck_copies(temp_dir: &Path, now: SystemTime) -> usize {
+    let Ok(entries) = fs::read_dir(temp_dir) else {
+        return 0;
+    };
+    let mut removed = 0;
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if !(name.starts_with(".tmp") || name.starts_with("conduit-precheck-")) {
+            continue;
+        }
+        let path = entry.path();
+        if is_stale_precheck_copy(&path, now) && fs::remove_dir_all(&path).is_ok() {
+            removed += 1;
+        }
+    }
+    removed
+}
+
+fn is_stale_precheck_copy(dir: &Path, now: SystemTime) -> bool {
+    // symlink_metadata: a link is never followed, let alone deleted through.
+    let Ok(meta) = fs::symlink_metadata(dir) else {
+        return false;
+    };
+    if !meta.is_dir() {
+        return false;
+    }
+    let old_enough = |m: &fs::Metadata| {
+        m.modified()
+            .ok()
+            .and_then(|t| now.duration_since(t).ok())
+            .is_some_and(|age| age >= PRECHECK_LEFTOVER_AGE)
+    };
+    if !old_enough(&meta) {
+        return false;
+    }
+    let Ok(entries) = fs::read_dir(dir) else {
+        return false;
+    };
+    let mut has_database = false;
+    for entry in entries {
+        let Ok(entry) = entry else {
+            return false;
+        };
+        let Ok(m) = fs::symlink_metadata(entry.path()) else {
+            return false;
+        };
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if !m.is_file() || !PRECHECK_FILES.contains(&name.as_ref()) || !old_enough(&m) {
+            return false;
+        }
+        if name == "conduit.sqlite" {
+            has_database = true;
+        }
+    }
+    has_database && starts_with_sqlite_header(&dir.join("conduit.sqlite"))
+}
+
+fn starts_with_sqlite_header(path: &Path) -> bool {
+    use std::io::Read;
+    let mut header = [0u8; 16];
+    fs::File::open(path)
+        .and_then(|mut f| f.read_exact(&mut header))
+        .is_ok()
+        && &header == b"SQLite format 3\0"
+}
+
 /// An update that has been downloaded and signature-verified but not yet
 /// applied, held in memory until the user quits.
 ///
@@ -517,6 +606,96 @@ mod tests {
             .map(|entry| entry.unwrap().path())
             .collect();
         assert!(left.is_empty(), "precheck left files behind: {left:?}");
+    }
+
+    /// A folder shaped like a leftover precheck copy, inside `temp`.
+    fn leftover(temp: &Path, name: &str, files: &[(&str, &[u8])]) -> std::path::PathBuf {
+        let dir = temp.join(name);
+        fs::create_dir(&dir).unwrap();
+        for (file, bytes) in files {
+            fs::write(dir.join(file), bytes).unwrap();
+        }
+        dir
+    }
+
+    const SQLITE: &[u8] = b"SQLite format 3\0rest of the page";
+
+    fn two_days_on() -> SystemTime {
+        SystemTime::now() + std::time::Duration::from_secs(2 * 24 * 60 * 60)
+    }
+
+    #[test]
+    fn sweep_removes_old_precheck_copies_of_both_namings() {
+        let temp = tempfile::tempdir().unwrap();
+        let old = leftover(
+            temp.path(),
+            ".tmpAbC123",
+            &[
+                ("conduit.sqlite", SQLITE),
+                ("conduit.sqlite-wal", b""),
+                ("conduit.sqlite-shm", b""),
+            ],
+        );
+        let new = leftover(
+            temp.path(),
+            "conduit-precheck-XyZ",
+            &[("conduit.sqlite", SQLITE)],
+        );
+
+        assert_eq!(sweep_stale_precheck_copies(temp.path(), two_days_on()), 2);
+        assert!(!old.exists() && !new.exists());
+    }
+
+    #[test]
+    fn sweep_leaves_everything_else_alone() {
+        let temp = tempfile::tempdir().unwrap();
+        let keep = [
+            // Too recent: a precheck may be running right now.
+            leftover(temp.path(), ".tmpRecent", &[("conduit.sqlite", SQLITE)]),
+            // Another program's temp folder.
+            leftover(temp.path(), ".tmpOther", &[("data.bin", b"x")]),
+            // A precheck-like folder with anything else in it.
+            leftover(
+                temp.path(),
+                ".tmpMixed",
+                &[("conduit.sqlite", SQLITE), ("notes.txt", b"x")],
+            ),
+            // Named right, but not a SQLite database.
+            leftover(
+                temp.path(),
+                ".tmpFake",
+                &[("conduit.sqlite", b"not sqlite")],
+            ),
+            // Only sidecars, no database.
+            leftover(temp.path(), ".tmpWal", &[("conduit.sqlite-wal", b"")]),
+            // Not one of our name prefixes.
+            leftover(temp.path(), "conduit-data", &[("conduit.sqlite", SQLITE)]),
+        ];
+        fs::create_dir(keep[2].join("sub")).unwrap();
+
+        // Only the "recent" one is judged at the current time.
+        assert_eq!(
+            sweep_stale_precheck_copies(temp.path(), SystemTime::now()),
+            0
+        );
+        assert!(keep[0].exists());
+        // Two days on, the rest still must not be touched.
+        let rest = &keep[1..];
+        let removed = sweep_stale_precheck_copies(temp.path(), two_days_on());
+        assert_eq!(removed, 1, "only the now-old .tmpRecent goes");
+        assert!(!keep[0].exists());
+        for dir in rest {
+            assert!(dir.exists(), "{} must be kept", dir.display());
+        }
+    }
+
+    #[test]
+    fn sweep_of_a_missing_folder_does_nothing() {
+        let temp = tempfile::tempdir().unwrap();
+        assert_eq!(
+            sweep_stale_precheck_copies(&temp.path().join("absent"), two_days_on()),
+            0
+        );
     }
 
     #[test]

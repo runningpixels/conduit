@@ -71,6 +71,16 @@ fn main() {
         }
     };
 
+    // Earlier versions' update prechecks left full copies of the database in
+    // the temp folder; remove them off the startup path.
+    std::thread::spawn(|| {
+        let removed =
+            sweep_stale_precheck_copies(&std::env::temp_dir(), std::time::SystemTime::now());
+        if removed > 0 {
+            tracing::info!(removed, "removed leftover update-check database copies");
+        }
+    });
+
     // A research run still planning or running at launch was cut off when the
     // app closed; mark it failed before anything can start a new one.
     match tauri::async_runtime::block_on(conduit_desktop::research::repo::fail_interrupted(

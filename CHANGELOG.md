@@ -7,6 +7,24 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.0.0-rc.48] - 2026-12-17
+
+Ollama vision models that don't say "vision" in their name, such as
+`qwen3.5:9b`, can now be sent images.
+
+### Fixed
+
+- **Images for Ollama vision models.** Conduit decided whether an Ollama
+  model takes images from its name, so vision models such as `qwen3.5:9b`
+  refused image attachments with "images for this model aren't supported
+  yet" ([#424](https://github.com/runningpixels/conduit/issues/424)). Conduit
+  now asks Ollama what each model can do and sends images to the models
+  Ollama says see them. With an Ollama too old to say, the name decides, as
+  before.
+- The note under an attached image and what's actually sent now always
+  agree. For OpenRouter, both now follow OpenRouter's own list of which
+  models take images.
+
 ## [1.0.0-rc.47] - 2026-12-17
 
 You can now change an app you've saved: it goes back to its chat, you ask

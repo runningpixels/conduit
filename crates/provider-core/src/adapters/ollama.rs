@@ -12,7 +12,7 @@ use crate::schema::{
 };
 use crate::transport::{get_json, post_json, post_sse, SseRequest};
 use async_trait::async_trait;
-use futures::stream::Stream;
+use futures::stream::{Stream, StreamExt};
 use reqwest::header::{HeaderMap, HeaderValue, CONTENT_TYPE};
 use serde_json::{json, Value};
 use std::pin::Pin;
@@ -384,6 +384,44 @@ fn build_payload(normalized: &NormalizedRequest) -> Value {
     body
 }
 
+/// How many `/api/show` calls a model listing has in flight at once.
+const SHOW_CONCURRENCY: usize = 6;
+
+/// How long one `/api/show` call may take before the model is left to the
+/// name rule. Ollama answers it from disk, so a slow answer means trouble.
+const SHOW_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(4);
+
+/// Whether Ollama says this model takes images, from its `/api/show`
+/// (`POST {"model": id}`): `Some(true)` when `capabilities` lists `vision`,
+/// `Some(false)` when it lists capabilities without it, and `None` when the
+/// call fails or the answer has no `capabilities` (Ollama before the field
+/// existed), so the caller falls back to the model-name rule.
+pub async fn show_accepts_images(ctx: &AdapterContext, model: &str) -> Option<bool> {
+    let url = format!("{}/api/show", base_url(ctx));
+    let call = post_json(
+        &ctx.http,
+        &url,
+        ollama_headers(),
+        json!({ "model": model }),
+        CancellationToken::new(),
+    );
+    let response = tokio::time::timeout(SHOW_TIMEOUT, call).await.ok()?.ok()?;
+    capabilities_say_vision(&response)
+}
+
+/// The `vision` answer in an `/api/show` response, if it gives one.
+fn capabilities_say_vision(response: &Value) -> Option<bool> {
+    let capabilities = response.get("capabilities")?.as_array()?;
+    if capabilities.is_empty() {
+        return None;
+    }
+    Some(
+        capabilities
+            .iter()
+            .any(|c| c.as_str().is_some_and(|c| c.eq_ignore_ascii_case("vision"))),
+    )
+}
+
 fn base_url(ctx: &AdapterContext) -> String {
     ctx.base_url
         .clone()
@@ -472,27 +510,37 @@ impl ProviderAdapter for OllamaAdapter {
         )
         .await?;
 
-        let models = response
+        let ids: Vec<String> = response
             .pointer("/models")
             .and_then(|d| d.as_array())
             .map(|items| {
                 items
                     .iter()
-                    .filter_map(|item| {
-                        let id = item.get("name")?.as_str()?.to_string();
-                        Some(ModelInfo {
-                            id: id.clone(),
-                            display_name: Some(id),
-                            price: None,
-                            accepts_file_input: None,
-                            accepts_image_input: None,
-                        })
-                    })
+                    .filter_map(|item| Some(item.get("name")?.as_str()?.to_string()))
                     .collect()
             })
             .unwrap_or_default();
 
-        Ok(models)
+        // Ask Ollama what each model can do (#424): its name says nothing
+        // reliable (`qwen3.5:9b` sees images). A few at a time; a model whose
+        // answer fails or says nothing keeps `None`, so the name rule decides.
+        let vision: Vec<Option<bool>> = futures::stream::iter(ids.clone())
+            .map(|id| async move { show_accepts_images(ctx, &id).await })
+            .buffered(SHOW_CONCURRENCY)
+            .collect()
+            .await;
+
+        Ok(ids
+            .into_iter()
+            .zip(vision)
+            .map(|(id, accepts_image_input)| ModelInfo {
+                id: id.clone(),
+                display_name: Some(id),
+                price: None,
+                accepts_file_input: None,
+                accepts_image_input,
+            })
+            .collect())
     }
 
     /// t1-6 M2: `POST {base}/api/embed`. Also accepts `truncate` (default
@@ -983,5 +1031,115 @@ mod tests {
             body.pointer("/messages/0/content").and_then(|v| v.as_str()),
             Some("look")
         );
+    }
+
+    #[test]
+    fn capabilities_decide_vision_when_present() {
+        let vision = json!({ "capabilities": ["completion", "vision", "tools", "thinking"] });
+        assert_eq!(capabilities_say_vision(&vision), Some(true));
+        let text = json!({ "capabilities": ["completion", "tools"] });
+        assert_eq!(capabilities_say_vision(&text), Some(false));
+        // Ollama before `capabilities` existed, or an empty list: no answer.
+        assert_eq!(capabilities_say_vision(&json!({ "details": {} })), None);
+        assert_eq!(
+            capabilities_say_vision(&json!({ "capabilities": [] })),
+            None
+        );
+    }
+
+    /// Serves `/api/tags` and `/api/show` like Ollama until the test ends:
+    /// `show` maps a model name to the `/api/show` body, and a model it does
+    /// not list gets a 404.
+    fn fake_ollama(tags: &'static str, show: &'static [(&'static str, &'static str)]) -> u16 {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut sock) = stream else { break };
+                std::thread::spawn(move || {
+                    let mut raw = Vec::new();
+                    let mut buf = [0u8; 4096];
+                    let (head, body) = loop {
+                        let n = sock.read(&mut buf).unwrap_or(0);
+                        if n == 0 {
+                            return;
+                        }
+                        raw.extend_from_slice(&buf[..n]);
+                        let text = String::from_utf8_lossy(&raw).to_string();
+                        let Some(end) = text.find("\r\n\r\n") else {
+                            continue;
+                        };
+                        let len = text[..end]
+                            .lines()
+                            .find_map(|l| {
+                                l.to_ascii_lowercase()
+                                    .strip_prefix("content-length:")
+                                    .and_then(|v| v.trim().parse::<usize>().ok())
+                            })
+                            .unwrap_or(0);
+                        if raw.len() >= end + 4 + len {
+                            break (text[..end].to_string(), text[end + 4..].to_string());
+                        }
+                    };
+                    let (status, reply) = if head.starts_with("GET /api/tags") {
+                        ("200 OK", tags.to_string())
+                    } else if head.starts_with("POST /api/show") {
+                        let asked: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+                        let model = asked.get("model").and_then(Value::as_str).unwrap_or("");
+                        match show.iter().find(|(name, _)| *name == model) {
+                            Some((_, reply)) => ("200 OK", reply.to_string()),
+                            None => ("404 Not Found", r#"{"error":"model not found"}"#.into()),
+                        }
+                    } else {
+                        ("404 Not Found", "{}".into())
+                    };
+                    let response = format!(
+                        "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply}",
+                        reply.len()
+                    );
+                    let _ = sock.write_all(response.as_bytes());
+                });
+            }
+        });
+        port
+    }
+
+    #[tokio::test]
+    async fn list_models_reads_vision_from_api_show() {
+        let port = fake_ollama(
+            r#"{"models":[{"name":"qwen3.5:9b"},{"name":"llama3.1:8b"},{"name":"old-llava:7b"},{"name":"gone:1b"}]}"#,
+            &[
+                (
+                    "qwen3.5:9b",
+                    r#"{"capabilities":["completion","vision","tools","thinking"]}"#,
+                ),
+                ("llama3.1:8b", r#"{"capabilities":["completion","tools"]}"#),
+                // An Ollama from before `capabilities`: no answer either way.
+                ("old-llava:7b", r#"{"details":{"family":"llama"}}"#),
+            ],
+        );
+        let ctx = AdapterContext {
+            api_key: None,
+            base_url: Some(format!("http://127.0.0.1:{port}")),
+            http: crate::transport::HttpClient::default(),
+            local_only: false,
+        };
+        let models = OllamaAdapter.list_models(&ctx).await.unwrap();
+        let seen: Vec<(&str, Option<bool>)> = models
+            .iter()
+            .map(|m| (m.id.as_str(), m.accepts_image_input))
+            .collect();
+        assert_eq!(
+            seen,
+            vec![
+                ("qwen3.5:9b", Some(true)),
+                ("llama3.1:8b", Some(false)),
+                ("old-llava:7b", None),
+                // `/api/show` failed (404): left to the name rule.
+                ("gone:1b", None),
+            ]
+        );
+        assert_eq!(show_accepts_images(&ctx, "qwen3.5:9b").await, Some(true));
     }
 }

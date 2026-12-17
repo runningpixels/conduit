@@ -792,14 +792,19 @@ pub async fn resolve_model_prices(
 }
 
 /// Whether image attachments reach this model, by the same rule the send path
-/// uses (`provider_core::model_accepts_images`), so the renderer's "images not
-/// sent" warning cannot disagree with what is actually sent.
+/// uses (`StreamManager::model_sees_images`: what the provider reports, else
+/// the model-name rule), so the renderer's "images not sent" warning cannot
+/// disagree with what is actually sent.
 #[tauri::command]
 pub async fn model_accepts_image_input(
+    state: State<'_, AppState>,
     provider_id: String,
     model_id: String,
 ) -> Result<bool, String> {
-    Ok(provider_core::model_accepts_images(&provider_id, &model_id))
+    Ok(
+        crate::stream_manager::StreamManager::model_sees_images(&state, &provider_id, &model_id)
+            .await,
+    )
 }
 
 /// How one stored attachment reaches this model: as an image, as a PDF the
@@ -825,11 +830,14 @@ pub async fn attachment_delivery(
         &att.path,
     )
     .map_err(|e| e.to_string())?;
+    let images_ok =
+        crate::stream_manager::StreamManager::model_sees_images(&state, &provider_id, &model_id)
+            .await;
     Ok(crate::attachment_documents::decide_delivery(
         &bytes,
         att.origin.as_deref(),
         Some(&att.mime_type),
-        provider_core::model_accepts_images(&provider_id, &model_id),
+        images_ok,
         state.model_accepts_pdf(&provider_id, &model_id),
     ))
 }

@@ -204,3 +204,98 @@ async fn openrouter_image_support_comes_from_its_listing() {
     assert!(state.model_sees_images("openai", "gpt-4o"));
     state.db.close().await;
 }
+
+/// An Ollama that answers `/api/show` for every model with `capabilities`,
+/// counting the calls.
+fn fake_ollama_show(
+    capabilities: &'static str,
+) -> (u16, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counted = calls.clone();
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let Ok(mut sock) = stream else { break };
+            let mut buf = [0u8; 4096];
+            let _ = sock.read(&mut buf);
+            counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let reply = format!(r#"{{"capabilities":{capabilities}}}"#);
+            let response = format!(
+                "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply}",
+                reply.len()
+            );
+            let _ = sock.write_all(response.as_bytes());
+        }
+    });
+    (port, calls)
+}
+
+fn ollama_at(port: u16) -> SettingsPatch {
+    serde_json::from_value(serde_json::json!({
+        "providerEndpoints": { "ollama": { "baseUrl": format!("http://127.0.0.1:{port}") } }
+    }))
+    .expect("an endpoint patch deserializes")
+}
+
+#[tokio::test]
+async fn ollama_image_support_comes_from_api_show() {
+    use conduit_desktop::stream_manager::StreamManager;
+    let root = tempfile::tempdir().unwrap();
+    let state = state_at(root.path()).await;
+    let (port, calls) = fake_ollama_show(r#"["completion","vision","tools","thinking"]"#);
+    state.update_settings(ollama_at(port)).unwrap();
+
+    // #424: the name rule says text-only, Ollama says vision.
+    assert!(!provider_core::model_accepts_images("ollama", "qwen3.5:9b"));
+    assert!(StreamManager::model_sees_images(&state, "ollama", "qwen3.5:9b").await);
+    // The answer is kept: asking again does not call Ollama again.
+    assert!(StreamManager::model_sees_images(&state, "ollama", "qwen3.5:9b").await);
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+    assert!(state.model_sees_images("ollama", "qwen3.5:9b"));
+    state.db.close().await;
+}
+
+#[tokio::test]
+async fn ollama_capabilities_without_vision_beat_the_name_rule() {
+    use conduit_desktop::stream_manager::StreamManager;
+    let root = tempfile::tempdir().unwrap();
+    let state = state_at(root.path()).await;
+    let (port, _) = fake_ollama_show(r#"["completion","tools"]"#);
+    state.update_settings(ollama_at(port)).unwrap();
+
+    // The name says vision; Ollama says no, and Ollama knows.
+    assert!(provider_core::model_accepts_images(
+        "ollama",
+        "llama3.2-vision-text-only"
+    ));
+    assert!(!StreamManager::model_sees_images(&state, "ollama", "llama3.2-vision-text-only").await);
+    state.db.close().await;
+}
+
+#[tokio::test]
+async fn ollama_listing_records_each_models_vision() {
+    let root = tempfile::tempdir().unwrap();
+    let state = state_at(root.path()).await;
+    let model = |id: &str, images: Option<bool>| ModelInfo {
+        id: id.into(),
+        display_name: None,
+        price: None,
+        accepts_file_input: None,
+        accepts_image_input: images,
+    };
+    state.record_listed_file_input(
+        "ollama",
+        &[
+            model("qwen3.5:9b", Some(true)),
+            model("llama3.1:8b", Some(false)),
+            model("llava:7b", None),
+        ],
+    );
+    assert!(state.model_sees_images("ollama", "qwen3.5:9b"));
+    assert!(!state.model_sees_images("ollama", "llama3.1:8b"));
+    // No answer from Ollama: the name rule still decides.
+    assert!(state.model_sees_images("ollama", "llava:7b"));
+    state.db.close().await;
+}

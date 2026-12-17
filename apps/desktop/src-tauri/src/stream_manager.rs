@@ -2139,11 +2139,26 @@ impl StreamManager {
     /// when this session hasn't listed its models yet (the picker hasn't
     /// opened since launch) they are listed first, waiting a few seconds at
     /// most. A listing that fails falls back to the provider-wide rule.
+    ///
+    /// Ollama reports each model's capabilities (#424), so a model it has not
+    /// been asked about this session (the picker hasn't listed since launch)
+    /// is asked about alone, through `/api/show`; no answer leaves it to the
+    /// model-name rule, and is asked again next time.
     pub async fn model_sees_images(state: &AppState, provider_id: &str, model_id: &str) -> bool {
         let provider = provider_id.trim();
         if provider.eq_ignore_ascii_case("openrouter") && !state.has_listed_images(provider) {
             let listing = Self::list_models(state, provider);
             let _ = tokio::time::timeout(std::time::Duration::from_secs(8), listing).await;
+        }
+        if provider == "ollama" && state.listed_image_input_for(provider, model_id).is_none() {
+            if let Ok(ctx) = Self::build_adapter_context(state, provider) {
+                let answer =
+                    provider_core::adapters::ollama::show_accepts_images(&ctx, model_id.trim())
+                        .await;
+                if let Some(accepts) = answer {
+                    state.record_listed_image_input(provider, model_id, accepts);
+                }
+            }
         }
         state.model_sees_images(provider_id, model_id)
     }
@@ -2527,11 +2542,22 @@ impl StreamManager {
         // them, and the extracted text of every other document. The long-lived
         // agent-loop request keeps AttachmentReference parts only.
         let pdf_native = state.model_accepts_pdf(&provider_id, &request.model_id);
+        // Only a request with an attachment needs the answer, so only it may
+        // wait on the provider for one (Ollama's `/api/show`, #424).
+        let has_attachment = request
+            .messages
+            .iter()
+            .any(|m| m.parts.iter().any(|p| p.attachment_id.is_some()));
+        let images_ok = if has_attachment {
+            Self::model_sees_images(state, &provider_id, &request.model_id).await
+        } else {
+            state.model_sees_images(&provider_id, &request.model_id)
+        };
         let (hydrated_request, vision_report) = crate::vision::hydrate_request_for_vision(
             &pool,
             &state.paths.attachments,
             &state.encryption,
-            &provider_id,
+            images_ok,
             pdf_native,
             &request,
         )

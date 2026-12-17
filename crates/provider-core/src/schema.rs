@@ -1947,6 +1947,10 @@ pub struct AppSummary {
     /// The source artifact still exists and its content differs from this
     /// app's snapshot.
     pub source_changed: bool,
+    /// The version an update from the chat's page replaced, which Revert
+    /// brings back. `None` until the first update.
+    #[ts(optional)]
+    pub previous_version: Option<String>,
     /// The starter app this is a copy of, for apps added from Starter apps.
     #[ts(optional)]
     pub starter_id: Option<String>,
@@ -2524,6 +2528,21 @@ pub struct AppDetail {
     #[ts(flatten)]
     pub summary: AppSummary,
     pub html: String,
+}
+
+/// Where to change an app: the chat and the page it is linked to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/app_change_target.ts"
+)]
+pub struct AppChangeTarget {
+    pub conversation_id: String,
+    pub artifact_id: String,
+    /// The chat was started just now with the app's page, because the page
+    /// it was saved from is gone (or it never had one).
+    pub created: bool,
 }
 
 /// How much of a principal's `window.conduit.storage` is in use (ADR-012).

@@ -27,6 +27,9 @@ pub const OPEN_APP_ARG: &str = "--open-app";
 pub const APP_CHANGED_EVENT: &str = "app-changed";
 /// "Open in Conduit" from an app window: the main page opens this app id.
 pub const OPEN_APP_IN_MAIN_EVENT: &str = "open-app-in-main";
+/// "Change app" from an app window: the main page opens this chat and page.
+/// Payload `AppChangeTarget`.
+pub const OPEN_CHAT_ARTIFACT_IN_MAIN_EVENT: &str = "open-chat-artifact-in-main";
 
 const DEFAULT_WIDTH: f64 = 1040.0;
 const DEFAULT_HEIGHT: f64 = 760.0;

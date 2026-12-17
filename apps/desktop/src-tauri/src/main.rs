@@ -277,6 +277,8 @@ fn main() {
             open_app,
             update_app,
             update_app_from_artifact,
+            revert_app,
+            app_change_target,
             delete_app,
             list_decks,
             create_deck,
@@ -544,6 +546,7 @@ fn main() {
             // Apps in their own window, and installed on this computer.
             open_app_window,
             show_app_in_main,
+            change_app_in_main,
             app_install_place,
             install_app,
             uninstall_app,

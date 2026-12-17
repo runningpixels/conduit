@@ -268,6 +268,11 @@ const PINNED: &[(i64, &str, &str)] = &[
         "7abe7a61f5bdf9af8df22fdf3c98c34442ad0f1ccf21f05081d82cbd023998bb8729f52e24729c637ce7b68aa5e0b69b",
         "reply versions",
     ),
+    (
+        50,
+        "ef679682760ab8cc4b3d8139c959699cdc9cb40c438fcda6768adc7ed6dd771bbb8fe4189ef228da9f3d907e38b2c252",
+        "app previous version",
+    ),
 ];
 
 fn hex(bytes: &[u8]) -> String {

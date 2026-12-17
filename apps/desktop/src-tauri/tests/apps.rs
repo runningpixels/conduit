@@ -814,3 +814,230 @@ async fn inputs_missing_is_true_until_a_required_input_with_no_default_is_set() 
         .unwrap();
     assert!(!refetched.inputs_missing, "a value has now been set");
 }
+
+// --- Change app and Revert -------------------------------------------------
+
+async fn set_page(pool: &sqlx::SqlitePool, dir: &std::path::Path, art: &str, html: &str) {
+    let enc = common::setup_encryption();
+    artifacts::set_content(
+        pool,
+        dir,
+        &enc,
+        art,
+        Some("text/html"),
+        &ArtifactContent::Text {
+            text: html.to_string(),
+        },
+    )
+    .await
+    .unwrap();
+}
+
+async fn update(
+    pool: &sqlx::SqlitePool,
+    dir: &std::path::Path,
+    id: &str,
+) -> provider_core::schema::AppSummary {
+    let enc = common::setup_encryption();
+    apps::update_from_artifact(
+        pool,
+        dir,
+        &enc,
+        id,
+        vec![],
+        DeclaredCapabilities::default(),
+        vec![],
+    )
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn revert_goes_back_one_update_and_reverting_again_undoes_it() {
+    let pool = common::setup_pool().await;
+    let dir = tempfile::tempdir().unwrap();
+    let enc = common::setup_encryption();
+    let conv = conversations::create(&pool, None).await.unwrap();
+    let art = html_artifact(&pool, dir.path(), &conv.id, PAGE_V1).await;
+    let app = apps::save_from_artifact(
+        &pool,
+        dir.path(),
+        &enc,
+        &art,
+        meta("Weather"),
+        vec![],
+        DeclaredCapabilities::default(),
+        vec![],
+        &[],
+    )
+    .await
+    .unwrap();
+    assert_eq!(app.previous_version, None);
+    let err = apps::revert(&pool, &enc, &app.id).await.unwrap_err();
+    assert!(err.to_string().contains("no earlier version"), "{err}");
+
+    set_page(&pool, dir.path(), &art, PAGE_V2).await;
+    let updated = update(&pool, dir.path(), &app.id).await;
+    assert_eq!(updated.version, "1.1.0");
+    assert_eq!(updated.previous_version.as_deref(), Some("1.0.0"));
+
+    // Renamed after the update: a revert keeps the user's name.
+    apps::update_meta(&pool, &enc, &app.id, meta("My weather"))
+        .await
+        .unwrap();
+
+    let reverted = apps::revert(&pool, &enc, &app.id).await.unwrap();
+    assert_eq!(reverted.version, "1.0.0");
+    assert_eq!(reverted.previous_version.as_deref(), Some("1.1.0"));
+    assert_eq!(reverted.name, "My weather");
+    assert!(
+        reverted.source_changed,
+        "the chat's page is newer again, so Update shows"
+    );
+    let opened = apps::open(&pool, &enc, &app.id).await.unwrap().unwrap();
+    assert_eq!(opened.html, PAGE_V1);
+    let manifest = apps::stored_manifest(&pool, &enc, &app.id).await.unwrap();
+    assert_eq!(manifest.name, "My weather");
+    assert_eq!(manifest.version, "1.0.0");
+
+    let again = apps::revert(&pool, &enc, &app.id).await.unwrap();
+    assert_eq!(again.version, "1.1.0");
+    assert!(!again.source_changed);
+    let opened = apps::open(&pool, &enc, &app.id).await.unwrap().unwrap();
+    assert_eq!(opened.html, PAGE_V2);
+}
+
+#[tokio::test]
+async fn change_app_opens_the_chat_it_was_saved_from() {
+    let pool = common::setup_pool().await;
+    let dir = tempfile::tempdir().unwrap();
+    let enc = common::setup_encryption();
+    let conv = conversations::create(&pool, None).await.unwrap();
+    let art = html_artifact(&pool, dir.path(), &conv.id, PAGE_V1).await;
+    let app = apps::save_from_artifact(
+        &pool,
+        dir.path(),
+        &enc,
+        &art,
+        meta("Weather"),
+        vec![],
+        DeclaredCapabilities::default(),
+        vec![],
+        &[],
+    )
+    .await
+    .unwrap();
+    let target = apps::change_target(&pool, dir.path(), &enc, &app.id)
+        .await
+        .unwrap();
+    assert_eq!(target.conversation_id, conv.id);
+    assert_eq!(target.artifact_id, art);
+    assert!(!target.created);
+}
+
+#[tokio::test]
+async fn change_app_after_its_chat_was_deleted_starts_a_chat_with_the_app_as_it_is() {
+    let pool = common::setup_pool().await;
+    let dir = tempfile::tempdir().unwrap();
+    let enc = common::setup_encryption();
+    let conv = conversations::create(&pool, None).await.unwrap();
+    let art = html_artifact(&pool, dir.path(), &conv.id, PAGE_V1).await;
+    let app = apps::save_from_artifact(
+        &pool,
+        dir.path(),
+        &enc,
+        &art,
+        meta("Tracker"),
+        vec![],
+        DeclaredCapabilities {
+            storage: true,
+            llm: false,
+        },
+        vec![],
+        &[],
+    )
+    .await
+    .unwrap();
+    let app_p = Principal::app(&app.id);
+    page_storage::set(&pool, &enc, &app_p, "count", &json!(7))
+        .await
+        .unwrap();
+    grants::grant(&pool, &app_p, "https://api.open-meteo.com")
+        .await
+        .unwrap();
+    conversations::delete(&pool, &conv.id).await.unwrap();
+
+    let target = apps::change_target(&pool, dir.path(), &enc, &app.id)
+        .await
+        .unwrap();
+    assert!(target.created);
+    assert_ne!(target.conversation_id, conv.id);
+    let new_conv = conversations::get(&pool, &target.conversation_id)
+        .await
+        .unwrap()
+        .expect("the new chat exists");
+    assert_eq!(new_conv.title.as_deref(), Some("Tracker"));
+    let page = artifacts::get(&pool, &enc, &target.artifact_id)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(page.kind, "html");
+    assert_eq!(page.conversation_id, target.conversation_id);
+
+    let summary = apps::get_summary(&pool, &enc, &app.id)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        summary.source_artifact_id.as_deref(),
+        Some(target.artifact_id.as_str())
+    );
+    assert!(!summary.source_changed, "the new page is the app as it is");
+
+    let page_p = Principal::artifact(&target.artifact_id);
+    assert_eq!(
+        page_storage::get(&pool, &enc, &page_p, "count")
+            .await
+            .unwrap(),
+        Some(json!(7)),
+        "the page in the chat starts with the app's data"
+    );
+    assert!(
+        grants::is_granted(&pool, &page_p, "https://api.open-meteo.com")
+            .await
+            .unwrap()
+    );
+
+    let again = apps::change_target(&pool, dir.path(), &enc, &app.id)
+        .await
+        .unwrap();
+    assert!(!again.created, "from now on it reuses that chat");
+    assert_eq!(again.artifact_id, target.artifact_id);
+
+    // A change made there updates the app.
+    set_page(&pool, dir.path(), &target.artifact_id, PAGE_V2).await;
+    let updated = update(&pool, dir.path(), &app.id).await;
+    assert_eq!(updated.version, "1.1.0");
+}
+
+#[tokio::test]
+async fn a_changed_starter_is_no_longer_replaced_by_the_bundled_page() {
+    let pool = common::setup_pool().await;
+    let dir = tempfile::tempdir().unwrap();
+    let enc = common::setup_encryption();
+    let starter = starter_apps::find("snake").unwrap();
+    let app = apps::install_starter(&pool, &enc, starter, meta("Snake"))
+        .await
+        .unwrap();
+    let target = apps::change_target(&pool, dir.path(), &enc, &app.id)
+        .await
+        .unwrap();
+    assert!(target.created, "a starter never had a chat");
+    set_page(&pool, dir.path(), &target.artifact_id, PAGE_V2).await;
+    update(&pool, dir.path(), &app.id).await;
+
+    let opened = apps::open(&pool, &enc, &app.id).await.unwrap().unwrap();
+    assert_eq!(opened.html, PAGE_V2, "the user's change stays");
+    assert_eq!(opened.summary.starter_id.as_deref(), Some(starter.id));
+    assert_eq!(opened.summary.origin, AppOrigin::Starter);
+}

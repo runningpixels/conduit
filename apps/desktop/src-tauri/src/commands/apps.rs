@@ -2,7 +2,9 @@
 //! from its source, delete. Network access for an app goes through the
 //! `artifact_network` commands with principal `app:<id>`.
 
-use provider_core::schema::{AppCategory, AppDetail, AppInput, AppSummary, StarterAppInfo};
+use provider_core::schema::{
+    AppCategory, AppChangeTarget, AppDetail, AppInput, AppSummary, StarterAppInfo,
+};
 use serde::Deserialize;
 use tauri::{AppHandle, State};
 
@@ -130,6 +132,38 @@ pub async fn update_app_from_artifact(
     .map_err(|e| e.to_string())?;
     app_windows::emit_app_changed(&app, &id, AppChangeKind::Updated);
     Ok(summary)
+}
+
+/// Go back to the version the last update replaced (swapping the two).
+#[tauri::command]
+pub async fn revert_app(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<AppSummary, String> {
+    let summary = apps::revert(&state.db, &state.encryption, &id)
+        .await
+        .map_err(|e| e.to_string())?;
+    app_windows::emit_app_changed(&app, &id, AppChangeKind::Updated);
+    Ok(summary)
+}
+
+/// The chat and page to change this app in, starting one when its page is
+/// gone (see `apps::change_target`).
+#[tauri::command]
+pub async fn app_change_target(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<AppChangeTarget, String> {
+    let target = apps::change_target(&state.db, &state.paths.artifacts, &state.encryption, &id)
+        .await
+        .map_err(|e| e.to_string())?;
+    if target.created {
+        // Linked to a new page: other windows' summaries are stale.
+        app_windows::emit_app_changed(&app, &id, AppChangeKind::Updated);
+    }
+    Ok(target)
 }
 
 /// The ready-made apps, and which of them the user has added.

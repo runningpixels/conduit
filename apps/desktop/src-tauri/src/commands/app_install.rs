@@ -6,7 +6,7 @@ use tauri::{AppHandle, Emitter, State};
 
 use crate::{
     app_install,
-    app_windows::{self, AppChangeKind, OPEN_APP_IN_MAIN_EVENT},
+    app_windows::{self, AppChangeKind, OPEN_APP_IN_MAIN_EVENT, OPEN_CHAT_ARTIFACT_IN_MAIN_EVENT},
     db::repository::apps,
     state::AppState,
     tray,
@@ -31,6 +31,28 @@ pub async fn show_app_in_main(app: AppHandle, id: String) -> Result<(), String> 
     }
     tray::show_main_window(&app);
     app.emit_to("main", OPEN_APP_IN_MAIN_EVENT, id)
+        .map_err(|e| e.to_string())
+}
+
+/// From an app window: show the main window on the chat to change this app
+/// in (see `app_change_target`).
+#[tauri::command]
+pub async fn change_app_in_main(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<(), String> {
+    if !app_windows::is_valid_app_id(&id) {
+        return Err("invalid app id".into());
+    }
+    let target = apps::change_target(&state.db, &state.paths.artifacts, &state.encryption, &id)
+        .await
+        .map_err(|e| e.to_string())?;
+    if target.created {
+        app_windows::emit_app_changed(&app, &id, AppChangeKind::Updated);
+    }
+    tray::show_main_window(&app);
+    app.emit_to("main", OPEN_CHAT_ARTIFACT_IN_MAIN_EVENT, target)
         .map_err(|e| e.to_string())
 }
 

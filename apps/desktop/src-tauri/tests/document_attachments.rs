@@ -131,7 +131,7 @@ impl Fixture {
             &self.pool,
             self.dir.path(),
             &self.enc,
-            provider,
+            provider_core::model_accepts_images(provider, model),
             pdf_native,
             &ProviderRequest {
                 model_id: model.into(),

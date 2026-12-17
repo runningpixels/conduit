@@ -100,16 +100,36 @@ impl AppState {
             .unwrap_or(false)
     }
 
-    /// Whether this model sees images, for offering `look_at_page`: what the
-    /// provider's listing said this session when it said anything (OpenRouter
-    /// fronts text-only models too), else `provider_core::model_accepts_images`.
-    pub fn model_sees_images(&self, provider_id: &str, model_id: &str) -> bool {
-        let listed = self.listed_image_input.lock().ok().and_then(|listed| {
+    /// What the provider said this session about whether this one model
+    /// takes images, if it said anything (OpenRouter's listing, Ollama's
+    /// `/api/show`).
+    pub fn listed_image_input_for(&self, provider_id: &str, model_id: &str) -> Option<bool> {
+        self.listed_image_input.lock().ok().and_then(|listed| {
             listed
                 .get(&(provider_id.trim().to_string(), model_id.trim().to_string()))
                 .copied()
-        });
-        listed.unwrap_or_else(|| provider_core::model_accepts_images(provider_id, model_id))
+        })
+    }
+
+    /// Remember what the provider said about one model's image input.
+    pub fn record_listed_image_input(&self, provider_id: &str, model_id: &str, accepts: bool) {
+        if let Ok(mut listed) = self.listed_image_input.lock() {
+            listed.insert(
+                (provider_id.trim().to_string(), model_id.trim().to_string()),
+                accepts,
+            );
+        }
+    }
+
+    /// Whether this model sees images: what the provider said this session
+    /// when it said anything (OpenRouter fronts text-only models too; Ollama
+    /// reports each model's capabilities), else
+    /// `provider_core::model_accepts_images`. Every check that decides whether
+    /// an image is sent (the composer's chip, the send path, `look_at_page`)
+    /// goes through this, so they cannot disagree.
+    pub fn model_sees_images(&self, provider_id: &str, model_id: &str) -> bool {
+        self.listed_image_input_for(provider_id, model_id)
+            .unwrap_or_else(|| provider_core::model_accepts_images(provider_id, model_id))
     }
 
     /// Whether a PDF attachment goes to this model as the PDF itself, by the

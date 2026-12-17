@@ -13,7 +13,6 @@
 use std::path::Path;
 
 use base64::Engine;
-use provider_core::model_accepts_images;
 use provider_core::schema::{MessagePart, MessagePartKind, MessageRole, ProviderRequest};
 use sqlx::SqlitePool;
 use tracing::warn;
@@ -56,7 +55,8 @@ pub struct VisionHydrateReport {
 /// The checks run in the order `attachment_documents::decide_delivery` uses,
 /// so the composer's chip says what happens here: PDF/DOCX by signature, then
 /// images, then plain text. Skips (does not fail the turn) when:
-/// - an image reaches a model that is text-only per [`model_accepts_images`]
+/// - an image reaches a model that is text-only (`images_ok` false; callers decide
+///   it by `StreamManager::model_sees_images`)
 /// - an image is over [`VISION_FORWARD_MAX_BYTES`], or past
 ///   [`VISION_FORWARD_MAX_IMAGES`] in this request
 /// - the file is neither an image nor a document this app reads
@@ -70,13 +70,12 @@ pub async fn hydrate_request_for_vision(
     pool: &SqlitePool,
     attachments_dir: &Path,
     enc: &Encryption,
-    provider_id: &str,
+    images_ok: bool,
     pdf_native: bool,
     request: &ProviderRequest,
 ) -> (ProviderRequest, VisionHydrateReport) {
     let mut hydrated = request.clone();
     let mut report = VisionHydrateReport::default();
-    let images_ok = model_accepts_images(provider_id, &request.model_id);
     let mut images_included = 0usize;
     // Characters of document text still allowed in this request, spent in
     // message order, so the earliest attachments keep their text.

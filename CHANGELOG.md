@@ -7,6 +7,34 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.0.0-rc.47] - 2026-12-17
+
+You can now change an app you've saved: it goes back to its chat, you ask
+for changes there, and Update app applies them. Revert undoes an update.
+
+### Added
+
+- **Change app.** An app's header and its ⋯ menu have Change app, which
+  opens the chat the app was made in, with its page open and the message
+  box ready. If that chat was deleted, or the app is a starter app, a new
+  chat named after the app is made with the app's page in it, along with the
+  app's saved data and the websites you'd already allowed. From an app's own
+  window, the main window opens on that chat.
+- **Update app from the chat.** When the page in a chat is saved as an app,
+  a bar over the page says so, with Open app. Once the page changes, an
+  Update app button appears. The app only changes when you click it.
+- **Revert an update.** The app's ⋯ menu has "Revert to v…", which goes
+  back to the version before the last update. Reverting again undoes the
+  revert. The app's name, icon and description stay as they are.
+
+### Changed
+
+- When the model edits a page that's saved as an app, it's told so, along
+  with the names of the keys the app stores data under, so its changes keep
+  your saved data working.
+- A starter app you've changed is no longer replaced by the bundled version
+  when you open it.
+
 ## [1.0.0-rc.46] - 2026-12-16
 
 Empty chats no longer pile up as "Untitled chat", a reply that should have

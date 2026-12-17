@@ -27,13 +27,14 @@ import {
 } from '../workspace/ArtifactNetwork';
 import { OpenExternalLinkDialog } from '../workspace/OpenExternalLinkDialog';
 import { Menu } from '../workspace/Menu';
-import { ChevronLeft, DownloadIcon, ExternalIcon, ModelIcon, MoreIcon, PencilIcon, RetryIcon, SettingsIcon, SlidersIcon, TrashIcon } from '../icons';
+import { ChatIcon, ChevronLeft, DownloadIcon, ExternalIcon, HistoryIcon, ModelIcon, MoreIcon, PencilIcon, RetryIcon, SettingsIcon, SlidersIcon, TrashIcon } from '../icons';
 import {
   appInstallStatus,
   appPrincipal,
   getAppInputs,
   openApp,
   openAppWindow,
+  revertApp,
   showAppInMain,
   uninstallApp,
   openExternalUrl,
@@ -67,6 +68,9 @@ export interface AppViewProps {
   onOpenedElsewhere?: () => void;
   onEdit: (app: AppSummary) => void;
   onUpdateFromSource: (app: AppSummary) => void;
+  /** "Change app": open the chat holding the app's page, to ask for changes
+   *  there. Hidden when not given. */
+  onChangeApp?: (app: AppSummary) => void;
   onDelete: (app: AppSummary) => void;
   onStatus?: (message: string) => void;
 }
@@ -83,6 +87,7 @@ export function AppView({
   onOpenedElsewhere,
   onEdit,
   onUpdateFromSource,
+  onChangeApp,
   onDelete,
   onStatus,
 }: AppViewProps) {
@@ -113,6 +118,9 @@ export function AppView({
   // origin (cookies, storage), like a browser's. Bumped after, to reload.
   const [siteDataConfirmOpen, setSiteDataConfirmOpen] = useState(false);
   const [siteDataRevision, setSiteDataRevision] = useState(0);
+  // Revert to the version the last update replaced. Rust emits `app-changed`
+  // after, and the page owning `revision` reloads this view from that.
+  const [revertConfirmOpen, setRevertConfirmOpen] = useState(false);
 
   // Whether this app is installed as an OS app (and where it would go).
   const [install, setInstall] = useState<AppInstallStatus | null>(null);
@@ -329,6 +337,17 @@ export function AppView({
     }
   }, [app, onStatus, t]);
 
+  const handleRevert = useCallback(async () => {
+    setRevertConfirmOpen(false);
+    if (!app) return;
+    try {
+      const reverted = await revertApp(app.id);
+      onStatus?.(t('apps.status.reverted', { name: reverted.name, version: reverted.version }));
+    } catch (e) {
+      onStatus?.(e instanceof Error ? e.message : String(e));
+    }
+  }, [app, onStatus, t]);
+
   const handleClearSiteData = useCallback(async () => {
     setSiteDataConfirmOpen(false);
     if (!app) return;
@@ -401,6 +420,17 @@ export function AppView({
             {t('apps.card.update')}
           </button>
         )}
+        {onChangeApp && (
+          <button
+            type="button"
+            className="btn ghost app-view-change"
+            title={t('apps.view.changeHint')}
+            onClick={() => onChangeApp(summary)}
+          >
+            <ChatIcon />
+            {t('apps.view.change')}
+          </button>
+        )}
         {app.inputs.length > 0 && (
           <button type="button" className="btn ghost app-view-inputs" onClick={() => setInputsDialogOpen(true)}>
             <SlidersIcon />
@@ -449,6 +479,20 @@ export function AppView({
             label={t('apps.view.moreActions')}
             dismissOnOutsidePress
           >
+            {onChangeApp && (
+              <button
+                type="button"
+                className="menu-item"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onChangeApp(summary);
+                }}
+              >
+                <ChatIcon />
+                {t('apps.menu.change')}
+              </button>
+            )}
             <button
               type="button"
               className="menu-item"
@@ -473,6 +517,20 @@ export function AppView({
               >
                 <RetryIcon />
                 {t('apps.menu.update')}
+              </button>
+            )}
+            {summary.previousVersion && (
+              <button
+                type="button"
+                className="menu-item"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setRevertConfirmOpen(true);
+                }}
+              >
+                <HistoryIcon />
+                {t('apps.menu.revert', { version: summary.previousVersion })}
               </button>
             )}
             <button
@@ -707,6 +765,15 @@ export function AppView({
         cancelLabel={t('common.actions.cancel')}
         onCancel={() => setClearConfirmOpen(false)}
         onConfirm={() => void handleClearData()}
+      />
+      <ConfirmDialog
+        open={revertConfirmOpen}
+        title={t('apps.revert.title', { name: summary.name, version: summary.previousVersion ?? '' })}
+        description={t('apps.revert.description', { version: summary.version })}
+        confirmLabel={t('apps.revert.confirm')}
+        cancelLabel={t('common.actions.cancel')}
+        onCancel={() => setRevertConfirmOpen(false)}
+        onConfirm={() => void handleRevert()}
       />
       <ConfirmDialog
         open={siteDataConfirmOpen}

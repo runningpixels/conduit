@@ -76,7 +76,7 @@ import { applyBrand, applyBrandTheme, clearBrand } from './brand/applyBrand';
 import { fetchBrandLogo } from './brand/logo';
 import { appName } from './brand';
 import { appNetworkPolicyKey } from './apps/appHostSettings';
-import { OPEN_APP_IN_MAIN_EVENT, useTauriEvent } from './apps/appEvents';
+import { OPEN_APP_IN_MAIN_EVENT, OPEN_CHAT_ARTIFACT_IN_MAIN_EVENT, useTauriEvent } from './apps/appEvents';
 import { installedMessageKey } from './apps/InstallAppDialog';
 import { providerDisplayName, providerHueId } from './lib/providerIdentity';
 import { MainHead } from './workspace/MainHead';
@@ -167,9 +167,10 @@ import { useRunningAgentCalls } from './agents/runningAgentCalls';
 import { announceAgentCall, isWatchingAgentCall } from './agents/agentCallNotices';
 import type { AgentCallChange } from './ipc/contracts';
 import { InboxPage } from './pages/InboxPage';
-import type { AppSummary, StarterAppInfo } from './ipc/contracts';
+import type { AppChangeTarget, AppSummary, StarterAppInfo } from './ipc/contracts';
 import { AppDetailsDialog, type AppDetailsTarget } from './apps/AppDetailsDialog';
 import { withLocalStarterNames } from './apps/starterNames';
+import { updateAppFromSource } from './apps/updateFromSource';
 import {
   artifactPrincipal,
   exportConversationDialog,
@@ -177,6 +178,7 @@ import {
   exportDeckPdf,
   exportDeckPptx,
   installStarterApp,
+  appChangeTarget,
   listApps,
   listStarterApps,
   exportDiagnostics,
@@ -2864,6 +2866,58 @@ export default function App() {
     void handleOpenArtifact(pending.artifactId);
   }, [activeConversationId, artifactsConversationId, handleOpenArtifact]);
 
+  // "Change app": the chat holding the app's page, with the page open and
+  // the composer ready for what to change. A new chat (the page was gone)
+  // must be listed before it can be selected.
+  const openChangeTarget = useCallback(
+    async (target: AppChangeTarget) => {
+      if (target.created) {
+        await refreshConversations();
+        void refreshSavedApps();
+      }
+      openWorkflowDocument(target.conversationId, target.artifactId);
+      focusComposer();
+    },
+    [focusComposer, openWorkflowDocument, refreshConversations, refreshSavedApps],
+  );
+  const changeApp = useCallback(
+    async (app: AppSummary) => {
+      try {
+        await openChangeTarget(await appChangeTarget(app.id));
+      } catch (e) {
+        setStatusMessage(e instanceof Error ? e.message : String(e));
+      }
+    },
+    [openChangeTarget],
+  );
+  // The saved app whose page is open in the panel: the "Update app" bar. Its
+  // `sourceChanged` is read again whenever that page's content changes.
+  const activeArtifactId = activeArtifact?.id;
+  const activeArtifactHash = activeArtifact?.contentHash;
+  const savedAppForArtifact = useMemo(
+    () => (activeArtifactId ? savedApps.find((a) => a.sourceArtifactId === activeArtifactId) ?? null : null),
+    [savedApps, activeArtifactId],
+  );
+  const savedAppForArtifactId = savedAppForArtifact?.id;
+  useEffect(() => {
+    if (savedAppForArtifactId) void refreshSavedApps();
+  }, [savedAppForArtifactId, activeArtifactHash, refreshSavedApps]);
+  const updateSavedAppFromChat = useCallback(
+    async (app: AppSummary) => {
+      try {
+        const updated = await updateAppFromSource(app);
+        setStatusMessage(t('apps.status.updated', { name: updated.name, version: updated.version }));
+        await refreshSavedApps();
+      } catch (e) {
+        setStatusMessage(e instanceof Error ? e.message : String(e));
+      }
+    },
+    [refreshSavedApps, t],
+  );
+  // "Change app" from an app's own window: Rust focuses this window and sends
+  // where to go.
+  useTauriEvent<AppChangeTarget>(OPEN_CHAT_ARTIFACT_IN_MAIN_EVENT, (target) => void openChangeTarget(target));
+
   /** Resolves to the document the turn wrote (with a tool, or as a fenced
    *  block it made into one), if any. */
   const handleChatTurnComplete = useCallback(
@@ -4553,6 +4607,7 @@ export default function App() {
                 starters={starterApps}
                 onAddStarter={(starter) => void addStarterApp(starter)}
                 onStatus={setStatusMessage}
+                onChangeApp={(app) => void changeApp(app)}
               />
             )}
             {destination === 'apps' && openAppId === null && (
@@ -4787,6 +4842,9 @@ export default function App() {
           onSaveAsApp={(artifact, html) =>
             setAppDetailsTarget({ mode: 'save', artifactId: artifact.id, title: artifact.title, html })
           }
+          savedApp={destination === 'chats' ? savedAppForArtifact : null}
+          onUpdateSavedApp={updateSavedAppFromChat}
+          onOpenSavedApp={(app) => openSavedApp(app.id)}
           onReview={destination === 'chats' ? (artifact) => void handleReviewDocument(artifact) : undefined}
           reviewing={reviewingId !== null}
           onRenameArtifact={handleRenameArtifact}

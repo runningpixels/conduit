@@ -10,16 +10,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from '@conduit/ui';
 import { useT } from '../i18n';
 import { PageEmpty, PageFrame } from '../shell/PageFrame';
-import { declaredCapabilities, declaredHosts, declaredInputs } from '../artifacts/networkHosts';
 import type { ArtifactColorScheme } from '../artifacts/HtmlArtifactRenderer';
-import {
-  deleteApp,
-  getArtifact,
-  getArtifactContentBytes,
-  listAppInstalls,
-  listApps,
-  updateAppFromArtifact,
-} from '../ipc/client';
+import { deleteApp, listAppInstalls, listApps } from '../ipc/client';
+import { updateAppFromSource } from '../apps/updateFromSource';
 import type { AppSummary, StarterAppInfo } from '../ipc/contracts';
 import { AppDetailsDialog, type AppDetailsTarget } from '../apps/AppDetailsDialog';
 import { AppTile } from '../apps/AppTile';
@@ -44,14 +37,8 @@ export interface AppsPageProps {
   starters?: readonly StarterAppInfo[];
   onAddStarter?: (starter: StarterAppInfo) => void;
   onStatus?: (message: string) => void;
-}
-
-/** The HTML of an artifact, inline or file-backed. */
-async function artifactHtml(artifactId: string): Promise<string> {
-  const artifact = await getArtifact(artifactId);
-  if (artifact?.contentText != null) return artifact.contentText;
-  const bytes = await getArtifactContentBytes(artifactId);
-  return new TextDecoder().decode(new Uint8Array(bytes));
+  /** "Change app": open the chat holding the app's page. */
+  onChangeApp?: (app: AppSummary) => void;
 }
 
 export function AppsPage({
@@ -65,6 +52,7 @@ export function AppsPage({
   starters = [],
   onAddStarter,
   onStatus,
+  onChangeApp,
 }: AppsPageProps) {
   const t = useT();
   const { isExample } = useExampleItems();
@@ -129,13 +117,7 @@ export function AppsPage({
     async (app: AppSummary) => {
       if (!app.sourceArtifactId) return;
       try {
-        const html = await artifactHtml(app.sourceArtifactId);
-        const updated = await updateAppFromArtifact(
-          app.id,
-          declaredHosts(html).map((d) => d.origin),
-          declaredCapabilities(html),
-          declaredInputs(html),
-        );
+        const updated = await updateAppFromSource(app);
         onStatus?.(t('apps.status.updated', { name: updated.name, version: updated.version }));
         await changed();
       } catch (e) {
@@ -199,6 +181,7 @@ export function AppsPage({
           onOpenedElsewhere={() => onOpenAppIdChange(null)}
           onEdit={(app) => setEditing({ mode: 'edit', app })}
           onUpdateFromSource={(app) => void updateFromSource(app)}
+          onChangeApp={onChangeApp}
           onDelete={setDeleting}
           onStatus={onStatus}
         />

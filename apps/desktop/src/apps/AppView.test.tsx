@@ -15,6 +15,7 @@ const ipc = vi.hoisted(() => ({
   uninstallApp: vi.fn(),
   openAppWindow: vi.fn(),
   showAppInMain: vi.fn(),
+  revertApp: vi.fn(),
   getAppInputs: vi.fn(),
   setAppInputs: vi.fn(),
   getArtifactNetworkState: vi.fn(),
@@ -372,5 +373,54 @@ describe('AppView install and own-window actions', () => {
     await waitFor(() => expect(ipc.appInstallStatus).toHaveBeenCalled());
     fireEvent.click(screen.getByRole('button', { name: 'App actions' }));
     expect(screen.queryByRole('menuitem', { name: 'Install as app…' })).toBeNull();
+  });
+});
+
+describe('AppView: change and revert', () => {
+  const plain = { ...weatherApp, inputs: [], inputsMissing: false };
+
+  it('"Change app" in the header and the ⋯ menu hands the app to onChangeApp', async () => {
+    ipc.openApp.mockResolvedValue(plain);
+    ipc.getAppInputs.mockResolvedValue({});
+    const onChangeApp = vi.fn();
+    renderAppView({ onChangeApp });
+    fireEvent.click(await screen.findByRole('button', { name: 'Change app' }));
+    expect(onChangeApp).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'App actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Change in a chat' }));
+    expect(onChangeApp).toHaveBeenCalledTimes(2);
+  });
+
+  it('has no "Change app" without a handler', async () => {
+    ipc.openApp.mockResolvedValue(plain);
+    ipc.getAppInputs.mockResolvedValue({});
+    renderAppView();
+    await screen.findByRole('heading', { name: 'Weather dashboard' });
+    expect(screen.queryByRole('button', { name: 'Change app' })).toBeNull();
+  });
+
+  it('offers Revert only after an update, asks first, then reverts', async () => {
+    ipc.openApp.mockResolvedValue({ ...plain, version: '1.1.0', previousVersion: '1.0.0' });
+    ipc.getAppInputs.mockResolvedValue({});
+    ipc.revertApp.mockResolvedValue({ ...plain, version: '1.0.0', previousVersion: '1.1.0' });
+    const onStatus = vi.fn();
+    renderAppView({ onStatus });
+    await screen.findByRole('heading', { name: 'Weather dashboard' });
+    fireEvent.click(screen.getByRole('button', { name: 'App actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Revert to v1.0.0' }));
+    expect(ipc.revertApp).not.toHaveBeenCalled();
+    expect(await screen.findByText('Revert “Weather dashboard” to v1.0.0?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Revert' }));
+    await waitFor(() => expect(ipc.revertApp).toHaveBeenCalledWith('a1'));
+    await waitFor(() => expect(onStatus).toHaveBeenCalledWith('Reverted “Weather dashboard” to v1.0.0.'));
+  });
+
+  it('has no Revert before the first update', async () => {
+    ipc.openApp.mockResolvedValue(plain);
+    ipc.getAppInputs.mockResolvedValue({});
+    renderAppView();
+    await screen.findByRole('heading', { name: 'Weather dashboard' });
+    fireEvent.click(screen.getByRole('button', { name: 'App actions' }));
+    expect(screen.queryByRole('menuitem', { name: /Revert/ })).toBeNull();
   });
 });

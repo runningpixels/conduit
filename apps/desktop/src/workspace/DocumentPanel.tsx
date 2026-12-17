@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { BrandConfig } from '@conduit/config-schema';
-import type { Artifact, ArtifactContent, FileState } from '../ipc/contracts';
+import type { AppSummary, Artifact, ArtifactContent, FileState } from '../ipc/contracts';
+import { SavedAppBar } from '../apps/SavedAppBar';
 import {
   exportSpreadsheetXlsx,
   exportWhiteboard,
@@ -100,6 +101,10 @@ interface DocumentPanelProps {
   onExport: (artifactId: string, includeMetadata: boolean) => Promise<void>;
   /** Save an HTML page as a mini-app (⋯ → Save as app). */
   onSaveAsApp?: (artifact: { id: string; title: string | null }, html: string) => void;
+  /** The saved app this page is the source of: shows the "Update app" bar. */
+  savedApp?: AppSummary | null;
+  onUpdateSavedApp?: (app: AppSummary) => Promise<void>;
+  onOpenSavedApp?: (app: AppSummary) => void;
   /** Have the Reviewer check this document against its request (⋯ → Have it reviewed). */
   onReview?: (artifact: Artifact) => void;
   /** A review of this document is under way. */
@@ -378,6 +383,9 @@ export function DocumentPanel({
   onSaveContent,
   onExport,
   onSaveAsApp,
+  savedApp = null,
+  onUpdateSavedApp,
+  onOpenSavedApp,
   onReview,
   reviewing = false,
   onCloseTab,
@@ -1426,6 +1434,14 @@ export function DocumentPanel({
             {tr('workspace.documentPanel.banner.updating')}{' '}
             <PendingWriteProgress pending={pendingArtifact} className="doc-banner-progress" />
           </div>
+        )}
+        {savedApp && savedApp.sourceArtifactId === artifact?.id && onUpdateSavedApp && onOpenSavedApp && (
+          <SavedAppBar
+            app={savedApp}
+            writing={pendingArtifact != null}
+            onUpdate={onUpdateSavedApp}
+            onOpenApp={onOpenSavedApp}
+          />
         )}
         {pendingSectionCount > 0 && (
           // Placeholder comments render as nothing, so a document built in

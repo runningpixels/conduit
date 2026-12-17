@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ConfirmDialog } from '@conduit/ui';
 import type { AppSettings } from '@conduit/config-schema';
 import { useT } from '../i18n';
-import { deleteApp, getSettings, listApps, showAppInMain } from '../ipc/client';
+import { changeAppInMain, deleteApp, getSettings, listApps, showAppInMain } from '../ipc/client';
 import type { AppSummary } from '../ipc/contracts';
 import { applyTheme, resolveTheme, watchSystemTheme } from '../theme';
 import { applyAccent } from '../themes/accent';
@@ -167,6 +167,8 @@ export function StandaloneAppRoot({ appId }: { appId: string }) {
             onEdit={(app) => setEditing({ mode: 'edit', app })}
             // Refreshing from the source chat needs the main window's artifacts.
             onUpdateFromSource={(app) => void showAppInMain(app.id).catch(() => {})}
+            // Changing happens in a chat, in the main window.
+            onChangeApp={(app) => void changeAppInMain(app.id).catch((e) => onStatus(e instanceof Error ? e.message : String(e)))}
             onDelete={setDeleting}
             onStatus={onStatus}
           />

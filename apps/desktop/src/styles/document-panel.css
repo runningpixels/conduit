@@ -338,6 +338,18 @@ html[data-theme="dark"] .doc-view-btn.active { background: var(--card-hi); filte
   background: color-mix(in srgb, var(--hue) 8%, var(--card));
   border: 1px solid color-mix(in srgb, var(--hue) 30%, var(--line));
 }
+/* "This page is the app …": one line with its buttons, wrapping when narrow. */
+.doc-banner.saved-app-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.saved-app-bar-text { flex: 1 1 240px; min-width: 0; }
+.doc-banner.saved-app-bar .row { margin-top: 0; }
+.doc-banner.saved-app-bar .btn { display: inline-flex; align-items: center; gap: 6px; }
+.doc-banner.saved-app-bar .btn svg { width: 14px; height: 14px; }
 .doc-banner-progress {
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;

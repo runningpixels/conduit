@@ -8,8 +8,8 @@ use std::path::Path;
 
 use provider_core::app_inputs;
 use provider_core::schema::{
-    AppCapabilities, AppCategory, AppCreatedWith, AppDetail, AppInput, AppLlm, AppManifest,
-    AppNetwork, AppOrigin, AppStorage, AppSummary,
+    AppCapabilities, AppCategory, AppChangeTarget, AppCreatedWith, AppDetail, AppInput, AppLlm,
+    AppManifest, AppNetwork, AppOrigin, AppStorage, AppSummary,
 };
 use sha2::{Digest, Sha256};
 use sqlx::SqlitePool;
@@ -20,7 +20,7 @@ use crate::{
         repository::{
             app_inputs as app_inputs_repo,
             artifact_network::{self as grants, Principal},
-            artifacts, page_storage,
+            artifacts, conversations, page_storage,
         },
         DbError,
     },
@@ -308,10 +308,13 @@ pub async fn save_from_artifact(
 
 /// Columns every read selects, plus the source artifact's current hash and
 /// this app's stored input values (for `inputs_missing`; a LEFT JOIN rather
-/// than a second query per row).
+/// than a second query per row). Whether the source changed is worked out
+/// here, in one column: sqlx reads tuples of at most 16.
 const SELECT: &str = "SELECT p.id, p.name, p.description, p.icon, p.category, p.version, \
-        p.origin, p.manifest_json, p.source_artifact_id, p.content_hash, a.content_hash, \
-        p.last_opened_at, p.created_at, p.updated_at, p.starter_id, i.values_json \
+        p.origin, p.manifest_json, p.source_artifact_id, \
+        COALESCE(a.content_hash <> p.content_hash, 0), \
+        p.last_opened_at, p.created_at, p.updated_at, p.starter_id, i.values_json, \
+        p.prev_version \
      FROM apps p LEFT JOIN artifacts a ON a.id = p.source_artifact_id \
      LEFT JOIN app_inputs i ON i.app_id = p.id";
 
@@ -326,11 +329,11 @@ type AppRow = (
     String,
     String,
     Option<String>,
+    bool,
+    Option<String>,
+    String,
     String,
     Option<String>,
-    Option<String>,
-    String,
-    String,
     Option<String>,
     Option<String>,
 );
@@ -346,13 +349,13 @@ fn summary_from_row(enc: &Encryption, row: AppRow) -> Result<AppSummary, DbError
         origin,
         manifest_json,
         source_artifact_id,
-        content_hash,
-        source_hash,
+        source_changed,
         last_opened_at,
         created_at,
         updated_at,
         starter_id,
         input_values_json,
+        previous_version,
     ) = row;
     let manifest = decode_manifest(enc, &manifest_json)?;
     let stored_input_values: serde_json::Map<String, serde_json::Value> = match input_values_json {
@@ -381,8 +384,9 @@ fn summary_from_row(enc: &Encryption, row: AppRow) -> Result<AppSummary, DbError
             .unwrap_or_default(),
         storage: manifest.capabilities.storage.is_some(),
         llm: manifest.capabilities.llm.is_some(),
-        source_changed: source_hash.is_some_and(|h| h != content_hash),
+        source_changed,
         source_artifact_id,
+        previous_version,
         starter_id,
         last_opened_at,
         created_at,
@@ -421,13 +425,17 @@ pub async fn get_summary(
 /// never edited by the user and are granted nothing when added, so when the
 /// bundled page changes the copy is replaced and its minor version bumped.
 /// A newly declared site still asks on first use.
+///
+/// Once the user changes their copy (Change app links it to a page in a chat,
+/// see [`change_target`]) it is theirs: the bundled page no longer replaces it.
 async fn refresh_starter(pool: &SqlitePool, enc: &Encryption, id: &str) -> Result<(), DbError> {
-    let row: Option<(Option<String>, String)> =
-        sqlx::query_as("SELECT starter_id, content_hash FROM apps WHERE id = ?")
-            .bind(id)
-            .fetch_optional(pool)
-            .await?;
-    let Some((Some(starter_id), hash)) = row else {
+    let row: Option<(Option<String>, String, Option<String>)> = sqlx::query_as(
+        "SELECT starter_id, content_hash, source_artifact_id FROM apps WHERE id = ?",
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await?;
+    let Some((Some(starter_id), hash, None)) = row else {
         return Ok(());
     };
     let Some(starter) = crate::starter_apps::find(&starter_id) else {
@@ -564,6 +572,8 @@ pub async fn update_meta(
 /// declaration itself changes). `declared_inputs` (already validated by the
 /// caller) replaces the manifest's inputs; stored values for inputs no longer
 /// declared, or that no longer fit, are dropped (ADR-013), the rest kept.
+///
+/// The version it replaces is kept in the `prev_*` columns for [`revert`].
 pub async fn update_from_artifact(
     pool: &SqlitePool,
     artifacts_dir: &Path,
@@ -602,8 +612,12 @@ pub async fn update_from_artifact(
         capabilities,
         declared_inputs.clone(),
     );
+    // The right-hand side reads the row as it was, so the prev_* columns get
+    // the version being replaced.
     sqlx::query(
-        "UPDATE apps SET version = ?, manifest_json = ?, payload = ?, content_hash = ?, \
+        "UPDATE apps SET prev_version = version, prev_manifest_json = manifest_json, \
+                         prev_payload = payload, prev_content_hash = content_hash, \
+                         version = ?, manifest_json = ?, payload = ?, content_hash = ?, \
                          updated_at = ? WHERE id = ?",
     )
     .bind(&version)
@@ -620,6 +634,128 @@ pub async fn update_from_artifact(
     get_summary(pool, enc, id)
         .await?
         .ok_or_else(|| invalid("That app no longer exists."))
+}
+
+/// Go back to the version the last update from the chat's page replaced. The
+/// two are swapped, so reverting again undoes the revert. The name,
+/// description, icon and category stay as they are now: they are the user's,
+/// not the page's. Input values the update dropped are gone; the rest are
+/// pruned to what the restored page declares. Grants and storage are the
+/// app's and stay.
+pub async fn revert(pool: &SqlitePool, enc: &Encryption, id: &str) -> Result<AppSummary, DbError> {
+    type PrevRow = (
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+    );
+    let row: Option<PrevRow> = sqlx::query_as(
+        "SELECT prev_version, prev_manifest_json, prev_payload, prev_content_hash \
+         FROM apps WHERE id = ?",
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await?;
+    let row = row.ok_or_else(|| invalid("That app no longer exists."))?;
+    let (Some(prev_version), Some(prev_manifest_json), Some(prev_payload), Some(prev_hash)) = row
+    else {
+        return Err(invalid(
+            "There's no earlier version of this app to go back to.",
+        ));
+    };
+    let current = stored_manifest(pool, enc, id).await?;
+    let mut previous = decode_manifest(enc, &prev_manifest_json)?;
+    previous.name = current.name;
+    previous.description = current.description;
+    previous.icon = current.icon;
+    previous.category = current.category;
+    sqlx::query(
+        "UPDATE apps SET prev_version = version, prev_manifest_json = manifest_json, \
+                         prev_payload = payload, prev_content_hash = content_hash, \
+                         version = ?, manifest_json = ?, payload = ?, content_hash = ?, \
+                         updated_at = ? WHERE id = ?",
+    )
+    .bind(&prev_version)
+    .bind(encode_manifest(enc, &previous)?)
+    .bind(&prev_payload)
+    .bind(&prev_hash)
+    .bind(now_iso8601())
+    .bind(id)
+    .execute(pool)
+    .await?;
+    app_inputs_repo::prune_to_declaration(pool, enc, id, &previous.inputs)
+        .await
+        .map_err(DbError::from)?;
+    get_summary(pool, enc, id)
+        .await?
+        .ok_or_else(|| invalid("That app no longer exists."))
+}
+
+/// Where the user changes this app: the chat holding the page it was saved
+/// from. When that page is gone (its chat was deleted, or the app is a
+/// starter and never had one), a new chat is started holding the app's
+/// current page, and the app is linked to it, so "Update from the chat's page"
+/// works from then on. The new page gets the app's stored data (when it
+/// declares storage) and the sites the user allowed the app, so its preview
+/// in the chat behaves like the app without asking again.
+pub async fn change_target(
+    pool: &SqlitePool,
+    artifacts_dir: &Path,
+    enc: &Encryption,
+    id: &str,
+) -> Result<AppChangeTarget, DbError> {
+    let summary = get_summary(pool, enc, id)
+        .await?
+        .ok_or_else(|| invalid("That app no longer exists."))?;
+    if let Some(source) = &summary.source_artifact_id {
+        if let Some(artifact) = artifacts::get(pool, enc, source).await? {
+            if artifact.kind == "html" {
+                return Ok(AppChangeTarget {
+                    conversation_id: artifact.conversation_id,
+                    artifact_id: artifact.id,
+                    created: false,
+                });
+            }
+        }
+    }
+    let (payload,): (String,) = sqlx::query_as("SELECT payload FROM apps WHERE id = ?")
+        .bind(id)
+        .fetch_one(pool)
+        .await?;
+    let html = enc.decrypt(&payload)?;
+    let conversation = conversations::create(pool, Some(&summary.name)).await?;
+    let artifact =
+        artifacts::create(pool, &conversation.id, "html", Some(&summary.name), None).await?;
+    artifacts::set_content(
+        pool,
+        artifacts_dir,
+        enc,
+        &artifact.id,
+        Some("text/html"),
+        &artifacts::ArtifactContent::Text { text: html },
+    )
+    .await?;
+    let app = Principal::app(id);
+    let page = Principal::artifact(&artifact.id);
+    if summary.storage {
+        page_storage::copy(pool, &app, &page)
+            .await
+            .map_err(DbError::from)?;
+    }
+    for grant in grants::list(pool, Some(&app)).await? {
+        grants::grant(pool, &page, &grant.host).await?;
+    }
+    sqlx::query("UPDATE apps SET source_artifact_id = ?, updated_at = ? WHERE id = ?")
+        .bind(&artifact.id)
+        .bind(now_iso8601())
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(AppChangeTarget {
+        conversation_id: conversation.id,
+        artifact_id: artifact.id,
+        created: true,
+    })
 }
 
 /// The user's copy of a starter app, if they added it.

@@ -12,33 +12,33 @@
 
 use provider_core::schema::{
     AccentOverride, AgentGuardrails, AgentGuardrailsPatch, AppActivityEntry, AppActivityKind,
-    AppCapabilities, AppCategory, AppCreatedWith, AppDetail, AppError, AppInput, AppInputKind,
-    AppInputTranslation, AppLlm, AppLlmSlot, AppManifest, AppModelChoice, AppModelSlots,
-    AppNetwork, AppOrigin, AppSettings, AppSettingsView, AppStorage, AppSummary, AppUsageDay,
-    Artifact, ArtifactKind, AskUserField, Attachment, BlockOwner, BrandBundle, BrandConfig,
-    BrandFonts, BrandIdentity, BrandLogo, BrandPalette, BrandRuntime, BrandThemes, BrandUpdater,
-    BrowserAskReason, BrowserRequest, ChangedFile, CommandAskReason, CommandLevel, CommandRequest,
-    ConnectorDefinition, ConnectorGrant, ConnectorPromptArgument, ConnectorPromptInfo,
-    ConnectorResourceInfo, ConnectorRuntimeEvent, ConnectorVersion, ConsentDecision, ConsentPrompt,
-    ContentAnnotation, Conversation, ConversationSummary, CredentialRequest, CredentialSummary,
-    DeckDetail, DeckReplaceResult, DeckSlide, DeckSnapshotCause, DeckSnapshotSummary, DeckStage,
-    DeckSummary, DraftBlock, DraftDetail, DraftExportFormat, DraftSnapshotCause,
-    DraftSnapshotSummary, DraftSources, DraftStage, DraftSummary, FileChangeKind,
-    GenerationControls, GrantScope, GrantStatus, HandoffTokens, KeychainMode, LanguageSetting,
-    LicenseClaims, LocalSearchBackend, Message, MessagePart, MessagePartKind, MessageRole,
-    ModelInfo, ModelPolicy, ModelPrice, ModelPriceOverride, OutlineSection, PageLlmGrant,
-    PageLlmProviderGrant, PageLlmReply, PageLlmRequest, PageLlmState, PageStorageEntry,
-    PageStorageUsage, PermissionLevel, PriceSource, PromptArguments, ProviderEndpointConfig,
-    ProviderError, ProviderEvent, ProviderRequest, ProviderUsage, ReasoningEffort, ResearchBrief,
-    ResearchBudget, ResearchDepth, ResearchMaterial, ResearchMaterialClaim, ResearchProgress,
-    ResearchReportSummary, ResearchRun, ResearchRunUpdated, ResearchSource, ResearchSourceStatus,
-    ResearchStatus, ResolvedModelPrice, ResourceBlock, ResourceRef, ResponseFormatHint,
-    RetentionState, ReturnTokenBudget, RolloutChannel, SavedFile, SearchContextSize, SettingsPatch,
-    SkippedResource, SlideReplaceCount, SlideSlot, SlideTheme, SlotEdit, StarterAppInfo,
-    StorylineItem, SupportState, TenantConfig, TenantIdentity, Theme, ToolCallRecord,
-    ToolCallStatus, ToolChoice, ToolDefinition, ToolKind, Transport, UndoUnavailable, UpdatePolicy,
-    UserLocation, WebSearchDefaults, WebSearchFilters, WebSearchMode, WebSearchRequest,
-    WorkflowComputerSettings,
+    AppCapabilities, AppCategory, AppChangeTarget, AppCreatedWith, AppDetail, AppError, AppInput,
+    AppInputKind, AppInputTranslation, AppLlm, AppLlmSlot, AppManifest, AppModelChoice,
+    AppModelSlots, AppNetwork, AppOrigin, AppSettings, AppSettingsView, AppStorage, AppSummary,
+    AppUsageDay, Artifact, ArtifactKind, AskUserField, Attachment, BlockOwner, BrandBundle,
+    BrandConfig, BrandFonts, BrandIdentity, BrandLogo, BrandPalette, BrandRuntime, BrandThemes,
+    BrandUpdater, BrowserAskReason, BrowserRequest, ChangedFile, CommandAskReason, CommandLevel,
+    CommandRequest, ConnectorDefinition, ConnectorGrant, ConnectorPromptArgument,
+    ConnectorPromptInfo, ConnectorResourceInfo, ConnectorRuntimeEvent, ConnectorVersion,
+    ConsentDecision, ConsentPrompt, ContentAnnotation, Conversation, ConversationSummary,
+    CredentialRequest, CredentialSummary, DeckDetail, DeckReplaceResult, DeckSlide,
+    DeckSnapshotCause, DeckSnapshotSummary, DeckStage, DeckSummary, DraftBlock, DraftDetail,
+    DraftExportFormat, DraftSnapshotCause, DraftSnapshotSummary, DraftSources, DraftStage,
+    DraftSummary, FileChangeKind, GenerationControls, GrantScope, GrantStatus, HandoffTokens,
+    KeychainMode, LanguageSetting, LicenseClaims, LocalSearchBackend, Message, MessagePart,
+    MessagePartKind, MessageRole, ModelInfo, ModelPolicy, ModelPrice, ModelPriceOverride,
+    OutlineSection, PageLlmGrant, PageLlmProviderGrant, PageLlmReply, PageLlmRequest, PageLlmState,
+    PageStorageEntry, PageStorageUsage, PermissionLevel, PriceSource, PromptArguments,
+    ProviderEndpointConfig, ProviderError, ProviderEvent, ProviderRequest, ProviderUsage,
+    ReasoningEffort, ResearchBrief, ResearchBudget, ResearchDepth, ResearchMaterial,
+    ResearchMaterialClaim, ResearchProgress, ResearchReportSummary, ResearchRun,
+    ResearchRunUpdated, ResearchSource, ResearchSourceStatus, ResearchStatus, ResolvedModelPrice,
+    ResourceBlock, ResourceRef, ResponseFormatHint, RetentionState, ReturnTokenBudget,
+    RolloutChannel, SavedFile, SearchContextSize, SettingsPatch, SkippedResource,
+    SlideReplaceCount, SlideSlot, SlideTheme, SlotEdit, StarterAppInfo, StorylineItem,
+    SupportState, TenantConfig, TenantIdentity, Theme, ToolCallRecord, ToolCallStatus, ToolChoice,
+    ToolDefinition, ToolKind, Transport, UndoUnavailable, UpdatePolicy, UserLocation,
+    WebSearchDefaults, WebSearchFilters, WebSearchMode, WebSearchRequest, WorkflowComputerSettings,
 };
 use ts_rs::TS;
 
@@ -110,6 +110,7 @@ fn main() {
     AppManifest::export().expect("export AppManifest");
     AppSummary::export().expect("export AppSummary");
     AppDetail::export().expect("export AppDetail");
+    AppChangeTarget::export().expect("export AppChangeTarget");
     PageStorageUsage::export().expect("export PageStorageUsage");
     StarterAppInfo::export().expect("export StarterAppInfo");
 

@@ -25,6 +25,11 @@ llm: boolean, sourceArtifactId?: string,
  */
 sourceChanged: boolean, 
 /**
+ * The version an update from the chat's page replaced, which Revert
+ * brings back. `None` until the first update.
+ */
+previousVersion?: string, 
+/**
  * The starter app this is a copy of, for apps added from Starter apps.
  */
 starterId?: string, lastOpenedAt?: string, createdAt: string, updatedAt: string, 

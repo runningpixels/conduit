@@ -78,6 +78,7 @@ export type { AppInputTranslation } from './generated/app_input_translation';
 export type { AppManifest } from './generated/app_manifest';
 export type { AppSummary } from './generated/app_summary';
 export type { AppDetail } from './generated/app_detail';
+export type { AppChangeTarget } from './generated/app_change_target';
 export type { PageStorageUsage } from './generated/page_storage_usage';
 export type { StarterAppInfo } from './generated/starter_app_info';
 export type { AppInstallPlace } from './generated/app_install_place';

@@ -596,3 +596,26 @@ describe('resolveFollowUpArtifactContext with forceEdit', () => {
     expect(ctx?.content).toContain('section: moons');
   });
 });
+
+describe('a page saved as an app', () => {
+  const base = { artifactId: 'art-rates', kind: 'html' as const, title: 'Rates', content: '<p>rates</p>' };
+
+  it('tells the model the app and the keys its stored data uses', () => {
+    const prompt = buildArtifactEditDeveloperPrompt(
+      { ...base, savedApp: { name: 'USD Rates', version: '1.1.0', storageKeys: ['favorites', 'lastCurrency'] } },
+      'add a dark mode',
+    );
+    expect(prompt).toContain('- saved as the app "USD Rates" (v1.1.0)');
+    expect(prompt).toContain('uses the keys: favorites, lastCurrency');
+  });
+
+  it('names the app without a keys clause when it stores nothing, and says nothing for an ordinary page', () => {
+    const saved = buildArtifactEditDeveloperPrompt(
+      { ...base, savedApp: { name: 'USD Rates', version: '1.0.0', storageKeys: [] } },
+      'add a dark mode',
+    );
+    expect(saved).toContain('saved as the app "USD Rates"');
+    expect(saved).not.toContain('uses the keys');
+    expect(buildArtifactEditDeveloperPrompt(base, 'add a dark mode')).not.toContain('saved as the app');
+  });
+});

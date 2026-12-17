@@ -164,8 +164,8 @@
 .app-view-spacer { flex: 1; }
 .app-view-update { display: inline-flex; align-items: center; gap: 6px; color: var(--warn); }
 .app-view-update svg { width: 14px; height: 14px; }
-.app-view-inputs { display: inline-flex; align-items: center; gap: 6px; }
-.app-view-inputs svg { width: 14px; height: 14px; }
+.app-view-inputs, .app-view-change { display: inline-flex; align-items: center; gap: 6px; }
+.app-view-inputs svg, .app-view-change svg { width: 14px; height: 14px; }
 .app-view-frame { flex: 1; min-height: 0; display: flex; }
 .app-view-frame > * { flex: 1; min-width: 0; }
 .app-view-error { margin: var(--sp-5); color: var(--err); }

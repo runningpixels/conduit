@@ -1,6 +1,7 @@
 import type {
   AccentOverride,
   AppCategory,
+  AppChangeTarget,
   AppDetail,
   AppInput,
   AppSummary,
@@ -236,6 +237,7 @@ export type StreamEvent =
 export type {
   AccentOverride,
   AppCategory,
+  AppChangeTarget,
   AppDetail,
   AppInput,
   AppSummary,

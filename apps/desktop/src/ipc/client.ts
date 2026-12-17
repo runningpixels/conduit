@@ -9,6 +9,7 @@ import type {
   AddLocalConnectorResult,
   AddRemoteConnectorRequest,
   AppCategory,
+  AppChangeTarget,
   AppDetail,
   AppInput,
   AppPaths,
@@ -2128,6 +2129,19 @@ export async function updateAppFromArtifact(
   });
 }
 
+/** Go back to the version the last update replaced. The two are swapped, so
+ *  reverting again undoes it. */
+export async function revertApp(id: string): Promise<AppSummary> {
+  return invokeCommand<AppSummary>('revert_app', { id });
+}
+
+/** The chat and page to change this app in. When the page it was saved from
+ *  is gone, a chat holding the app's page is started and the app linked to it
+ *  (`created`). */
+export async function appChangeTarget(id: string): Promise<AppChangeTarget> {
+  return invokeCommand<AppChangeTarget>('app_change_target', { id });
+}
+
 export async function deleteApp(id: string): Promise<void> {
   await invokeCommand('delete_app', { id });
 }
@@ -2168,6 +2182,12 @@ export async function appInstallPlace(): Promise<AppInstallPlace> {
 /** Show and focus the main window on this app (Rust emits `open-app-in-main`). */
 export async function showAppInMain(id: string): Promise<void> {
   await invokeCommand('show_app_in_main', { id });
+}
+
+/** From an app window: show the main window on the chat to change this app
+ *  in (Rust emits `open-chat-artifact-in-main` with an `AppChangeTarget`). */
+export async function changeAppInMain(id: string): Promise<void> {
+  await invokeCommand('change_app_in_main', { id });
 }
 
 // =============================================================================

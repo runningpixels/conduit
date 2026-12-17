@@ -132,6 +132,7 @@ import {
   resolveFollowUpArtifactContext,
   type FollowUpArtifactContext,
 } from './artifactFollowUpContext';
+import { savedAppContextFor } from '../apps/savedAppContext';
 import type { Artifact, FileState } from '../ipc/contracts';
 import {
   applyConnectorRuntimeEvent,
@@ -2686,6 +2687,10 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
       activeArtifact,
       { forceEdit: documentScope.forceEdit, fromScope: documentScope.fromScope },
     );
+    // A saved app's page: the model is told so, with the keys its data uses.
+    if (followUpArtifact?.artifactId && followUpArtifact.kind === 'html' && !followUpArtifact.inlineOnly) {
+      followUpArtifact.savedApp = await savedAppContextFor(followUpArtifact.artifactId);
+    }
     const providerHistory = continuing
       ? historyForProviderRequest(history, activeCompaction)
       : [...historyForProviderRequest(priorHistory, activeCompaction), userTurn];

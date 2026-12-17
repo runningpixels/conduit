@@ -1,6 +1,7 @@
 import type { Artifact } from '../ipc/contracts';
 import type { AssistantStreamState } from './streamState';
 import { resolveDocumentArtifactId } from './agentTools';
+import { savedAppPromptLine, type SavedAppContext } from '../apps/savedAppPrompt';
 import {
   classifyDocumentTurnIntent,
   looksLikeArtifactEditFollowUp,
@@ -56,6 +57,8 @@ export interface FollowUpArtifactContext {
   /** In scope because it is open or recent, not because the turn read as an
    *  edit: a long body is left out (`ARTIFACT_SCOPE_CONTENT_CAP`). */
   fromScope?: boolean;
+  /** The page is a saved app's source (see `apps/savedAppContext`). */
+  savedApp?: SavedAppContext;
 }
 
 /**
@@ -219,6 +222,7 @@ export function buildArtifactEditDeveloperPrompt(
     'An existing document artifact is in scope for this conversation.',
     `${titleLine}- artifact_id: ${context.artifactId}`,
     `- kind: ${context.kind}`,
+    ...(context.savedApp ? [savedAppPromptLine(context.savedApp)] : []),
     `The user follow-up: "${userPrompt.trim()}"`,
     ...(context.fromScope
       ? ['The follow-up may be about this document even if it does not name it, in any language.']

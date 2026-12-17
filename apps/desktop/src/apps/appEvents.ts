@@ -10,6 +10,9 @@ import { listen } from '@tauri-apps/api/event';
 
 export const APP_CHANGED_EVENT = 'app-changed';
 export const OPEN_APP_IN_MAIN_EVENT = 'open-app-in-main';
+/** "Change app" from an app's own window: the main window opens this chat
+ *  and page. Payload `AppChangeTarget`. */
+export const OPEN_CHAT_ARTIFACT_IN_MAIN_EVENT = 'open-chat-artifact-in-main';
 
 export interface AppChanged {
   id: string;

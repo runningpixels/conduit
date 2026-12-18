@@ -1799,6 +1799,86 @@ pub struct AppCapabilities {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub llm: Option<AppLlm>,
+    /// Operating-system abilities the page declared (installable apps
+    /// phase 3). Each is asked for on first use in the app's own window.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub os: Option<Vec<OsCapability>>,
+}
+
+/// An operating-system ability an app may ask for, in its own window only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/os_capability.ts"
+)]
+pub enum OsCapability {
+    /// Show system notifications.
+    Notify,
+    /// Register global keyboard shortcuts.
+    Shortcut,
+    /// Keep its window above other windows.
+    Float,
+    /// Show a tray icon and keep running when its window closes.
+    Tray,
+}
+
+/// Where one OS ability stands for an app's current version.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/os_permission.ts"
+)]
+pub enum OsPermission {
+    Allowed,
+    Denied,
+    /// Not decided for this version: the app's first use asks.
+    Ask,
+}
+
+/// An app's OS abilities as its window shows them: each declared one and
+/// where it stands. Undeclared abilities are absent.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/app_os_state.ts"
+)]
+pub struct AppOsState {
+    pub permissions: Vec<AppOsPermissionState>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/app_os_permission_state.ts"
+)]
+pub struct AppOsPermissionState {
+    pub capability: OsCapability,
+    pub permission: OsPermission,
+    /// Whether it is in effect right now (a shortcut registered, a tray icon
+    /// shown, the window kept on top). Notifications are never "active".
+    pub active: bool,
+}
+
+impl OsCapability {
+    pub const ALL: [OsCapability; 4] = [Self::Notify, Self::Shortcut, Self::Float, Self::Tray];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Notify => "notify",
+            Self::Shortcut => "shortcut",
+            Self::Float => "float",
+            Self::Tray => "tray",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|c| c.as_str() == raw)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

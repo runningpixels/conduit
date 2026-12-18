@@ -17,13 +17,21 @@ import {
   pageStorageSet,
   type PagePrincipal,
 } from '../ipc/client';
-import type { PageBridgeHandler, PageBridgeOutcome } from '../artifacts/pageBridge';
+import type { PageBridgeHandler, PageBridgeMethod, PageBridgeOutcome } from '../artifacts/pageBridge';
 
 /** `usePageLlm(principal).handler` — takes the already-validated `llm.complete`
  *  params and resolves the same outcome shape every bridge method does. */
 export type PageLlmBridgeHandler = (params: unknown) => Promise<PageBridgeOutcome>;
 
-export function usePageBridge(principal: PagePrincipal | null, llm?: PageLlmBridgeHandler): PageBridgeHandler | undefined {
+/** An app's own window answers `os.*` calls (`useAppOs`); anywhere else
+ *  they are unavailable. */
+export type PageOsBridgeHandler = (method: PageBridgeMethod, params: unknown) => Promise<PageBridgeOutcome>;
+
+export function usePageBridge(
+  principal: PagePrincipal | null,
+  llm?: PageLlmBridgeHandler,
+  os?: PageOsBridgeHandler,
+): PageBridgeHandler | undefined {
   return useMemo<PageBridgeHandler | undefined>(() => {
     if (!principal) return undefined;
     return async (method, params): Promise<PageBridgeOutcome> => {
@@ -51,6 +59,19 @@ export function usePageBridge(principal: PagePrincipal | null, llm?: PageLlmBrid
             if (!llm) return { ok: false, error: { code: 'unavailable', message: 'This page has no model access.' } };
             return await llm(params);
           }
+          case 'os.notify':
+          case 'os.setAlwaysOnTop':
+          case 'os.registerShortcut':
+          case 'os.unregisterShortcut':
+          case 'os.setTray':
+          case 'os.removeTray':
+            if (!os) {
+              return {
+                ok: false,
+                error: { code: 'unavailable', message: "This works only in the app's own window." },
+              };
+            }
+            return await os(method, params);
           default:
             return { ok: false, error: { code: 'unavailable', message: 'This page has no storage.' } };
         }
@@ -58,5 +79,5 @@ export function usePageBridge(principal: PagePrincipal | null, llm?: PageLlmBrid
         return { ok: false, error: bridgeErrorFromIpc(e) };
       }
     };
-  }, [principal, llm]);
+  }, [principal, llm, os]);
 }

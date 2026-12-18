@@ -149,6 +149,7 @@ fn main() {
         .manage(ResearchRuns::default())
         // The question sent from the quick-ask box, waiting for the page.
         .manage(QuickAsk::default())
+        .manage(conduit_desktop::app_os::AppOsRuntime::default())
         .register_uri_scheme_protocol(artifact_frames::SCHEME, |ctx, request| {
             ctx.app_handle().state::<ArtifactFrames>().respond(&request)
         })
@@ -278,6 +279,14 @@ fn main() {
             update_app,
             update_app_from_artifact,
             revert_app,
+            app_os_state,
+            app_os_decide,
+            app_os_notify,
+            app_os_set_always_on_top,
+            app_os_register_shortcut,
+            app_os_unregister_shortcut,
+            app_os_set_tray,
+            app_os_remove_tray,
             app_change_target,
             delete_app,
             list_decks,
@@ -716,7 +725,20 @@ fn main() {
                     tray::request_quit(window.app_handle());
                 }
             }
+            // An app with a tray icon keeps running: closing its window
+            // hides it, and the tray's Close ends it.
+            tauri::WindowEvent::CloseRequested { api, .. }
+                if conduit_desktop::app_os::app_id_of_window(window.label()).is_some_and(
+                    |id| conduit_desktop::app_os::has_tray(window.app_handle(), id),
+                ) =>
+            {
+                api.prevent_close();
+                let _ = window.hide();
+            }
             tauri::WindowEvent::Destroyed if app_windows::is_app_window(window.label()) => {
+                if let Some(id) = conduit_desktop::app_os::app_id_of_window(window.label()) {
+                    conduit_desktop::app_os::teardown(window.app_handle(), id);
+                }
                 app_windows::after_app_window_closed(window.app_handle(), window.label());
             }
             _ => {}

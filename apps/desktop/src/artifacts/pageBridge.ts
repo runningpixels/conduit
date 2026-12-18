@@ -20,7 +20,43 @@ export const PAGE_BRIDGE_MESSAGE_TYPE = 'conduit:bridge/v2';
 /// them.
 export type BridgeErrorCode = 'invalid' | 'quota' | 'unavailable' | 'rate_limited' | 'not_granted' | 'timeout';
 
-export type PageBridgeMethod = 'storage.get' | 'storage.set' | 'storage.delete' | 'storage.keys' | 'llm.complete';
+export type PageBridgeMethod =
+  | 'storage.get'
+  | 'storage.set'
+  | 'storage.delete'
+  | 'storage.keys'
+  | 'llm.complete'
+  | 'os.notify'
+  | 'os.setAlwaysOnTop'
+  | 'os.registerShortcut'
+  | 'os.unregisterShortcut'
+  | 'os.setTray'
+  | 'os.removeTray';
+
+/// The OS abilities a saved app may declare (installable apps phase 3). They
+/// work only in the app's own window, each asked for on first use.
+export const OS_CAPABILITIES = ['notify', 'shortcut', 'float', 'tray'] as const;
+export type OsCapabilityName = (typeof OS_CAPABILITIES)[number];
+
+/// Which ability an `os.*` method needs; `null` for one that never does
+/// (turning always-on-top off, removing the tray, releasing a shortcut).
+export function osCapabilityFor(method: PageBridgeMethod, params: unknown): OsCapabilityName | null {
+  switch (method) {
+    case 'os.notify':
+      return 'notify';
+    case 'os.setAlwaysOnTop':
+      return (params as { on?: unknown } | null)?.on === true ? 'float' : null;
+    case 'os.registerShortcut':
+      return 'shortcut';
+    case 'os.setTray':
+      return 'tray';
+    default:
+      return null;
+  }
+}
+
+/// Something the OS did for the app, as the host forwards it to the page.
+export type PageOsEvent = { kind: 'shortcut'; accelerator: string } | { kind: 'trayClick' };
 
 const PAGE_BRIDGE_METHODS: ReadonlySet<string> = new Set<PageBridgeMethod>([
   'storage.get',
@@ -28,6 +64,12 @@ const PAGE_BRIDGE_METHODS: ReadonlySet<string> = new Set<PageBridgeMethod>([
   'storage.delete',
   'storage.keys',
   'llm.complete',
+  'os.notify',
+  'os.setAlwaysOnTop',
+  'os.registerShortcut',
+  'os.unregisterShortcut',
+  'os.setTray',
+  'os.removeTray',
 ]);
 
 /// A page's `window.conduit.llm.complete()` request (ADR-014): text in, text
@@ -50,7 +92,12 @@ export type PageBridgeRequest =
   | { id: string; method: 'storage.set'; params: { key: string; value: unknown } }
   | { id: string; method: 'storage.delete'; params: { key: string } }
   | { id: string; method: 'storage.keys'; params: { prefix?: string } }
-  | { id: string; method: 'llm.complete'; params: PageLlmCompleteParams };
+  | { id: string; method: 'llm.complete'; params: PageLlmCompleteParams }
+  | { id: string; method: 'os.notify'; params: { title: string; body: string } }
+  | { id: string; method: 'os.setAlwaysOnTop'; params: { on: boolean } }
+  | { id: string; method: 'os.registerShortcut' | 'os.unregisterShortcut'; params: { accelerator: string } }
+  | { id: string; method: 'os.setTray'; params: { tooltip: string } }
+  | { id: string; method: 'os.removeTray'; params: Record<string, never> };
 
 export type PageBridgeOutcome =
   | { ok: true; result: unknown }
@@ -102,6 +149,13 @@ export function buildPageBridgeScript(capabilities: string[], inputs?: Record<st
   const hasStorage = capabilities.includes('storage');
   const hasLlm = capabilities.includes('llm');
   const hasInputs = inputs != null;
+  const os = {
+    notify: capabilities.includes('notify'),
+    shortcut: capabilities.includes('shortcut'),
+    float: capabilities.includes('float'),
+    tray: capabilities.includes('tray'),
+  };
+  const hasOs = os.notify || os.shortcut || os.float || os.tray;
   const capsLiteral = JSON.stringify(capabilities);
   const inputsLiteral = hasInputs ? scriptSafeJson(inputs) : 'null';
   return (
@@ -115,6 +169,11 @@ export function buildPageBridgeScript(capabilities: string[], inputs?: Record<st
     (hasInputs
       ? `if(d.event==='inputs-changed'){currentInputs=d.inputs||{};` +
         `window.dispatchEvent(new CustomEvent('conduit:inputs-changed',{detail:currentInputs}));return;}`
+      : '') +
+    (hasOs
+      ? `if(d.event==='os'){var o=d.detail||{};` +
+        `if(o.kind==='shortcut')window.dispatchEvent(new CustomEvent('conduit:shortcut',{detail:{accelerator:o.accelerator}}));` +
+        `else if(o.kind==='trayClick')window.dispatchEvent(new CustomEvent('conduit:tray-click'));return;}`
       : '') +
     `var p=pending[d.id];if(!p)return;delete pending[d.id];` +
     `if(d.ok){p.resolve(d.result);return;}` +
@@ -146,9 +205,31 @@ export function buildPageBridgeScript(capabilities: string[], inputs?: Record<st
         `return call('llm.complete',params);}` +
         `});`
       : '') +
+    (hasOs
+      ? `var os=Object.freeze({` +
+        (os.notify
+          ? `notify:function(title,body){if(title&&typeof title==='object'){body=title.body;title=title.title;}` +
+            `if(typeof title!=='string'||title.length===0){var err=new Error('A notification needs a title.');` +
+            `err.code='invalid';return Promise.reject(err);}` +
+            `return call('os.notify',{title:title,body:typeof body==='string'?body:''});},`
+          : '') +
+        (os.float
+          ? `window:Object.freeze({setAlwaysOnTop:function(on){return call('os.setAlwaysOnTop',{on:on===true});}}),`
+          : '') +
+        (os.shortcut
+          ? `shortcuts:Object.freeze({register:function(a){return call('os.registerShortcut',{accelerator:String(a)});},` +
+            `unregister:function(a){return call('os.unregisterShortcut',{accelerator:String(a)});}}),`
+          : '') +
+        (os.tray
+          ? `tray:Object.freeze({set:function(o){o=o||{};return call('os.setTray',{tooltip:typeof o.tooltip==='string'?o.tooltip:''});},` +
+            `remove:function(){return call('os.removeTray',{});}}),`
+          : '') +
+        `});`
+      : '') +
     `var conduit={version:2,capabilities:${capsLiteral}` +
     (hasStorage ? `,storage:storage` : '') +
     (hasLlm ? `,llm:llm` : '') +
+    (hasOs ? `,os:os` : '') +
     `};` +
     (hasInputs
       ? `Object.defineProperty(conduit,'inputs',{enumerable:true,get:function(){` +
@@ -198,6 +279,22 @@ export function parsePageBridgeRequest(data: unknown): PageBridgeRequest | null 
       if (p.slot !== undefined) params.slot = p.slot as 'default' | 'quick';
       return { id: d.id, method, params };
     }
+    case 'os.notify':
+      if (typeof p.title !== 'string' || p.title.length === 0) return null;
+      if (p.body !== undefined && typeof p.body !== 'string') return null;
+      return { id: d.id, method, params: { title: p.title, body: (p.body as string | undefined) ?? '' } };
+    case 'os.setAlwaysOnTop':
+      if (typeof p.on !== 'boolean') return null;
+      return { id: d.id, method, params: { on: p.on } };
+    case 'os.registerShortcut':
+    case 'os.unregisterShortcut':
+      if (typeof p.accelerator !== 'string' || p.accelerator.length === 0 || p.accelerator.length > 64) return null;
+      return { id: d.id, method, params: { accelerator: p.accelerator } };
+    case 'os.setTray':
+      if (p.tooltip !== undefined && typeof p.tooltip !== 'string') return null;
+      return { id: d.id, method, params: { tooltip: (p.tooltip as string | undefined) ?? '' } };
+    case 'os.removeTray':
+      return { id: d.id, method, params: {} };
     default:
       return null;
   }

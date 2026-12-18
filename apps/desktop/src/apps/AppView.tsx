@@ -14,6 +14,8 @@ import { declaredCapabilities, declaredHosts, scriptedHosts } from '../artifacts
 import { isHttpOrHttpsUrl } from '../artifacts/externalUrl';
 import { useArtifactNetwork } from '../workspace/useArtifactNetwork';
 import { usePageBridge } from '../workspace/usePageBridge';
+import { useAppOs } from './useAppOs';
+import { AppOsPrompt } from './AppOsPermissions';
 import { usePageLlm } from '../workspace/usePageLlm';
 import { PageLlmBanner, PageLlmDialog } from '../workspace/PageLlmConsent';
 import type { PageBridgeHandler } from '../artifacts/pageBridge';
@@ -227,7 +229,17 @@ export function AppView({
   const html = app?.html ?? '';
   const network = useArtifactNetwork(app ? appPrincipal(app.id) : null, html, networkPolicyKey);
   const llm = usePageLlm(app ? appPrincipal(app.id) : null);
-  const pageBridge = usePageBridge(app ? appPrincipal(app.id) : null, llm.handler);
+  const os = useAppOs({
+    appId: app?.id ?? null,
+    html,
+    version: app?.version ?? null,
+    standalone,
+    trayLabels: {
+      open: t('apps.os.tray.open', { name: app?.name ?? '' }),
+      close: t('apps.os.tray.close', { name: app?.name ?? '' }),
+    },
+  });
+  const pageBridge = usePageBridge(app ? appPrincipal(app.id) : null, llm.handler, os.handler);
   // After the page writes, re-read how much it stores — debounced, since a
   // tracker may save on every keystroke.
   const [writeRevision, setWriteRevision] = useState(0);
@@ -639,6 +651,7 @@ export function AppView({
         </div>
       </header>
 
+      <AppOsPrompt appName={summary.name} prompt={os.prompt} onAnswer={os.answerPrompt} />
       <ArtifactNetworkBanner
         pending={network.pending}
         onReview={() => setReviewOpen(true)}
@@ -668,6 +681,9 @@ export function AppView({
           siteLabel={siteLabel}
           onRevokeSite={network.revoke}
           onLlmRevoked={() => void refreshLlm()}
+          osPermissions={os.state?.permissions ?? []}
+          osStandalone={standalone}
+          onSetOsPermission={os.setPermission}
           onClearData={() => setClearConfirmOpen(true)}
           dataRevision={clearRevision + writeRevision}
           onStatus={onStatus}
@@ -689,6 +705,7 @@ export function AppView({
             bridge={bridge}
             inputValues={inputValues}
             inputsRevision={inputsRevision}
+            osEvent={os.osEvent}
             fullWebAccess={network.fullAccess}
             onBlockedLoad={network.reportBlocked}
             principal={appPrincipal(summary.id)}

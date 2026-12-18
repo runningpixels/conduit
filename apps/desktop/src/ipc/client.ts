@@ -10,6 +10,8 @@ import type {
   AddRemoteConnectorRequest,
   AppCategory,
   AppChangeTarget,
+  AppOsState,
+  OsCapability,
   AppDetail,
   AppInput,
   AppPaths,
@@ -2133,6 +2135,50 @@ export async function updateAppFromArtifact(
  *  reverting again undoes it. */
 export async function revertApp(id: string): Promise<AppSummary> {
   return invokeCommand<AppSummary>('revert_app', { id });
+}
+
+// ── Saved apps' OS abilities (installable apps phase 3) ──────────────────
+
+/** Each OS ability the app declared and where it stands for this version. */
+export async function appOsState(appId: string): Promise<AppOsState> {
+  return invokeCommand<AppOsState>('app_os_state', { appId });
+}
+
+/** Allow, don't allow, or forget (ask again) one ability. */
+export async function appOsDecide(
+  appId: string,
+  capability: OsCapability,
+  decision: 'allow' | 'deny' | 'reset',
+): Promise<AppOsState> {
+  return invokeCommand<AppOsState>('app_os_decide', { appId, capability, decision });
+}
+
+export async function appOsNotify(appId: string, title: string, body: string): Promise<void> {
+  return invokeCommand<void>('app_os_notify', { appId, title, body });
+}
+
+export async function appOsSetAlwaysOnTop(appId: string, on: boolean): Promise<void> {
+  return invokeCommand<void>('app_os_set_always_on_top', { appId, on });
+}
+
+export async function appOsRegisterShortcut(appId: string, accelerator: string): Promise<void> {
+  return invokeCommand<void>('app_os_register_shortcut', { appId, accelerator });
+}
+
+export async function appOsUnregisterShortcut(appId: string, accelerator: string): Promise<void> {
+  return invokeCommand<void>('app_os_unregister_shortcut', { appId, accelerator });
+}
+
+export async function appOsSetTray(
+  appId: string,
+  tooltip: string,
+  labels: { open: string; close: string },
+): Promise<void> {
+  return invokeCommand<void>('app_os_set_tray', { appId, tooltip, labels });
+}
+
+export async function appOsRemoveTray(appId: string): Promise<void> {
+  return invokeCommand<void>('app_os_remove_tray', { appId });
 }
 
 /** The chat and page to change this app in. When the page it was saved from

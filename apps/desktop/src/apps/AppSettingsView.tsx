@@ -12,6 +12,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { useT, type Translate } from '../i18n';
 import { useFormatters, type Formatters } from '../i18n/formatters';
 import { SlotRow, useProviderModels } from './ModelSlotRow';
+import { AppOsPermissionList } from './AppOsPermissions';
+import type { OsCapabilityName } from '../artifacts/pageBridge';
 import { ChevronLeft, DownloadIcon, FilesIcon, GlobeIcon, ModelIcon, TrashIcon } from '../icons';
 import {
   appPrincipal,
@@ -26,6 +28,7 @@ import {
 } from '../ipc/client';
 import type {
   AppActivityEntry,
+  AppOsPermissionState,
   AppLlmSlot,
   AppModelChoice,
   AppSettingsView as AppSettingsData,
@@ -52,6 +55,11 @@ export interface AppSettingsViewProps {
   /** Called after a model provider's access was revoked, so the frame's
    *  consent state is re-read. */
   onLlmRevoked: () => void;
+  /** The OS abilities the page declared and where each stands. */
+  osPermissions?: AppOsPermissionState[];
+  /** Whether this is the app's own window, where they work. */
+  osStandalone?: boolean;
+  onSetOsPermission?: (capability: OsCapabilityName, decision: 'allow' | 'deny' | 'reset') => Promise<void> | void;
   /** Opens the existing "Clear data" confirmation. */
   onClearData: () => void;
   /** Changes when the app's data changes (a write, "Clear data"). */
@@ -140,6 +148,9 @@ export function AppSettingsView({
   siteLabel,
   onRevokeSite,
   onLlmRevoked,
+  osPermissions = [],
+  osStandalone = false,
+  onSetOsPermission,
   onClearData,
   dataRevision,
   onStatus,
@@ -426,6 +437,15 @@ export function AppSettingsView({
               ))}
             </ul>
           )}
+          <AppOsPermissionList
+            permissions={osPermissions}
+            standalone={osStandalone}
+            onChange={(capability, decision) => {
+              void Promise.resolve(onSetOsPermission?.(capability, decision)).catch((e: unknown) =>
+                setNotice(plainError(e)),
+              );
+            }}
+          />
         </section>
 
         {/* ── Activity ──────────────────────────────────────────── */}

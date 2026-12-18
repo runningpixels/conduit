@@ -9,7 +9,7 @@ use std::path::Path;
 use provider_core::app_inputs;
 use provider_core::schema::{
     AppCapabilities, AppCategory, AppChangeTarget, AppCreatedWith, AppDetail, AppInput, AppLlm,
-    AppManifest, AppNetwork, AppOrigin, AppStorage, AppSummary,
+    AppManifest, AppNetwork, AppOrigin, AppStorage, AppSummary, OsCapability,
 };
 use sha2::{Digest, Sha256};
 use sqlx::SqlitePool;
@@ -33,15 +33,53 @@ use crate::{
 pub const STORAGE_QUOTA_BYTES: u64 = 5 * 1024 * 1024;
 
 /// The capability names a page may declare today.
-pub const KNOWN_CAPABILITIES: &[&str] = &["storage", "llm"];
+pub const KNOWN_CAPABILITIES: &[&str] = &["storage", "llm", "notify", "shortcut", "float", "tray"];
+
+/// A set of [`OsCapability`], small enough to copy.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct OsSet(u8);
+
+impl OsSet {
+    fn bit(cap: OsCapability) -> u8 {
+        1 << (OsCapability::ALL
+            .iter()
+            .position(|c| *c == cap)
+            .unwrap_or(0) as u8)
+    }
+
+    pub fn from_names<'a>(names: impl IntoIterator<Item = &'a str>) -> Self {
+        Self::from_caps(names.into_iter().filter_map(OsCapability::parse))
+    }
+
+    pub fn from_caps(caps: impl IntoIterator<Item = OsCapability>) -> Self {
+        Self(caps.into_iter().fold(0, |set, cap| set | Self::bit(cap)))
+    }
+
+    pub fn contains(self, cap: OsCapability) -> bool {
+        self.0 & Self::bit(cap) != 0
+    }
+
+    pub fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    pub fn to_vec(self) -> Vec<OsCapability> {
+        OsCapability::ALL
+            .into_iter()
+            .filter(|c| self.contains(*c))
+            .collect()
+    }
+}
 
 /// Which optional capabilities a page's declaration turned on, resolved once
-/// by [`validate_capabilities`] so every caller reads the same two flags
+/// by [`validate_capabilities`] so every caller reads the same flags
 /// instead of re-scanning the raw string list.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct DeclaredCapabilities {
     pub storage: bool,
     pub llm: bool,
+    /// Operating-system abilities (`notify`, `shortcut`, `float`, `tray`).
+    pub os: OsSet,
 }
 
 /// Check every declared capability is known, rejecting the first that isn't.
@@ -54,7 +92,28 @@ pub fn validate_capabilities(capabilities: &[String]) -> Result<DeclaredCapabili
     Ok(DeclaredCapabilities {
         storage: capabilities.iter().any(|c| c == "storage"),
         llm: capabilities.iter().any(|c| c == "llm"),
+        os: OsSet::from_names(capabilities.iter().map(String::as_str)),
     })
+}
+
+/// What the app's own window needs to decide an OS request: the current
+/// page's content hash (grants are bound to it) and the abilities its
+/// manifest declares. `None` when the app doesn't exist.
+pub async fn os_context(
+    pool: &SqlitePool,
+    enc: &Encryption,
+    id: &str,
+) -> Result<Option<(String, OsSet)>, DbError> {
+    let row: Option<(String,)> = sqlx::query_as("SELECT content_hash FROM apps WHERE id = ?")
+        .bind(id)
+        .fetch_optional(pool)
+        .await?;
+    let Some((hash,)) = row else {
+        return Ok(None);
+    };
+    let manifest = stored_manifest(pool, enc, id).await?;
+    let os = OsSet::from_caps(manifest.capabilities.os.unwrap_or_default());
+    Ok(Some((hash, os)))
 }
 
 pub const MAX_NAME_CHARS: usize = 80;
@@ -196,6 +255,7 @@ fn manifest_from(
                 quota_bytes: STORAGE_QUOTA_BYTES,
             }),
             llm: capabilities.llm.then_some(AppLlm {}),
+            os: (!capabilities.os.is_empty()).then(|| capabilities.os.to_vec()),
         },
         created_with: AppCreatedWith {
             conduit: env!("CARGO_PKG_VERSION").to_string(),
@@ -457,6 +517,7 @@ async fn refresh_starter(pool: &SqlitePool, enc: &Encryption, id: &str) -> Resul
     let capabilities = DeclaredCapabilities {
         storage: starter.capabilities.contains(&"storage"),
         llm: starter.capabilities.contains(&"llm"),
+        os: OsSet::from_names(starter.capabilities.iter().copied()),
     };
     let inputs = starter_inputs(starter);
     let manifest = manifest_from(
@@ -542,6 +603,7 @@ pub async fn update_meta(
     let capabilities = DeclaredCapabilities {
         storage: old.capabilities.storage.is_some(),
         llm: old.capabilities.llm.is_some(),
+        os: OsSet::from_caps(old.capabilities.os.clone().unwrap_or_default()),
     };
     let manifest = manifest(id, &meta, &old.version, hosts, capabilities, old.inputs);
     sqlx::query(
@@ -788,6 +850,7 @@ pub async fn install_starter(
     let capabilities = DeclaredCapabilities {
         storage: starter.capabilities.contains(&"storage"),
         llm: starter.capabilities.contains(&"llm"),
+        os: OsSet::from_names(starter.capabilities.iter().copied()),
     };
     let manifest = manifest_from(
         &id,

@@ -127,8 +127,12 @@ pub fn init_plugin<R: Runtime>(app: &AppHandle<R>) {
         return;
     }
     let plugin = tauri_plugin_global_shortcut::Builder::new()
-        .with_handler(|app, _shortcut, event| {
+        .with_handler(|app, shortcut, event| {
             if event.state == ShortcutState::Pressed {
+                // Saved apps register shortcuts of their own (`app_os`).
+                if crate::app_os::dispatch_shortcut(app, shortcut.id()) {
+                    return;
+                }
                 let app = app.clone();
                 // Not inline: building a webview from an event handler can
                 // deadlock on Windows.
@@ -174,9 +178,14 @@ pub fn apply_shortcut<R: Runtime>(
             Some(_) => Err("Global shortcuts aren't available on this system.".to_string()),
         };
     };
-    manager
-        .unregister_all()
-        .map_err(|e| format!("couldn't release the old shortcut: {e}"))?;
+    // Only quick ask's own: saved apps hold shortcuts too (`app_os`).
+    if let Some(current) = current {
+        if manager.is_registered(current) {
+            manager
+                .unregister(current)
+                .map_err(|e| format!("couldn't release the old shortcut: {e}"))?;
+        }
+    }
     let Some(next) = next else {
         if let Some(state) = app.try_state::<QuickAsk>() {
             state.set_error(None);

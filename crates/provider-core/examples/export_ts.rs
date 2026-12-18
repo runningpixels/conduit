@@ -14,23 +14,24 @@ use provider_core::schema::{
     AccentOverride, AgentGuardrails, AgentGuardrailsPatch, AppActivityEntry, AppActivityKind,
     AppCapabilities, AppCategory, AppChangeTarget, AppCreatedWith, AppDetail, AppError, AppInput,
     AppInputKind, AppInputTranslation, AppLlm, AppLlmSlot, AppManifest, AppModelChoice,
-    AppModelSlots, AppNetwork, AppOrigin, AppSettings, AppSettingsView, AppStorage, AppSummary,
-    AppUsageDay, Artifact, ArtifactKind, AskUserField, Attachment, BlockOwner, BrandBundle,
-    BrandConfig, BrandFonts, BrandIdentity, BrandLogo, BrandPalette, BrandRuntime, BrandThemes,
-    BrandUpdater, BrowserAskReason, BrowserRequest, ChangedFile, CommandAskReason, CommandLevel,
-    CommandRequest, ConnectorDefinition, ConnectorGrant, ConnectorPromptArgument,
-    ConnectorPromptInfo, ConnectorResourceInfo, ConnectorRuntimeEvent, ConnectorVersion,
-    ConsentDecision, ConsentPrompt, ContentAnnotation, Conversation, ConversationSummary,
-    CredentialRequest, CredentialSummary, DeckDetail, DeckReplaceResult, DeckSlide,
-    DeckSnapshotCause, DeckSnapshotSummary, DeckStage, DeckSummary, DraftBlock, DraftDetail,
-    DraftExportFormat, DraftSnapshotCause, DraftSnapshotSummary, DraftSources, DraftStage,
-    DraftSummary, FileChangeKind, GenerationControls, GrantScope, GrantStatus, HandoffTokens,
-    KeychainMode, LanguageSetting, LicenseClaims, LocalSearchBackend, Message, MessagePart,
-    MessagePartKind, MessageRole, ModelImageInputOverride, ModelInfo, ModelPolicy, ModelPrice,
-    ModelPriceOverride, OutlineSection, PageLlmGrant, PageLlmProviderGrant, PageLlmReply,
-    PageLlmRequest, PageLlmState, PageStorageEntry, PageStorageUsage, PermissionLevel, PriceSource,
-    PromptArguments, ProviderEndpointConfig, ProviderError, ProviderEvent, ProviderRequest,
-    ProviderUsage, ReasoningEffort, ResearchBrief, ResearchBudget, ResearchDepth, ResearchMaterial,
+    AppModelSlots, AppNetwork, AppOrigin, AppOsPermissionState, AppOsState, AppSettings,
+    AppSettingsView, AppStorage, AppSummary, AppUsageDay, Artifact, ArtifactKind, AskUserField,
+    Attachment, BlockOwner, BrandBundle, BrandConfig, BrandFonts, BrandIdentity, BrandLogo,
+    BrandPalette, BrandRuntime, BrandThemes, BrandUpdater, BrowserAskReason, BrowserRequest,
+    ChangedFile, CommandAskReason, CommandLevel, CommandRequest, ConnectorDefinition,
+    ConnectorGrant, ConnectorPromptArgument, ConnectorPromptInfo, ConnectorResourceInfo,
+    ConnectorRuntimeEvent, ConnectorVersion, ConsentDecision, ConsentPrompt, ContentAnnotation,
+    Conversation, ConversationSummary, CredentialRequest, CredentialSummary, DeckDetail,
+    DeckReplaceResult, DeckSlide, DeckSnapshotCause, DeckSnapshotSummary, DeckStage, DeckSummary,
+    DraftBlock, DraftDetail, DraftExportFormat, DraftSnapshotCause, DraftSnapshotSummary,
+    DraftSources, DraftStage, DraftSummary, FileChangeKind, GenerationControls, GrantScope,
+    GrantStatus, HandoffTokens, KeychainMode, LanguageSetting, LicenseClaims, LocalSearchBackend,
+    Message, MessagePart, MessagePartKind, MessageRole, ModelImageInputOverride, ModelInfo,
+    ModelPolicy, ModelPrice, ModelPriceOverride, OsCapability, OsPermission, OutlineSection,
+    PageLlmGrant, PageLlmProviderGrant, PageLlmReply, PageLlmRequest, PageLlmState,
+    PageStorageEntry, PageStorageUsage, PermissionLevel, PriceSource, PromptArguments,
+    ProviderEndpointConfig, ProviderError, ProviderEvent, ProviderRequest, ProviderUsage,
+    ReasoningEffort, ResearchBrief, ResearchBudget, ResearchDepth, ResearchMaterial,
     ResearchMaterialClaim, ResearchProgress, ResearchReportSummary, ResearchRun,
     ResearchRunUpdated, ResearchSource, ResearchSourceStatus, ResearchStatus, ResolvedModelPrice,
     ResourceBlock, ResourceRef, ResponseFormatHint, RetentionState, ReturnTokenBudget,
@@ -103,6 +104,10 @@ fn main() {
     AppStorage::export().expect("export AppStorage");
     AppLlm::export().expect("export AppLlm");
     AppCapabilities::export().expect("export AppCapabilities");
+    OsCapability::export().expect("export OsCapability");
+    OsPermission::export().expect("export OsPermission");
+    AppOsState::export().expect("export AppOsState");
+    AppOsPermissionState::export().expect("export AppOsPermissionState");
     AppCreatedWith::export().expect("export AppCreatedWith");
     AppInputKind::export().expect("export AppInputKind");
     AppInput::export().expect("export AppInput");

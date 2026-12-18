@@ -1056,6 +1056,9 @@ html[data-theme="dark"] .doc-view-btn.active { background: var(--card-hi); filte
 /* ── Page model access (ADR-014) ────────────────────────────────────────────── */
 .page-llm-banner-text { display: inline-flex; align-items: center; gap: 6px; }
 .page-llm-banner-text svg { flex: none; width: 14px; height: 14px; color: var(--hue); }
+.app-os-prompt-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.app-os-prompt-reason { color: var(--ink-2); }
+.app-os-prompt-text small { color: var(--ink-3); }
 
 .page-llm-overlay {
   position: fixed;

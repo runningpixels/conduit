@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { PAGE_BRIDGE_MESSAGE_TYPE, buildPageBridgeScript, parsePageBridgeRequest, scriptSafeJson } from './pageBridge';
+import { PAGE_BRIDGE_MESSAGE_TYPE, buildPageBridgeScript, osCapabilityFor, parsePageBridgeRequest, scriptSafeJson } from './pageBridge';
 
 /// Runs the in-frame script against a fake window and parent, the way the
 /// sandboxed frame would (mirrors networkBridge.test.ts's harness). `window`
@@ -342,5 +342,89 @@ describe('parsePageBridgeRequest', () => {
     ]) {
       expect(parsePageBridgeRequest(data)).toBeNull();
     }
+  });
+});
+
+describe('buildPageBridgeScript — OS abilities (installable apps phase 3)', () => {
+  it('has no os namespace without an OS capability', () => {
+    const f = frame(['storage', 'llm']);
+    expect((f.win.conduit as Record<string, unknown>).os).toBeUndefined();
+  });
+
+  it('builds only the parts the page declared', () => {
+    const f = frame(['notify', 'tray']);
+    const os = (f.win.conduit as { os: Record<string, unknown> }).os;
+    expect(Object.isFrozen(os)).toBe(true);
+    expect(typeof os.notify).toBe('function');
+    expect(os.tray).toBeDefined();
+    expect(os.shortcuts).toBeUndefined();
+    expect(os.window).toBeUndefined();
+  });
+
+  it('posts each call with its parameters', () => {
+    const f = frame(['notify', 'shortcut', 'float', 'tray']);
+    const os = (f.win.conduit as {
+      os: {
+        notify: (t: unknown, b?: string) => Promise<unknown>;
+        window: { setAlwaysOnTop: (on: unknown) => Promise<unknown> };
+        shortcuts: { register: (a: string) => Promise<unknown>; unregister: (a: string) => Promise<unknown> };
+        tray: { set: (o?: unknown) => Promise<unknown>; remove: () => Promise<unknown> };
+      };
+    }).os;
+    void os.notify('Done', 'Your timer ended');
+    void os.notify({ title: 'Again' });
+    void os.window.setAlwaysOnTop(true);
+    void os.shortcuts.register('Ctrl+Shift+K');
+    void os.shortcuts.unregister('Ctrl+Shift+K');
+    void os.tray.set({ tooltip: 'Timer' });
+    void os.tray.remove();
+    expect(f.posted.map((p) => [p.method, p.params])).toEqual([
+      ['os.notify', { title: 'Done', body: 'Your timer ended' }],
+      ['os.notify', { title: 'Again', body: '' }],
+      ['os.setAlwaysOnTop', { on: true }],
+      ['os.registerShortcut', { accelerator: 'Ctrl+Shift+K' }],
+      ['os.unregisterShortcut', { accelerator: 'Ctrl+Shift+K' }],
+      ['os.setTray', { tooltip: 'Timer' }],
+      ['os.removeTray', {}],
+    ]);
+  });
+
+  it('rejects a notification without a title before posting', async () => {
+    const f = frame(['notify']);
+    const os = (f.win.conduit as { os: { notify: (t: unknown) => Promise<unknown> } }).os;
+    await expect(os.notify('')).rejects.toMatchObject({ code: 'invalid' });
+    expect(f.posted).toHaveLength(0);
+  });
+
+  it('turns os events from the parent into window events', () => {
+    const f = frame(['shortcut', 'tray']);
+    f.answer({ type: PAGE_BRIDGE_MESSAGE_TYPE, event: 'os', detail: { kind: 'shortcut', accelerator: 'Ctrl+Shift+K' } });
+    f.answer({ type: PAGE_BRIDGE_MESSAGE_TYPE, event: 'os', detail: { kind: 'trayClick' } });
+    f.answer({ type: PAGE_BRIDGE_MESSAGE_TYPE, event: 'os', detail: { kind: 'trayClick' } }, {});
+    expect(f.windowEvents.map((e) => [e.type, e.detail])).toEqual([
+      ['conduit:shortcut', { accelerator: 'Ctrl+Shift+K' }],
+      ['conduit:tray-click', null],
+    ]);
+  });
+
+  it('parses os requests and refuses malformed ones', () => {
+    const req = (method: string, params: unknown) =>
+      parsePageBridgeRequest({ type: PAGE_BRIDGE_MESSAGE_TYPE, id: 'b1', method, params });
+    expect(req('os.notify', { title: 'Hi' })).toEqual({ id: 'b1', method: 'os.notify', params: { title: 'Hi', body: '' } });
+    expect(req('os.notify', { title: '' })).toBeNull();
+    expect(req('os.setAlwaysOnTop', { on: 'yes' })).toBeNull();
+    expect(req('os.registerShortcut', { accelerator: 'x'.repeat(65) })).toBeNull();
+    expect(req('os.setTray', {})).toEqual({ id: 'b1', method: 'os.setTray', params: { tooltip: '' } });
+    expect(req('os.removeTray', {})).toEqual({ id: 'b1', method: 'os.removeTray', params: {} });
+  });
+
+  it('names the ability each call needs; letting go needs none', () => {
+    expect(osCapabilityFor('os.notify', {})).toBe('notify');
+    expect(osCapabilityFor('os.setAlwaysOnTop', { on: true })).toBe('float');
+    expect(osCapabilityFor('os.setAlwaysOnTop', { on: false })).toBeNull();
+    expect(osCapabilityFor('os.registerShortcut', {})).toBe('shortcut');
+    expect(osCapabilityFor('os.unregisterShortcut', {})).toBeNull();
+    expect(osCapabilityFor('os.setTray', {})).toBe('tray');
+    expect(osCapabilityFor('os.removeTray', {})).toBeNull();
   });
 });

@@ -403,6 +403,7 @@ async fn saving_a_page_that_declares_storage_copies_it_and_the_app_keeps_it_afte
         DeclaredCapabilities {
             storage: true,
             llm: false,
+            ..Default::default()
         },
         vec![],
         &[],
@@ -490,6 +491,7 @@ async fn deleting_an_app_deletes_its_storage() {
         DeclaredCapabilities {
             storage: true,
             llm: false,
+            ..Default::default()
         },
         vec![],
         &[],
@@ -952,6 +954,7 @@ async fn change_app_after_its_chat_was_deleted_starts_a_chat_with_the_app_as_it_
         DeclaredCapabilities {
             storage: true,
             llm: false,
+            ..Default::default()
         },
         vec![],
         &[],

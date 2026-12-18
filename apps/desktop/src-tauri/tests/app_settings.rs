@@ -60,6 +60,7 @@ async fn state_with_app() -> (tempfile::TempDir, AppState, String) {
         DeclaredCapabilities {
             storage: true,
             llm: true,
+            ..Default::default()
         },
         Vec::new(),
         &[],

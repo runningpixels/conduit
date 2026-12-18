@@ -12,6 +12,7 @@ pub mod agent_calls;
 pub mod agents;
 pub mod app_activity;
 pub mod app_inputs;
+pub mod app_os;
 pub mod app_settings;
 pub mod apps;
 pub mod artifact_network;

@@ -2,9 +2,15 @@
 import type { AppLlm } from "./app_llm";
 import type { AppNetwork } from "./app_network";
 import type { AppStorage } from "./app_storage";
+import type { OsCapability } from "./os_capability";
 
 /**
  * What an app may ask for. Unknown keys are rejected, not ignored, so a
  * manifest can't smuggle in a capability this version doesn't understand.
  */
-export type AppCapabilities = { network?: AppNetwork, storage?: AppStorage, llm?: AppLlm, };
+export type AppCapabilities = { network?: AppNetwork, storage?: AppStorage, llm?: AppLlm, 
+/**
+ * Operating-system abilities the page declared (installable apps
+ * phase 3). Each is asked for on first use in the app's own window.
+ */
+os?: Array<OsCapability>, };

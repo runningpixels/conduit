@@ -94,6 +94,7 @@ import {
   buildPageBridgeScript,
   parsePageBridgeRequest,
   type PageBridgeHandler,
+  type PageOsEvent,
   type PageBridgeOutcome,
 } from './pageBridge';
 import { declaredCapabilities, declaredInputs } from './networkHosts';
@@ -153,6 +154,12 @@ export interface HtmlArtifactRendererProps {
    * happen without immediately re-posting itself.
    */
   inputsRevision?: number;
+  /**
+   * Something the OS did for a saved app (a shortcut pressed, its tray icon
+   * clicked), posted to the running page as an `os` event each time `seq`
+   * moves. Only an app's own window supplies it.
+   */
+  osEvent?: { seq: number; event: PageOsEvent };
   /**
    * The reader gave this page full web access (ADR-007): the frame gets the
    * `full` CSP and `allow-modals`. A change reloads the page (the CSP is fixed
@@ -364,6 +371,7 @@ export function HtmlArtifactRenderer({
   bridge,
   inputValues,
   inputsRevision,
+  osEvent,
   fullWebAccess = false,
   onBlockedLoad,
   principal,
@@ -511,6 +519,16 @@ export function HtmlArtifactRenderer({
       pageOriginRef.current ?? '*',
     );
   }, [inputsRevision]);
+
+  const lastOsSeqRef = useRef(osEvent?.seq);
+  useEffect(() => {
+    if (!osEvent || osEvent.seq === lastOsSeqRef.current) return;
+    lastOsSeqRef.current = osEvent.seq;
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: PAGE_BRIDGE_MESSAGE_TYPE, event: 'os', detail: osEvent.event },
+      pageOriginRef.current ?? '*',
+    );
+  }, [osEvent]);
 
   // The frame's requests still out, by the page's id, so the page giving up on
   // one (its fetch aborted) reaches the handler. A new document or an unmounted

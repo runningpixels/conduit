@@ -130,6 +130,7 @@ pub async fn update_app_from_artifact(
     )
     .await
     .map_err(|e| e.to_string())?;
+    crate::app_os::version_changed(&app, &id);
     app_windows::emit_app_changed(&app, &id, AppChangeKind::Updated);
     Ok(summary)
 }
@@ -144,6 +145,7 @@ pub async fn revert_app(
     let summary = apps::revert(&state.db, &state.encryption, &id)
         .await
         .map_err(|e| e.to_string())?;
+    crate::app_os::version_changed(&app, &id);
     app_windows::emit_app_changed(&app, &id, AppChangeKind::Updated);
     Ok(summary)
 }
@@ -218,6 +220,7 @@ pub async fn delete_app(
     apps::delete(&state.db, &id)
         .await
         .map_err(|e| e.to_string())?;
+    crate::app_os::teardown(&app, &id);
     // Its launchers go with it; a failure here only leaves a launcher that
     // offers to remove itself when opened.
     if let Some(installer) = app_windows::installer(&app) {

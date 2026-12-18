@@ -81,7 +81,7 @@ export function scriptedHosts(html: string): string[] {
 /// page asking for something Conduit doesn't grant, and is silently dropped
 /// here the same way an unknown `conduit-network` host would not be — Rust
 /// re-validates the declared list on save/update regardless.
-const KNOWN_CAPABILITIES = new Set(['storage', 'llm']);
+const KNOWN_CAPABILITIES = new Set(['storage', 'llm', 'notify', 'shortcut', 'float', 'tray']);
 
 function capabilityContents(html: string): string[] {
   const contents: string[] = [];
@@ -100,14 +100,20 @@ function capabilityContents(html: string): string[] {
 /// `;`, several tags). Lower-cased, de-duplicated, in order, and filtered to
 /// names Conduit actually knows.
 export function declaredCapabilities(html: string): string[] {
-  const out: string[] = [];
+  return [...declaredCapabilityReasons(html).keys()];
+}
+
+/// The same declarations with the page's reason for each (`''` when it gave
+/// none), for the permission prompt: "notify — when a timer ends".
+export function declaredCapabilityReasons(html: string): Map<string, string> {
+  const out = new Map<string, string>();
   for (const content of capabilityContents(html)) {
     for (const entry of content.split(/[;\n]/)) {
       const trimmed = entry.trim();
       if (!trimmed) continue;
-      const [namePart] = trimmed.split(/\s+[—–-]\s+|\s*:\s+/);
+      const [namePart, ...rest] = trimmed.split(/\s+[—–-]\s+|\s*:\s+/);
       const name = namePart.trim().toLowerCase();
-      if (KNOWN_CAPABILITIES.has(name) && !out.includes(name)) out.push(name);
+      if (KNOWN_CAPABILITIES.has(name) && !out.has(name)) out.set(name, rest.join(' — ').trim().slice(0, 200));
     }
   }
   return out;

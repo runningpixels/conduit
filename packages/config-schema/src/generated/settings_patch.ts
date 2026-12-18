@@ -3,6 +3,7 @@ import type { AccentOverride } from "./accent_override";
 import type { AgentGuardrailsPatch } from "./agent_guardrails_patch";
 import type { GenerationControls } from "./generation_controls";
 import type { LanguageSetting } from "./language_setting";
+import type { ModelImageInputOverride } from "./model_image_input_override";
 import type { ModelPriceOverride } from "./model_price_override";
 import type { ProviderEndpointConfig } from "./provider_endpoint_config";
 import type { RolloutChannel } from "./rollout_channel";
@@ -98,6 +99,13 @@ dailySpendAlertUsd?: number | null,
  * turns it off; a value needs a modifier and one other key.
  */
 quickAskShortcut?: string | null, 
+/**
+ * Replace the per-model image settings. Each entry needs a provider and
+ * a model; a later entry for the same model replaces an earlier one.
+ * A JSON `null` (what a full-settings save sends when none were ever
+ * set) leaves them as they are.
+ */
+modelImageInputOverrides?: Array<ModelImageInputOverride> | null, 
 /**
  * Set or clear the dictation provider. `Some(None)` — a JSON `null` —
  * returns to automatic; a value must be a provider that can transcribe.

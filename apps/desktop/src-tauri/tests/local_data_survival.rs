@@ -208,6 +208,7 @@ async fn settings_and_db_survive_in_place_reopen() {
         accent: None,
         daily_spend_alert_usd: None,
         quick_ask_shortcut: None,
+        model_image_input_overrides: None,
         dictation_provider: None,
         dictation_button: None,
     };

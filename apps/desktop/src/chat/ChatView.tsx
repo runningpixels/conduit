@@ -324,6 +324,8 @@ interface ChatViewProps {
    *  ever changes these two fields, so it takes the specific capability
    *  rather than a general settings setter. */
   onSelectModel: (providerId: string, modelId: string, defaultBaseUrl?: string | null) => void;
+  /** Record whether a model accepts images (`null` = automatic). */
+  onSetModelImageInput?: (providerId: string, modelId: string, acceptsImages: boolean | null) => void;
   onStatus: (message: string | StatusState) => void;
   /// Active conversation id (owned by App; the history rail drives selection).
   /// `null` only briefly during boot before App ensures a conversation exists.
@@ -1027,6 +1029,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
   {
     settings,
     onSelectModel,
+    onSetModelImageInput,
     onStatus,
     conversationId,
     attachDropActive = false,
@@ -4643,6 +4646,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
         ref={composerRef}
         settings={settings}
         onSelectModel={onSelectModel}
+        onSetModelImageInput={onSetModelImageInput}
         conversationId={conversationId}
         attachDropActive={attachDropActive}
         prompt={prompt}

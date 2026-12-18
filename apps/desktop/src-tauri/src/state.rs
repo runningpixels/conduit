@@ -121,14 +121,27 @@ impl AppState {
         }
     }
 
-    /// Whether this model sees images: what the provider said this session
-    /// when it said anything (OpenRouter fronts text-only models too; Ollama
-    /// reports each model's capabilities), else
-    /// `provider_core::model_accepts_images`. Every check that decides whether
-    /// an image is sent (the composer's chip, the send path, `look_at_page`)
-    /// goes through this, so they cannot disagree.
+    /// The user's own answer for this model, from Settings, if they gave one.
+    pub fn image_input_override_for(&self, provider_id: &str, model_id: &str) -> Option<bool> {
+        let (provider, model) = (provider_id.trim(), model_id.trim());
+        let settings = self.settings.lock().ok()?;
+        settings
+            .model_image_input_overrides
+            .as_ref()?
+            .iter()
+            .find(|o| o.provider_id == provider && o.model_id == model)
+            .map(|o| o.accepts_images)
+    }
+
+    /// Whether this model sees images: the user's setting for it if there is
+    /// one; else what the provider said this session when it said anything
+    /// (OpenRouter fronts text-only models too; Ollama reports each model's
+    /// capabilities); else `provider_core::model_accepts_images`. Every check
+    /// that decides whether an image is sent (the composer's chip, the send
+    /// path, `look_at_page`) goes through this, so they cannot disagree.
     pub fn model_sees_images(&self, provider_id: &str, model_id: &str) -> bool {
-        self.listed_image_input_for(provider_id, model_id)
+        self.image_input_override_for(provider_id, model_id)
+            .or_else(|| self.listed_image_input_for(provider_id, model_id))
             .unwrap_or_else(|| provider_core::model_accepts_images(provider_id, model_id))
     }
 
@@ -739,6 +752,27 @@ impl AppState {
         }
         if let Some(value) = patch.daily_spend_alert_usd {
             settings.daily_spend_alert_usd = normalize_daily_spend_alert(value)?;
+        }
+        if let Some(overrides) = patch.model_image_input_overrides {
+            let mut validated: Vec<provider_core::schema::ModelImageInputOverride> =
+                Vec::with_capacity(overrides.len());
+            for entry in overrides {
+                let provider_id = entry.provider_id.trim();
+                let model_id = entry.model_id.trim();
+                if provider_id.is_empty() || model_id.is_empty() {
+                    return Err("An image setting needs a provider and a model"
+                        .to_string()
+                        .into());
+                }
+                // One answer per model: a later entry replaces an earlier one.
+                validated.retain(|o| !(o.provider_id == provider_id && o.model_id == model_id));
+                validated.push(provider_core::schema::ModelImageInputOverride {
+                    provider_id: provider_id.to_string(),
+                    model_id: model_id.to_string(),
+                    accepts_images: entry.accepts_images,
+                });
+            }
+            settings.model_image_input_overrides = Some(validated);
         }
         if let Some(value) = patch.quick_ask_shortcut {
             settings.quick_ask_shortcut = value

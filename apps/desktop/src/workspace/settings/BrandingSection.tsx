@@ -262,16 +262,28 @@ export function BrandingSection({ settings, onUpdate, onStatus, onBrandChange }:
   // draft must never land in that cache: a crash or refresh replaying it
   // would make a never-saved edit look like it had been. Cache writes only
   // happen after Rust confirms something (save/import/reset below).
+  //
+  // `switchedOffRef` is set the moment the toggle turns branding off. Effects
+  // from a render that still saw `enabled` can be flushed after that
+  // handler's clearBrand(), and without this check they would paint the
+  // brand straight back on.
+  const switchedOffRef = useRef(false);
   useEffect(() => {
-    if (!enabled || !loaded) return;
+    if (!enabled || !loaded || switchedOffRef.current) return;
     setBrand(identity);
   }, [enabled, loaded, identity]);
 
   useEffect(() => {
-    if (!enabled || !loaded) return;
+    if (!enabled || !loaded || switchedOffRef.current) return;
     if (editingTheme !== resolvedTheme) return; // see the note near the theme switcher
     applyBrandTheme({ palette: themes }, resolvedTheme);
   }, [enabled, loaded, editingTheme, resolvedTheme, themes]);
+
+  // Once a render sees branding off, the stale effects are behind us; turning
+  // it back on later previews normally again.
+  useEffect(() => {
+    if (!enabled) switchedOffRef.current = false;
+  }, [enabled]);
 
   // Refs so the unmount cleanup below reads the latest values without
   // re-registering itself (and its own teardown) on every keystroke.
@@ -312,6 +324,7 @@ export function BrandingSection({ settings, onUpdate, onStatus, onBrandChange }:
       onStatus(t('settings.autoSave.failed', { error: describeError(e) }));
       return;
     }
+    if (!next) switchedOffRef.current = true;
     onUpdate(persisted);
     if (!next) {
       clearBrand();

@@ -231,6 +231,21 @@ describe('the enable toggle', () => {
     expect(document.documentElement.style.getPropertyValue('--hue')).toBe('');
   });
 
+  it('after turning off, a render that still sees branding on does not paint the brand back', async () => {
+    // onUpdate here is a mock, so the props keep brandingEnabled: true — the
+    // same view a not-yet-flushed render has right after the toggle (the
+    // flake CI hit on main after rc.48).
+    vi.mocked(getBrandConfig).mockResolvedValue(SAVED_CONFIG);
+    const { onUpdate } = renderSection({ brandingEnabled: true });
+    await waitFor(() =>
+      expect(document.documentElement.style.getPropertyValue('--hue')).toBe('#3366ff'),
+    );
+    fireEvent.click(screen.getByRole('switch', { name: 'Enable branding' }));
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith(expect.objectContaining({ brandingEnabled: false })));
+    fireEvent.change(screen.getByLabelText('Background'), { target: { value: '#abcabc' } });
+    expect(document.documentElement.style.getPropertyValue('--hue')).toBe('');
+  });
+
   it('turning off persists first, so the refetch cannot hand the brand back to be re-applied', async () => {
     let onDisk = true;
     vi.mocked(getBrandConfig).mockImplementation(async () => (onDisk ? SAVED_CONFIG : null));

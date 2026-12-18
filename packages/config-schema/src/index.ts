@@ -196,6 +196,7 @@ export type { ModelPrice } from './generated/model_price';
 export type { PriceSource } from './generated/price_source';
 export type { ResolvedModelPrice } from './generated/resolved_model_price';
 export type { ModelPriceOverride } from './generated/model_price_override';
+export type { ModelImageInputOverride } from './generated/model_image_input_override';
 export type { CredentialRequest } from './generated/credential_request';
 export type { CredentialSummary } from './generated/credential_summary';
 // Research (brief -> loop -> checked report).

@@ -1440,6 +1440,58 @@ describe('Composer document attachments', () => {
     expect(attachmentDelivery).toHaveBeenLastCalledWith('anthropic', 'claude-opus-4', 'att-1');
   });
 
+  it('offers "It can see images" on a refused image, and asks again once the model is marked', async () => {
+    const { attachmentDelivery, saveAttachment } = await import('../ipc/client');
+    vi.mocked(attachmentDelivery)
+      .mockResolvedValueOnce({ kind: 'unsupported', reason: 'images for this model' })
+      .mockResolvedValueOnce({ kind: 'image' });
+    vi.mocked(saveAttachment).mockResolvedValueOnce({
+      id: 'att-img',
+      conversationId: 'conv-1',
+      path: 'ab/img',
+      mimeType: 'image/png',
+      sizeBytes: 5,
+      retentionState: 'active',
+      createdAt: '2026-01-01T00:00:00Z',
+      origin: 'pic.png',
+    });
+    const onSetModelImageInput = vi.fn();
+    const props = {
+      onSelectModel: vi.fn(),
+      onSetModelImageInput,
+      conversationId: 'conv-1',
+      prompt: '',
+      onPromptChange: vi.fn(),
+      onSend: vi.fn(),
+      onStop: vi.fn(),
+      streaming: false,
+      webSearchOn: false,
+      onWebSearchToggle: vi.fn(),
+    };
+    const { rerender } = render(<Composer settings={baseSettings} {...props} />);
+    await attach('pic.png', 'image/png');
+    fireEvent.click(await screen.findByRole('button', { name: 'It can see images' }));
+    expect(onSetModelImageInput).toHaveBeenCalledWith('anthropic', 'claude-sonnet-4', true);
+
+    const marked = {
+      ...baseSettings,
+      modelImageInputOverrides: [{ providerId: 'anthropic', modelId: 'claude-sonnet-4', acceptsImages: true }],
+    };
+    rerender(<Composer settings={marked} {...props} />);
+    expect(await screen.findByText('Ready')).toBeInTheDocument();
+    expect(attachmentDelivery).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('button', { name: 'It can see images' })).not.toBeInTheDocument();
+  });
+
+  it('does not offer "It can see images" for a refused non-image file', async () => {
+    const { attachmentDelivery } = await import('../ipc/client');
+    vi.mocked(attachmentDelivery).mockResolvedValueOnce({ kind: 'unsupported', reason: 'xlsx files' });
+    renderComposer({ onSetModelImageInput: vi.fn() });
+    await attach('sheet.xlsx', 'application/octet-stream');
+    expect(await screen.findByText("Not sent: xlsx files aren't supported yet")).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'It can see images' })).not.toBeInTheDocument();
+  });
+
   it('still lets an image through when the delivery query fails', async () => {
     const { attachmentDelivery, saveAttachment } = await import('../ipc/client');
     vi.mocked(attachmentDelivery).mockRejectedValueOnce(new Error('no command'));

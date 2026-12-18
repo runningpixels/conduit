@@ -4,6 +4,7 @@ import type { AgentGuardrails } from "./agent_guardrails";
 import type { GenerationControls } from "./generation_controls";
 import type { KeychainMode } from "./keychain_mode";
 import type { LanguageSetting } from "./language_setting";
+import type { ModelImageInputOverride } from "./model_image_input_override";
 import type { ModelPriceOverride } from "./model_price_override";
 import type { ProviderEndpointConfig } from "./provider_endpoint_config";
 import type { RolloutChannel } from "./rollout_channel";
@@ -236,6 +237,13 @@ dailySpendAlertUsd?: number | null,
  * as — means off: nothing is registered with the OS.
  */
 quickAskShortcut?: string | null, 
+/**
+ * Whether a model accepts images, as the user set it per model. An entry
+ * wins over what the provider reports and over the name rule; a model
+ * with no entry is automatic. `None` — every settings file written
+ * before this field — means no entries.
+ */
+modelImageInputOverrides?: Array<ModelImageInputOverride> | null, 
 /**
  * The provider dictation sends recordings to (`openai`, `openrouter` or
  * `groq`). `None` — the default, and what every settings file written

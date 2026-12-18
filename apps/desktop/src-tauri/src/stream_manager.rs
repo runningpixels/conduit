@@ -2146,6 +2146,9 @@ impl StreamManager {
     /// model-name rule, and is asked again next time.
     pub async fn model_sees_images(state: &AppState, provider_id: &str, model_id: &str) -> bool {
         let provider = provider_id.trim();
+        if let Some(accepts) = state.image_input_override_for(provider, model_id) {
+            return accepts;
+        }
         if provider.eq_ignore_ascii_case("openrouter") && !state.has_listed_images(provider) {
             let listing = Self::list_models(state, provider);
             let _ = tokio::time::timeout(std::time::Duration::from_secs(8), listing).await;

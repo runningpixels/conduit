@@ -7,6 +7,7 @@ import { changelogLink, whatsNewDecision } from './updates/whatsNew';
 import { getVersion } from '@tauri-apps/api/app';
 import { ToastStack } from './workspace/ToastStack';
 import { LinkMenu } from './chat/LinkMenu';
+import { withImageOverride } from './chat/modelImageOverrides';
 import { useSpendAlert } from './workspace/useSpendAlert';
 import { useTurnFinishSignals } from './workspace/useTurnFinishSignals';
 import { makeStatus, fromString, STATUS_DISMISS_MS, TOAST_DISMISS_MS, TOAST_STATUS_KINDS, toastDismissMs, workflowRunStatus } from './chat/statusTypes';
@@ -3444,6 +3445,23 @@ export default function App() {
     [settings],
   );
 
+  const handleSetModelImageInput = useCallback(
+    (providerId: string, modelId: string, acceptsImages: boolean | null) => {
+      const next: AppSettings = {
+        ...settings,
+        modelImageInputOverrides: withImageOverride(
+          settings.modelImageInputOverrides,
+          providerId,
+          modelId,
+          acceptsImages,
+        ),
+      };
+      setSettings(next);
+      void updateSettingsPersisted(next);
+    },
+    [settings],
+  );
+
   // V7 ⌘K — delete this chat routes through the existing confirm flow.
   const handleDeleteChatRequest = useCallback(() => {
     if (activeConversationId) setConfirmDeleteId(activeConversationId);
@@ -4391,6 +4409,7 @@ export default function App() {
             projectKey={projectKey}
             onOpenProjectSettings={setProjectSettingsFolderId}
             onSelectModel={handleSelectModel}
+            onSetModelImageInput={handleSetModelImageInput}
             onStatus={setStatusMessage}
             conversationId={activeConversationId}
             attachDropActive={attachDropHovering}

@@ -91,9 +91,11 @@ export function isForwardableImageMime(mimeType: string | null | undefined): boo
   return normalized === 'image/jpg';
 }
 
-/** The `provider/model` key a delivery answer is valid for. */
-export function deliveryKeyFor(providerId: string, modelId: string): string {
-  return `${providerId}/${modelId}`;
+/** The `provider/model` key a delivery answer is valid for. The user's image
+ *  setting for the model is part of it, so changing that asks again. */
+export function deliveryKeyFor(providerId: string, modelId: string, imageOverride: boolean | null = null): string {
+  const base = `${providerId}/${modelId}`;
+  return imageOverride === null ? base : `${base}#images=${imageOverride ? 'on' : 'off'}`;
 }
 
 /** What a chip says about an uploaded attachment. `checking` covers both "never

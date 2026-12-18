@@ -26,11 +26,13 @@ import {
   attachmentChipState,
   deliveryKeyFor,
   deliveryPending,
+  isForwardableImageMime,
   turnAttachmentsFromPending,
   type KnowledgeRef,
   type PendingAttachment,
   type TurnAttachment,
 } from './composerTypes';
+import { imageOverrideFor } from './modelImageOverrides';
 import { useComposerAutosize } from './useComposerAutosize';
 import { readSendWith } from '../shell/uiPrefs';
 import { workspaceFolderLabel } from './agentTools';
@@ -92,6 +94,9 @@ export interface ComposerProps {
    *  ever changes these two fields, so it takes the specific capability
    *  rather than a general settings setter. */
   onSelectModel: (providerId: string, modelId: string, defaultBaseUrl?: string | null) => void;
+  /** Record that this model does (or doesn't) accept images; `null` = automatic.
+   *  Absent hides the chip's "It can see images" action. */
+  onSetModelImageInput?: (providerId: string, modelId: string, acceptsImages: boolean | null) => void;
   conversationId: string | null;
   /** The shell's native drag-drop says a file hovering over the chat will attach here. */
   attachDropActive?: boolean;
@@ -218,6 +223,7 @@ function fileToBytes(file: File): Promise<number[]> {
 export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer({
   settings,
   onSelectModel,
+  onSetModelImageInput,
   conversationId,
   attachDropActive = false,
   prompt,
@@ -332,7 +338,11 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   // fires first for one physical drop wins; the other is ignored.
   const lastDropAtRef = useRef(0);
   const deliveryQueriesRef = useRef<Set<string>>(new Set());
-  const deliveryKey = deliveryKeyFor(settings.activeProvider, settings.activeModel);
+  const deliveryKey = deliveryKeyFor(
+    settings.activeProvider,
+    settings.activeModel,
+    imageOverrideFor(settings, settings.activeProvider, settings.activeModel),
+  );
 
   useComposerAutosize(textareaRef, prompt);
 
@@ -1524,6 +1534,18 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                     onClick={() => void retryAttachment(item)}
                   >
                     {t('common.actions.retry')}
+                  </button>
+                ) : null}
+                {delivery?.kind === 'unsupported' &&
+                onSetModelImageInput &&
+                isForwardableImageMime(item.mimeType || item.attachment?.mimeType) ? (
+                  <button
+                    className="composer-attachment-action"
+                    type="button"
+                    title={t('chat.composer.attachment.imagesOnTitle', { model: settings.activeModel })}
+                    onClick={() => onSetModelImageInput(settings.activeProvider, settings.activeModel, true)}
+                  >
+                    {t('chat.composer.attachment.imagesOn')}
                   </button>
                 ) : null}
                 <button

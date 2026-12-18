@@ -3872,6 +3872,13 @@ pub struct AppSettings {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub quick_ask_shortcut: Option<String>,
+    /// Whether a model accepts images, as the user set it per model. An entry
+    /// wins over what the provider reports and over the name rule; a model
+    /// with no entry is automatic. `None` — every settings file written
+    /// before this field — means no entries.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub model_image_input_overrides: Option<Vec<ModelImageInputOverride>>,
     /// The provider dictation sends recordings to (`openai`, `openrouter` or
     /// `groq`). `None` — the default, and what every settings file written
     /// before this field reads as — means automatic: the active provider when
@@ -3969,6 +3976,7 @@ impl Default for AppSettings {
             accent: AccentOverride::default(),
             daily_spend_alert_usd: None,
             quick_ask_shortcut: None,
+            model_image_input_overrides: None,
             dictation_provider: None,
             dictation_button: None,
         }
@@ -4109,6 +4117,12 @@ pub struct SettingsPatch {
     #[ts(optional)]
     #[serde(default, deserialize_with = "clearable")]
     pub quick_ask_shortcut: Option<Option<String>>,
+    /// Replace the per-model image settings. Each entry needs a provider and
+    /// a model; a later entry for the same model replaces an earlier one.
+    /// A JSON `null` (what a full-settings save sends when none were ever
+    /// set) leaves them as they are.
+    #[ts(optional = nullable)]
+    pub model_image_input_overrides: Option<Vec<ModelImageInputOverride>>,
     /// Set or clear the dictation provider. `Some(None)` — a JSON `null` —
     /// returns to automatic; a value must be a provider that can transcribe.
     #[ts(optional)]
@@ -4222,6 +4236,20 @@ pub struct ModelPriceOverride {
     pub provider_id: String,
     pub model_id: String,
     pub price: ModelPrice,
+}
+
+/// The user's answer to "does this model accept images?" for one model,
+/// taking precedence over the provider's listing and the name rule.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/model_image_input_override.ts"
+)]
+pub struct ModelImageInputOverride {
+    pub provider_id: String,
+    pub model_id: String,
+    pub accepts_images: bool,
 }
 
 /// Request body for storing a provider secret in the OS keychain.

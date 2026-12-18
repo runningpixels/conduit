@@ -26,11 +26,11 @@ use provider_core::schema::{
     DraftExportFormat, DraftSnapshotCause, DraftSnapshotSummary, DraftSources, DraftStage,
     DraftSummary, FileChangeKind, GenerationControls, GrantScope, GrantStatus, HandoffTokens,
     KeychainMode, LanguageSetting, LicenseClaims, LocalSearchBackend, Message, MessagePart,
-    MessagePartKind, MessageRole, ModelInfo, ModelPolicy, ModelPrice, ModelPriceOverride,
-    OutlineSection, PageLlmGrant, PageLlmProviderGrant, PageLlmReply, PageLlmRequest, PageLlmState,
-    PageStorageEntry, PageStorageUsage, PermissionLevel, PriceSource, PromptArguments,
-    ProviderEndpointConfig, ProviderError, ProviderEvent, ProviderRequest, ProviderUsage,
-    ReasoningEffort, ResearchBrief, ResearchBudget, ResearchDepth, ResearchMaterial,
+    MessagePartKind, MessageRole, ModelImageInputOverride, ModelInfo, ModelPolicy, ModelPrice,
+    ModelPriceOverride, OutlineSection, PageLlmGrant, PageLlmProviderGrant, PageLlmReply,
+    PageLlmRequest, PageLlmState, PageStorageEntry, PageStorageUsage, PermissionLevel, PriceSource,
+    PromptArguments, ProviderEndpointConfig, ProviderError, ProviderEvent, ProviderRequest,
+    ProviderUsage, ReasoningEffort, ResearchBrief, ResearchBudget, ResearchDepth, ResearchMaterial,
     ResearchMaterialClaim, ResearchProgress, ResearchReportSummary, ResearchRun,
     ResearchRunUpdated, ResearchSource, ResearchSourceStatus, ResearchStatus, ResolvedModelPrice,
     ResourceBlock, ResourceRef, ResponseFormatHint, RetentionState, ReturnTokenBudget,
@@ -237,6 +237,7 @@ fn main() {
     PriceSource::export().expect("export PriceSource");
     ResolvedModelPrice::export().expect("export ResolvedModelPrice");
     ModelPriceOverride::export().expect("export ModelPriceOverride");
+    ModelImageInputOverride::export().expect("export ModelImageInputOverride");
     CredentialRequest::export().expect("export CredentialRequest");
     CredentialSummary::export().expect("export CredentialSummary");
 

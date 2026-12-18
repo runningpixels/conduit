@@ -37,6 +37,7 @@ import { SkillsSection } from '../workspace/settings/SkillsSection';
 import { MemorySection } from '../workspace/settings/MemorySection';
 import { UsageSection } from '../workspace/settings/UsageSection';
 import { QuickAskSetting } from '../quickAsk/QuickAskSetting';
+import { ModelImageSetting } from '../workspace/settings/ModelImageSetting';
 import { VoiceSection } from '../workspace/settings/VoiceSection';
 import {
   readReduceMotion,
@@ -516,6 +517,7 @@ export function SettingsSheet({
                     )}
                   </select>
                 </div>
+                <ModelImageSetting settings={settings} save={save} />
                 <div className="srow">
                   <span className="srow-text">
                     <b>{t('shell.settingsSheet.chat.alwaysShowReasoning.label')}</b>

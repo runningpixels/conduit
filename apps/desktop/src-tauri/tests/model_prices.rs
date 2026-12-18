@@ -299,3 +299,66 @@ async fn ollama_listing_records_each_models_vision() {
     assert!(state.model_sees_images("ollama", "llava:7b"));
     state.db.close().await;
 }
+
+fn image_overrides(entries: serde_json::Value) -> SettingsPatch {
+    serde_json::from_value(serde_json::json!({ "modelImageInputOverrides": entries }))
+        .expect("an image-settings patch deserializes")
+}
+
+#[tokio::test]
+async fn the_users_image_setting_beats_the_provider_and_the_name() {
+    use conduit_desktop::stream_manager::StreamManager;
+    let root = tempfile::tempdir().unwrap();
+    let state = state_at(root.path()).await;
+    // Ollama says the model sees images; the user says it doesn't.
+    let (port, calls) = fake_ollama_show(r#"["completion","vision"]"#);
+    state.update_settings(ollama_at(port)).unwrap();
+    state
+        .update_settings(image_overrides(serde_json::json!([
+            { "providerId": "ollama", "modelId": "qwen3.5:9b", "acceptsImages": false },
+            // LM Studio reports nothing, so the name rule would say yes.
+            { "providerId": "lmstudio", "modelId": "some-text-model", "acceptsImages": false },
+            // A name the rule doesn't know, on a provider that reports nothing.
+            { "providerId": "openai-compatible", "modelId": "my-vl", "acceptsImages": true },
+        ])))
+        .unwrap();
+
+    assert!(!StreamManager::model_sees_images(&state, "ollama", "qwen3.5:9b").await);
+    assert_eq!(
+        calls.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "a model the user decided for is never asked about"
+    );
+    assert!(!StreamManager::model_sees_images(&state, "lmstudio", "some-text-model").await);
+    assert!(state.model_sees_images("openai-compatible", "my-vl"));
+
+    // Clearing the setting goes back to automatic.
+    state
+        .update_settings(image_overrides(serde_json::json!([])))
+        .unwrap();
+    assert!(StreamManager::model_sees_images(&state, "ollama", "qwen3.5:9b").await);
+    state.db.close().await;
+}
+
+#[tokio::test]
+async fn image_settings_are_trimmed_deduplicated_and_need_a_model() {
+    let root = tempfile::tempdir().unwrap();
+    let state = state_at(root.path()).await;
+    let saved = state
+        .update_settings(image_overrides(serde_json::json!([
+            { "providerId": " ollama ", "modelId": "gemma3:4b", "acceptsImages": false },
+            { "providerId": "ollama", "modelId": "gemma3:4b ", "acceptsImages": true },
+        ])))
+        .unwrap();
+    let overrides = saved.model_image_input_overrides.expect("saved");
+    assert_eq!(overrides.len(), 1);
+    assert_eq!(overrides[0].provider_id, "ollama");
+    assert_eq!(overrides[0].model_id, "gemma3:4b");
+    assert!(overrides[0].accepts_images, "the later entry wins");
+
+    let rejected = state.update_settings(image_overrides(serde_json::json!([
+        { "providerId": "ollama", "modelId": "  ", "acceptsImages": true },
+    ])));
+    assert!(rejected.is_err());
+    state.db.close().await;
+}

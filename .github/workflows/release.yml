@@ -156,7 +156,13 @@ jobs:
         include:
           - platform: ubuntu-latest
             args: '--target x86_64-unknown-linux-gnu'
-          - platform: macos-latest
+          # macos-15, not macos-latest: by rc.47 macos-latest had become the
+          # macos-26-arm64 image, and on rc.47 and rc.48 this leg was
+          # cancelled twice each with "The job was not acquired by Runner
+          # ... even after multiple attempts" (no GitHub incident), costing
+          # about an hour per release. macos-15 is also Apple Silicon. When
+          # GitHub retires it, move to the next numbered image, not -latest.
+          - platform: macos-15
             args: '--target aarch64-apple-darwin'
           # macos-15-intel, not macos-13: the macOS 13 image was retired on
           # 2025-12-08, and a job asking for a label that no longer exists

@@ -7,6 +7,40 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.0.0-rc.49] - 2026-12-21
+
+A saved app open in its own window can now show notifications, answer a
+keyboard shortcut from anywhere, stay on top of other windows and keep
+running in the tray, each only after you allow it. You can also tell Conduit
+whether a model accepts images.
+
+### Added
+
+- **Apps can ask to use your computer's notifications, shortcuts and tray.**
+  An app says in its page which of these it wants and why, and the first time
+  it uses one, a bar in its window asks you to Allow or Don't allow:
+  - **Notifications**, at most one every 10 seconds;
+  - **Keyboard shortcuts** that work in any program, up to five per app;
+  - **Stay on top** of other windows;
+  - **Tray icon**: closing the window hides the app and it keeps running
+    until you choose Close from its tray icon.
+
+  They work only in the app's own window. Allow covers one version, so an
+  updated app asks again; Don't allow stays until you change it. The app's
+  settings list them under Permissions, "This computer". Ask for any of them
+  when you have a model build an app.
+- **Choose whether a model accepts images.** Settings → Chat → Images has
+  Automatic, Accepts images and Doesn't accept images for your default model.
+  When an attached image says images for this model aren't supported yet, "It
+  can see images" on it does the same. Useful for LM Studio, llama.cpp and
+  other servers that don't say what a model can do.
+
+### Fixed
+
+- Turning your own branding off in Settings could leave its colours on
+  screen.
+- Changing the quick ask shortcut releases only that shortcut.
+
 ## [1.0.0-rc.48] - 2026-12-17
 
 Ollama vision models that don't say "vision" in their name, such as

@@ -20,7 +20,7 @@ use crate::{
         repository::{
             app_inputs as app_inputs_repo,
             artifact_network::{self as grants, Principal},
-            artifacts, conversations, page_storage,
+            artifacts, conversations, page_llm, page_policy, page_storage,
         },
         DbError,
     },
@@ -315,6 +315,9 @@ pub async fn save_from_artifact(
     keep_hosts: &[String],
 ) -> Result<AppSummary, DbError> {
     let html = artifact_html(pool, artifacts_dir, enc, artifact_id).await?;
+    // A page that holds an imported app's code saves as an imported app, or
+    // saving it again would lift the limits on it.
+    let imported = page_policy::is_imported_page(pool, artifact_id).await?;
     let artifact_grants: Vec<String> = grants::list(pool, Some(&Principal::artifact(artifact_id)))
         .await?
         .into_iter()
@@ -324,6 +327,12 @@ pub async fn save_from_artifact(
         return Err(invalid(format!(
             "This page was never allowed to contact {stray}."
         )));
+    }
+
+    if imported {
+        if let Some(stray) = keep_hosts.iter().find(|h| !declared_hosts.contains(h)) {
+            return Err(invalid(format!("This page doesn't say it uses {stray}.")));
+        }
     }
 
     let id = Uuid::new_v4().to_string();
@@ -343,7 +352,14 @@ pub async fn save_from_artifact(
     .bind(meta.category.as_str())
     .bind(version)
     .bind(artifact_id)
-    .bind(AppOrigin::Saved.as_str())
+    .bind(
+        if imported {
+            AppOrigin::Imported
+        } else {
+            AppOrigin::Saved
+        }
+        .as_str(),
+    )
     .bind(encode_manifest(enc, &manifest)?)
     .bind(enc.encrypt(&html)?)
     .bind(sha256_hex(html.as_bytes()))
@@ -654,11 +670,18 @@ pub async fn update_from_artifact(
         .ok_or_else(|| invalid("This app wasn't saved from a page in a chat."))?;
     let html = artifact_html(pool, artifacts_dir, enc, &source).await?;
     let old = stored_manifest(pool, enc, id).await?;
-    let granted = grants::list(pool, Some(&Principal::app(id)))
-        .await?
-        .into_iter()
-        .map(|g| g.host);
-    let hosts = sorted_hosts(declared_hosts.into_iter().chain(granted));
+    // The user's own app keeps every site they allowed it. An imported one gets
+    // only what this version declares.
+    let granted = if summary.origin == AppOrigin::Imported {
+        Vec::new()
+    } else {
+        grants::list(pool, Some(&Principal::app(id))).await?
+    };
+    let hosts = sorted_hosts(
+        declared_hosts
+            .into_iter()
+            .chain(granted.into_iter().map(|g| g.host)),
+    );
     let meta = AppMeta {
         name: old.name.clone(),
         description: old.description.clone(),
@@ -693,9 +716,40 @@ pub async fn update_from_artifact(
     app_inputs_repo::prune_to_declaration(pool, enc, id, &declared_inputs)
         .await
         .map_err(DbError::from)?;
+    drop_outgrown_grants(pool, enc, id).await?;
     get_summary(pool, enc, id)
         .await?
         .ok_or_else(|| invalid("That app no longer exists."))
+}
+
+/// After an imported app changed version, forget what its earlier one was
+/// allowed: sites this version doesn't declare (or a later version could bring
+/// one back without asking), and model access, which asks again. Nothing for
+/// an app the user made.
+async fn drop_outgrown_grants(
+    pool: &SqlitePool,
+    enc: &Encryption,
+    id: &str,
+) -> Result<(), DbError> {
+    let app = Principal::app(id);
+    let policy = page_policy::for_page(pool, enc, &app).await?;
+    if !policy.imported {
+        return Ok(());
+    }
+    for grant in grants::list(pool, Some(&app)).await? {
+        if !policy.permits(&grant.host) {
+            grants::revoke(pool, &app, &grant.host).await?;
+        }
+    }
+    let key = app.key();
+    for host in crate::artifact_network::session_hosts(&key) {
+        if !policy.permits(&host) {
+            crate::artifact_network::revoke_session_grant(&key, &host);
+        }
+    }
+    page_llm::revoke(pool, &app).await?;
+    crate::page_llm::revoke_session(&key);
+    Ok(())
 }
 
 /// Go back to the version the last update from the chat's page replaced. The
@@ -748,6 +802,7 @@ pub async fn revert(pool: &SqlitePool, enc: &Encryption, id: &str) -> Result<App
     app_inputs_repo::prune_to_declaration(pool, enc, id, &previous.inputs)
         .await
         .map_err(DbError::from)?;
+    drop_outgrown_grants(pool, enc, id).await?;
     get_summary(pool, enc, id)
         .await?
         .ok_or_else(|| invalid("That app no longer exists."))
@@ -804,8 +859,11 @@ pub async fn change_target(
             .await
             .map_err(DbError::from)?;
     }
-    for grant in grants::list(pool, Some(&app)).await? {
-        grants::grant(pool, &page, &grant.host).await?;
+    // An imported app's page in the chat asks for itself.
+    if summary.origin != AppOrigin::Imported {
+        for grant in grants::list(pool, Some(&app)).await? {
+            grants::grant(pool, &page, &grant.host).await?;
+        }
     }
     sqlx::query("UPDATE apps SET source_artifact_id = ?, updated_at = ? WHERE id = ?")
         .bind(&artifact.id)

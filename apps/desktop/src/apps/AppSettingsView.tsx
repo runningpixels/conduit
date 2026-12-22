@@ -95,6 +95,7 @@ function errorWords(code: string | null, t: Translate): string {
     case 'rate_limited':
       return t('apps.settings.error.rateLimited');
     case 'not_granted':
+    case 'not_declared':
       return t('apps.settings.error.notGranted');
     default:
       return t('apps.settings.error.other');

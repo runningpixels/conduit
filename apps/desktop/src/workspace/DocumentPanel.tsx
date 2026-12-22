@@ -1538,7 +1538,13 @@ export function DocumentPanel({
                 );
               }
               const { Preview } = selectRenderer(effectiveArtifact);
-              const props = buildPreviewProps(effectiveArtifact, allowlist, styledPreview);
+              const props = buildPreviewProps(
+                effectiveArtifact,
+                // An imported app's code gets none of the user's own hosts
+                // (see AppView); nor does a page whose rules couldn't be read.
+                networkArtifactId && (!network.state || network.state.imported) ? [] : allowlist,
+                styledPreview,
+              );
               if (!Preview || !props) {
                 return <DocPlaceholder>{t('workspace.documentPanel.preview.noContent')}</DocPlaceholder>;
               }
@@ -1646,6 +1652,7 @@ export function DocumentPanel({
         title={artifact.title ?? null}
         sites={network.pending}
         declared={networkDeclared}
+        offerAnySite={!network.state?.imported}
         onDecide={handleNetworkDecision}
       />
 

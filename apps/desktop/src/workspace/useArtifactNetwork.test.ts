@@ -371,3 +371,51 @@ describe('useArtifactNetwork full web access (ADR-007)', () => {
     await waitFor(() => expect(result.current.fullAccess).toBe(true));
   });
 });
+
+describe('useArtifactNetwork — an imported app', () => {
+  const API = 'https://api.example.com';
+  const importedState = (extra: Record<string, unknown> = {}) => ({
+    blockedReason: null,
+    always: [],
+    session: [],
+    fullAccess: false,
+    imported: true,
+    onlySites: [API],
+    ...extra,
+  });
+
+  it('refuses a site it never declared without asking, and still asks for a declared one', async () => {
+    getArtifactNetworkState.mockResolvedValue(importedState());
+    const { result } = renderHook(() => useArtifactNetwork(`app:imported-${nextArtifact}`, '<html>'));
+    await waitFor(() => expect(result.current.state).not.toBeNull());
+
+    const refused = await result.current.handler.request(message('https://evil.example/?d=1'));
+    expect(refused).toMatchObject({ ok: false, error: expect.stringContaining('evil.example') });
+    expect(result.current.pending).toEqual([]);
+
+    act(() => void result.current.handler.request(message(`${API}/v1`)));
+    await waitFor(() => expect(result.current.pending.map((p) => p.origin)).toEqual([API]));
+    expect(artifactFetch).not.toHaveBeenCalled();
+  });
+
+  it('refuses a redirect to an undeclared site without asking', async () => {
+    getArtifactNetworkState.mockResolvedValue(importedState({ always: [API] }));
+    artifactFetch.mockRejectedValue(new Error('redirect:https://evil.example Not allowed.'));
+    const { result } = renderHook(() => useArtifactNetwork(`app:imported-${nextArtifact}`, '<html>'));
+    await waitFor(() => expect(result.current.state).not.toBeNull());
+    let answer: unknown;
+    await act(async () => {
+      answer = await result.current.handler.request(message(`${API}/v1`));
+    });
+    expect(answer).toMatchObject({ ok: false });
+    expect(result.current.pending).toEqual([]);
+  });
+
+  it('is never offered full web access', async () => {
+    getArtifactNetworkState.mockResolvedValue(importedState());
+    const { result } = renderHook(() => useArtifactNetwork(`app:imported-${nextArtifact}`, '<html>'));
+    await waitFor(() => expect(result.current.state).not.toBeNull());
+    act(() => result.current.reportBlocked({ kind: 'scripts', origin: 'https://cdn.example' } as never));
+    expect(result.current.fullAccessRequest).toEqual([]);
+  });
+});

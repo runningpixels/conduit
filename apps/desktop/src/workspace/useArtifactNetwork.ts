@@ -54,6 +54,16 @@ export function isAllowed(state: ArtifactNetworkState | null, origin: string): b
   return lists.includes(origin) || lists.includes(ANY_SITE) || lists.includes(FULL_WEB_ACCESS);
 }
 
+/** Whether the page may ask for `origin` at all: an imported app may ask only
+ *  for the sites its manifest names. */
+export function mayAsk(state: ArtifactNetworkState | null, origin: string): boolean {
+  return state?.onlySites == null || state.onlySites.includes(origin);
+}
+
+function notDeclared(origin: string): ArtifactFetchResult {
+  return { ok: false, error: `This app didn't say it uses ${new URL(origin).host}, so it can't contact it.` };
+}
+
 /** The target and message of a refused redirect, or null. */
 export function parseRedirect(error: string): { origin: string; message: string } | null {
   if (!error.startsWith(REDIRECT_PREFIX)) return null;
@@ -333,6 +343,7 @@ export function useArtifactNetwork(
         // original request, which Rust then follows through the redirect.
         const denied = deniedByArtifact.get(principal)?.has(redirect.origin);
         if (denied || isAllowed(stateRef.current, redirect.origin)) return { ok: false, error: redirect.message };
+        if (!mayAsk(stateRef.current, redirect.origin)) return notDeclared(redirect.origin);
         return hold(redirect.origin, message, origin, origin, signal);
       }
     },
@@ -366,6 +377,7 @@ export function useArtifactNetwork(
         if (principal && deniedByArtifact.get(principal)?.has(origin)) {
           return { ok: false, error: `You didn't allow this page to contact ${new URL(origin).host}.` };
         }
+        if (!mayAsk(current, origin)) return notDeclared(origin);
         if (isAllowed(current, origin)) return execute(message, origin, signal);
         return hold(origin, message, origin, undefined, signal);
       },
@@ -512,7 +524,7 @@ export function useArtifactNetwork(
   const fullAccess = !principal ? false : readFor !== principal ? undefined : state?.fullAccess === true;
   const fullAccessRequest = useMemo<readonly BlockedLoad[]>(
     () =>
-      principal && fullAccess === false && state && !state.blockedReason && !fullAccessDismissed.has(principal)
+      principal && fullAccess === false && state && !state.imported && !state.blockedReason && !fullAccessDismissed.has(principal)
         ? blocked
         : [],
     // dismissVersion bumps when the dismissed set changes in place.

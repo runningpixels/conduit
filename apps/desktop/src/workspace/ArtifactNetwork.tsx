@@ -89,12 +89,15 @@ export function ArtifactNetworkDialog({
   title,
   sites,
   declared,
+  offerAnySite = true,
   onDecide,
 }: {
   open: boolean;
   title: string | null;
   sites: PendingSite[];
   declared: DeclaredHost[];
+  /** False for an imported app's page, which can't be given every site. */
+  offerAnySite?: boolean;
   onDecide: (decision: NetworkDecision, anySite: boolean) => void;
 }) {
   const t = useT();
@@ -184,13 +187,15 @@ export function ArtifactNetworkDialog({
         <p className="artifact-network-note">
           {sendsData ? t('artifacts.network.dialog.noteSends') : t('artifacts.network.dialog.note')}
         </p>
-        <label className="artifact-network-any">
-          <input type="checkbox" checked={anySite} onChange={(e) => setAnySite(e.target.checked)} />
-          <span>
-            <b>{t('artifacts.network.dialog.anySite')}</b>
-            <span className="artifact-network-muted">{t('artifacts.network.dialog.anySiteHint')}</span>
-          </span>
-        </label>
+        {offerAnySite && (
+          <label className="artifact-network-any">
+            <input type="checkbox" checked={anySite} onChange={(e) => setAnySite(e.target.checked)} />
+            <span>
+              <b>{t('artifacts.network.dialog.anySite')}</b>
+              <span className="artifact-network-muted">{t('artifacts.network.dialog.anySiteHint')}</span>
+            </span>
+          </label>
+        )}
         <div className="artifact-network-actions">
           <button ref={denyRef} type="button" className="btn ghost" onClick={() => onDecide('deny', false)}>
             {t('artifacts.network.dialog.deny')}

@@ -697,7 +697,9 @@ export function AppView({
           <HtmlArtifactRenderer
             key={`${summary.id}:${summary.version}:${revision}:${clearRevision}:${siteDataRevision}:${network.reloadToken}`}
             html={html}
-            allowlist={allowlist}
+            // The user's own list of image and style hosts isn't for a
+            // stranger's code: a picture address can carry data out.
+            allowlist={summary.origin === 'imported' ? [] : allowlist}
             styledPreview={styledPreview}
             colorScheme={colorScheme}
             onExternalLink={handleExternalLink}
@@ -764,6 +766,7 @@ export function AppView({
         title={summary.name}
         sites={network.pending}
         declared={declared}
+        offerAnySite={summary.origin !== 'imported'}
         onDecide={handleDecision}
       />
       <FullAccessDialog

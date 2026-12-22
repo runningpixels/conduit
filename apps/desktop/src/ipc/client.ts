@@ -919,6 +919,11 @@ export interface ArtifactNetworkState {
   /** Whether the page loads with full web access (ADR-007): its own grant or
    *  the Settings switch, and only while pages can connect at all. */
   fullAccess?: boolean;
+  /** The page holds an imported app's code: "any site" and full web access are
+   *  never offered (Rust refuses both). */
+  imported?: boolean;
+  /** The only sites the page may ask for; null when any site may be asked. */
+  onlySites?: string[] | null;
 }
 
 export async function getArtifactNetworkState(principal: PagePrincipal): Promise<ArtifactNetworkState> {

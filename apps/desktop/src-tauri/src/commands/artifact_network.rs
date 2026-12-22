@@ -13,6 +13,7 @@ use crate::{
     db::repository::{
         app_activity::{self, FetchCall},
         artifact_network::{self as grants, NetworkGrant, Principal},
+        page_policy::{self, PagePolicy},
     },
     state::AppState,
 };
@@ -72,6 +73,17 @@ pub(crate) async fn principal_exists(
         .await
         .map_err(|e| e.to_string())?;
     Ok(row.is_some())
+}
+
+/// What the page behind `principal` may ask for (an imported app is held to
+/// its manifest; see `page_policy`).
+pub(crate) async fn policy_for(
+    state: &AppState,
+    principal: &Principal,
+) -> Result<PagePolicy, String> {
+    page_policy::for_page(&state.db, &state.encryption, principal)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// Why a page's request failed: a bridge-style code, kept for an app's
@@ -140,21 +152,31 @@ async fn fetch_for(
     let host = host.to_string();
     // Everything this page may reach: its remembered and session grants, where
     // ANY_SITE stands for every public https site.
-    let mut reachable: std::collections::HashSet<String> = grants::list(&state.db, Some(principal))
+    let remembered: std::collections::HashSet<String> = grants::list(&state.db, Some(principal))
         .await
         .map_err(|e| FetchFailure::new("unavailable", e.to_string()))?
         .into_iter()
         .map(|g| g.host)
         .collect();
-    let remembered = reachable.clone();
-    reachable.extend(artifact_network::session_hosts(&key));
+    let policy = policy_for(state, principal)
+        .await
+        .map_err(|e| FetchFailure::new("unavailable", e))?;
+    if !policy.permits(&host) {
+        return Err(FetchFailure::new(
+            "not_declared",
+            format!("This app didn't say it uses {host}, so it can't contact it."),
+        ));
+    }
     let every_page_full =
         full_web_access_for_every_page(state).map_err(|e| FetchFailure::new("unavailable", e))?;
-    let any_site = every_page_full
-        || reachable
+    let reach = policy.reach(
+        remembered
             .iter()
-            .any(|g| artifact_network::reaches_any_site(g));
-    if !any_site && !reachable.contains(&host) {
+            .cloned()
+            .chain(artifact_network::session_hosts(&key)),
+        every_page_full,
+    );
+    if !reach.allows(&host) {
         return Err(FetchFailure::new(
             "not_granted",
             format!("This page has not been allowed to contact {host}."),
@@ -163,7 +185,7 @@ async fn fetch_for(
     let _slot = artifact_network::reserve_slot(&key)
         .await
         .map_err(|e| FetchFailure::new("rate_limited", e))?;
-    let allowed = move |origin: &str| any_site || reachable.contains(origin);
+    let allowed = move |origin: &str| reach.allows(origin);
     let response = artifact_network::perform(request, AddressPolicy::APP, &allowed)
         .await
         .map_err(|e| {
@@ -208,6 +230,9 @@ pub async fn grant_artifact_network(
 ) -> Result<(), String> {
     let principal = Principal::parse(&principal)?;
     let host = artifact_network::grant_host(&host)?;
+    if !policy_for(&state, &principal).await?.permits(&host) {
+        return Err("This app can only be allowed the sites it said it uses.".to_string());
+    }
     match scope {
         GrantScope::Session => artifact_network::grant_for_session(&principal.key(), &host),
         GrantScope::Page => {
@@ -234,6 +259,11 @@ pub struct ArtifactNetworkState {
     /// https; see ADR-007): its own grant or the Settings switch, and only
     /// while pages can connect at all.
     pub full_access: bool,
+    /// The page holds an imported app's code: every site and full web access
+    /// can't be offered.
+    pub imported: bool,
+    /// The only sites the page may ask for; `None` when any site may be asked.
+    pub only_sites: Option<Vec<String>>,
 }
 
 #[tauri::command]
@@ -242,17 +272,19 @@ pub async fn get_artifact_network_state(
     principal: String,
 ) -> Result<ArtifactNetworkState, String> {
     let principal = Principal::parse(&principal)?;
-    let always: Vec<String> = grants::list(&state.db, Some(&principal))
-        .await
-        .map_err(|e| e.to_string())?
-        .into_iter()
-        .map(|g| g.host)
-        .collect();
-    let session = artifact_network::session_hosts(&principal.key());
+    let policy = policy_for(&state, &principal).await?;
+    let always = policy.effective(
+        grants::list(&state.db, Some(&principal))
+            .await
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .map(|g| g.host),
+    );
+    let session = policy.effective(artifact_network::session_hosts(&principal.key()));
     let blocked_reason = network_blocked_reason(&state)?;
     let full_access = has_full_web_access(
         blocked_reason.is_some(),
-        full_web_access_for_every_page(&state)?,
+        full_web_access_for_every_page(&state)? && !policy.imported,
         &always,
         &session,
     );
@@ -261,6 +293,8 @@ pub async fn get_artifact_network_state(
         always,
         session,
         full_access,
+        imported: policy.imported,
+        only_sites: policy.sites,
     })
 }
 

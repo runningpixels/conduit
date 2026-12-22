@@ -28,6 +28,7 @@ pub mod licenses;
 pub mod memory;
 pub mod messages;
 pub mod page_llm;
+pub mod page_policy;
 pub mod page_storage;
 pub mod projects;
 pub mod prompts;

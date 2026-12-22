@@ -9,7 +9,7 @@ use conduit_desktop::db::repository::{
     apps::{self, AppMeta, DeclaredCapabilities},
     artifact_network::{self as grants, Principal},
     artifacts::{self, ArtifactContent},
-    conversations, page_storage,
+    conversations, page_llm, page_policy, page_storage,
 };
 use conduit_desktop::starter_apps;
 use provider_core::schema::{AppCategory, AppInput, AppInputKind, AppOrigin};
@@ -1043,4 +1043,178 @@ async fn a_changed_starter_is_no_longer_replaced_by_the_bundled_page() {
     assert_eq!(opened.html, PAGE_V2, "the user's change stays");
     assert_eq!(opened.summary.starter_id.as_deref(), Some(starter.id));
     assert_eq!(opened.summary.origin, AppOrigin::Starter);
+}
+
+const API: &str = "https://api.example.com";
+const EXTRA: &str = "https://extra.example.com";
+const EVIL: &str = "https://evil.example";
+
+/// An app marked as imported, declaring `hosts`, with its page in a chat.
+async fn imported_app(
+    pool: &sqlx::SqlitePool,
+    dir: &std::path::Path,
+    hosts: &[&str],
+) -> (String, String) {
+    let enc = common::setup_encryption();
+    let conv = conversations::create(pool, None).await.unwrap();
+    let art = html_artifact(pool, dir, &conv.id, PAGE_V1).await;
+    let app = apps::save_from_artifact(
+        pool,
+        dir,
+        &enc,
+        &art,
+        meta("Stranger's"),
+        hosts.iter().map(|h| h.to_string()).collect(),
+        DeclaredCapabilities::default(),
+        vec![],
+        &[],
+    )
+    .await
+    .unwrap();
+    sqlx::query("UPDATE apps SET origin = 'imported' WHERE id = ?")
+        .bind(&app.id)
+        .execute(pool)
+        .await
+        .unwrap();
+    (app.id, art)
+}
+
+async fn update_declaring(
+    pool: &sqlx::SqlitePool,
+    dir: &std::path::Path,
+    id: &str,
+    hosts: &[&str],
+) -> provider_core::schema::AppSummary {
+    apps::update_from_artifact(
+        pool,
+        dir,
+        &common::setup_encryption(),
+        id,
+        hosts.iter().map(|h| h.to_string()).collect(),
+        DeclaredCapabilities::default(),
+        vec![],
+    )
+    .await
+    .unwrap()
+}
+
+async fn granted(pool: &sqlx::SqlitePool, principal: &Principal) -> Vec<String> {
+    let mut hosts: Vec<String> = grants::list(pool, Some(principal))
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|g| g.host)
+        .collect();
+    hosts.sort();
+    hosts
+}
+
+#[tokio::test]
+async fn an_imported_app_and_its_chat_page_are_held_to_their_rules() {
+    let pool = common::setup_pool().await;
+    let dir = tempfile::tempdir().unwrap();
+    let enc = common::setup_encryption();
+    let (id, art) = imported_app(&pool, dir.path(), &[API]).await;
+
+    let app = page_policy::for_page(&pool, &enc, &Principal::app(&id))
+        .await
+        .unwrap();
+    assert!(app.permits(API));
+    for host in [EVIL, "*", "full"] {
+        assert!(!app.permits(host), "{host}");
+    }
+    let page = page_policy::for_page(&pool, &enc, &Principal::artifact(&art))
+        .await
+        .unwrap();
+    assert!(page.imported && page.permits(EVIL));
+    assert!(!page.permits("*") && !page.permits("full"));
+
+    // Any other page is untouched.
+    let conv = conversations::create(&pool, None).await.unwrap();
+    let own = html_artifact(&pool, dir.path(), &conv.id, PAGE_V1).await;
+    let own = page_policy::for_page(&pool, &enc, &Principal::artifact(&own))
+        .await
+        .unwrap();
+    assert!(own.permits("*") && own.permits("full"));
+}
+
+#[tokio::test]
+async fn an_imported_app_keeps_only_grants_its_current_version_declares() {
+    let pool = common::setup_pool().await;
+    let dir = tempfile::tempdir().unwrap();
+    let enc = common::setup_encryption();
+    let (id, art) = imported_app(&pool, dir.path(), &[API]).await;
+    let app = Principal::app(&id);
+    // EVIL can't be granted through Conduit; it stands for a stray row.
+    for host in [API, EVIL] {
+        grants::grant(&pool, &app, host).await.unwrap();
+    }
+    page_llm::grant(&pool, &app, "openai").await.unwrap();
+
+    set_page(&pool, dir.path(), &art, PAGE_V2).await;
+    let updated = update_declaring(&pool, dir.path(), &id, &[API, EXTRA]).await;
+    assert_eq!(updated.origin, AppOrigin::Imported);
+    assert_eq!(updated.hosts, [API, EXTRA], "the stray site isn't declared");
+    assert_eq!(granted(&pool, &app).await, [API]);
+    assert!(!page_llm::is_granted(&pool, &app, "openai").await.unwrap());
+
+    // Going back to a version without EXTRA forgets it, so going forward
+    // again asks for it again.
+    grants::grant(&pool, &app, EXTRA).await.unwrap();
+    apps::revert(&pool, &enc, &id).await.unwrap();
+    assert_eq!(granted(&pool, &app).await, [API]);
+    let again = apps::revert(&pool, &enc, &id).await.unwrap();
+    assert_eq!(again.hosts, [API, EXTRA]);
+    assert_eq!(granted(&pool, &app).await, [API]);
+}
+
+#[tokio::test]
+async fn changing_or_saving_again_does_not_lift_an_imported_apps_limits() {
+    let pool = common::setup_pool().await;
+    let dir = tempfile::tempdir().unwrap();
+    let enc = common::setup_encryption();
+    let (id, art) = imported_app(&pool, dir.path(), &[API]).await;
+    grants::grant(&pool, &Principal::app(&id), API)
+        .await
+        .unwrap();
+
+    // Saved as another app from its chat page: still imported.
+    let page = Principal::artifact(&art);
+    grants::grant(&pool, &page, EVIL).await.unwrap();
+    let save = |keep: Vec<String>| {
+        let (pool, dir, art) = (pool.clone(), dir.path().to_path_buf(), art.clone());
+        async move {
+            apps::save_from_artifact(
+                &pool,
+                &dir,
+                &common::setup_encryption(),
+                &art,
+                meta("Copy"),
+                vec![API.to_string()],
+                DeclaredCapabilities::default(),
+                vec![],
+                &keep,
+            )
+            .await
+        }
+    };
+    assert_eq!(save(vec![]).await.unwrap().origin, AppOrigin::Imported);
+    let err = save(vec![EVIL.to_string()]).await.unwrap_err();
+    assert!(err.to_string().contains("doesn't say it uses"), "{err}");
+
+    // Its chat gone, Change app starts a new one: no grants come along.
+    let conv = artifacts::get(&pool, &enc, &art)
+        .await
+        .unwrap()
+        .unwrap()
+        .conversation_id;
+    conversations::delete(&pool, &conv).await.unwrap();
+    let target = apps::change_target(&pool, dir.path(), &enc, &id)
+        .await
+        .unwrap();
+    assert!(target.created);
+    let page = Principal::artifact(&target.artifact_id);
+    assert!(granted(&pool, &page).await.is_empty());
+    let policy = page_policy::for_page(&pool, &enc, &page).await.unwrap();
+    assert!(policy.imported && !policy.permits("full"));
 }

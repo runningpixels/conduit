@@ -8,7 +8,7 @@ use tauri::{AppHandle, Manager, State};
 use crate::{
     artifact_frames::{ArtifactFrames, PageDoc},
     artifact_network::{self, FULL_WEB_ACCESS},
-    commands::artifact_network::{full_web_access_for_every_page, principal_exists},
+    commands::artifact_network::{full_web_access_for_every_page, policy_for, principal_exists},
     db::repository::artifact_network::{self as grants, Principal},
     page_server::{self, PageServer, CLEAR_SEGMENT},
     state::AppState,
@@ -31,7 +31,7 @@ pub struct ServedFrame {
 /// too, the document is served from that page's own origin on the page server
 /// (when it runs), and the renderer adds `allow-same-origin` for that URL only.
 #[tauri::command]
-pub fn put_artifact_frame(
+pub async fn put_artifact_frame(
     app: AppHandle,
     frames: State<'_, ArtifactFrames>,
     state: State<'_, AppState>,
@@ -40,6 +40,11 @@ pub fn put_artifact_frame(
     principal: Option<String>,
 ) -> Result<ServedFrame, String> {
     let full_access = full_access == Some(true);
+    if let (true, Some(page)) = (full_access, principal.as_deref()) {
+        if policy_for(&state, &Principal::parse(page)?).await?.imported {
+            return Err("An imported app can't have full web access.".to_string());
+        }
+    }
     let server = app.try_state::<PageServer>();
     let (Some(principal), Some(server), true) = (principal, server, full_access) else {
         return Ok(ServedFrame {
@@ -155,9 +160,11 @@ pub async fn list_page_origins(
             || artifact_network::session_hosts(&key)
                 .iter()
                 .any(|h| h == FULL_WEB_ACCESS);
+        let imported = policy_for(&state, &principal).await?.imported;
+        let granted = granted && !imported;
         out.push(PageOrigin {
             exists: principal_exists(&state, &principal).await?,
-            full_access: every_page || granted,
+            full_access: (every_page && !imported) || granted,
             granted,
             principal: key,
         });

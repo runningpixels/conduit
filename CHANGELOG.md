@@ -7,6 +7,40 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.0.0-rc.50] - 2026-12-23
+
+You can save an app as a file, send it to someone, and add one somebody sent
+you. An app from a file is held to what it says it needs.
+
+### Added
+
+- **Share an app as a file.** An app's ⋯ menu has Share app…, which saves it as
+  a `.conduitapp` file. It shows what the file will say the app can ask for,
+  and warns you if the page seems to contain a key or something personal. Your
+  data, answers, permissions and chats are never in the file.
+- **Add an app from a file.** Use Add app from file… on the Apps page, or drop
+  the file on the window. Before anything is added you see every site and
+  ability the app can ask for, and its source. Adding allows nothing: the app
+  still asks the first time it uses each one. On macOS you can share an app but
+  not add one from a file yet.
+
+### Security
+
+- **An app from a file can only reach the sites it declared.** Any other site
+  is blocked without asking, and it never gets any site or full web access,
+  even if you turned that on for every page. The same goes for its page in a
+  chat, except that there it may ask for one more site at a time.
+- **A chat that holds somebody else's app asks every time** before the model
+  runs a command, reads or changes files, opens a web page, uses the
+  clipboard, memory or a connector, or acts in the browser, even under Full
+  access. Text hidden in such a page could otherwise try to steer the model.
+  Web search doesn't ask.
+
+### Changed
+
+- This version updates your database. Once it has run, rc.49 and older can't
+  open the same profile.
+
 ## [1.0.0-rc.49] - 2026-12-21
 
 A saved app open in its own window can now show notifications, answer a

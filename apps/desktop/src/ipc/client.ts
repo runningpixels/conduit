@@ -10,6 +10,8 @@ import type {
   AddRemoteConnectorRequest,
   AppCategory,
   AppChangeTarget,
+  AppPackagePreview,
+  AppShareCheck,
   AppOsState,
   OsCapability,
   AppDetail,
@@ -2191,6 +2193,47 @@ export async function appOsRemoveTray(appId: string): Promise<void> {
  *  (`created`). */
 export async function appChangeTarget(id: string): Promise<AppChangeTarget> {
   return invokeCommand<AppChangeTarget>('app_change_target', { id });
+}
+
+// ── Shared apps (`.conduitapp` files) ─────────────────────────────────────
+
+/** What a file of this app would say, and anything in it worth a warning. */
+export async function checkAppShare(id: string): Promise<AppShareCheck> {
+  return invokeCommand<AppShareCheck>('check_app_share', { id });
+}
+
+/** Save the app as a file where the user picks. False when they cancelled. */
+export async function shareApp(
+  id: string,
+  author: string | null,
+  license: string | null,
+  dialog: { title: string; filter: string },
+): Promise<boolean> {
+  return invokeCommand<boolean>('share_app', {
+    id,
+    author,
+    license,
+    dialogTitle: dialog.title,
+    filterName: dialog.filter,
+  });
+}
+
+/** Let the user pick a `.conduitapp` file. Null when they cancelled. */
+export async function chooseAppPackage(dialog: { title: string; filter: string }): Promise<AppPackagePreview | null> {
+  return invokeCommand<AppPackagePreview | null>('choose_app_package', {
+    dialogTitle: dialog.title,
+    filterName: dialog.filter,
+  });
+}
+
+/** Read a `.conduitapp` file dropped on the window. */
+export async function readAppPackage(path: string): Promise<AppPackagePreview> {
+  return invokeCommand<AppPackagePreview>('read_app_package', { path });
+}
+
+/** Add the app the last preview showed. Nothing is granted. */
+export async function installAppPackage(token: string): Promise<AppSummary> {
+  return invokeCommand<AppSummary>('install_app_package', { token });
 }
 
 export async function deleteApp(id: string): Promise<void> {

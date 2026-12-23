@@ -48,6 +48,10 @@ export interface AppSettingsSite {
 export interface AppSettingsViewProps {
   appId: string;
   appName: string;
+  /** The app came from somebody's file. */
+  imported?: boolean;
+  /** Who that file says made it. */
+  author?: string;
   /** Sites the app may reach now, as the network hook reports them. */
   sites: AppSettingsSite[];
   siteLabel: (origin: string) => string;
@@ -145,6 +149,8 @@ function activityText(
 export function AppSettingsView({
   appId,
   appName,
+  imported = false,
+  author,
   sites,
   siteLabel,
   onRevokeSite,
@@ -265,6 +271,11 @@ export function AppSettingsView({
           </h2>
         </header>
 
+        {imported && (
+          <p className="app-settings-hint">
+            {author ? t('apps.settings.fromFileBy', { author }) : t('apps.settings.fromFile')}
+          </p>
+        )}
         {loadError && (
           <p className="app-settings-error" role="alert">
             {loadError}

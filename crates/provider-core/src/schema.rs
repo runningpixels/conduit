@@ -1708,8 +1708,8 @@ impl AppCategory {
     }
 }
 
-/// Where an app came from. Only `Saved` exists so far; starter apps and
-/// imported `.conduitapp` files come later.
+/// Where an app came from: a page in a chat, Conduit itself, or a
+/// `.conduitapp` file somebody else made.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(
@@ -2034,6 +2034,9 @@ pub struct AppSummary {
     /// The starter app this is a copy of, for apps added from Starter apps.
     #[ts(optional)]
     pub starter_id: Option<String>,
+    /// Where an imported app came from; absent for the user's own.
+    #[ts(optional)]
+    pub provenance: Option<AppProvenance>,
     #[ts(optional)]
     pub last_opened_at: Option<String>,
     pub created_at: String,
@@ -2608,6 +2611,113 @@ pub struct AppDetail {
     #[ts(flatten)]
     pub summary: AppSummary,
     pub html: String,
+}
+
+/// Where an imported app came from. Said by the file, not checked by anyone,
+/// except `package_hash`, which Conduit works out.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/app_provenance.ts"
+)]
+pub struct AppProvenance {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub author: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub license: Option<String>,
+    /// sha256 of the whole `.conduitapp` file, hex.
+    pub package_hash: String,
+    pub installed_at: String,
+}
+
+/// A site a shared app may contact, with the reason it gives.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/app_package_site.ts"
+)]
+pub struct AppPackageSite {
+    /// `https://host[:port]`.
+    pub origin: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub reason: Option<String>,
+}
+
+/// An ability a shared app may ask for (`storage`, `llm`, `notify`, ...),
+/// with the reason it gives.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/app_package_ability.ts"
+)]
+pub struct AppPackageAbility {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub reason: Option<String>,
+}
+
+/// What the install screen shows about a `.conduitapp` file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/app_package_preview.ts"
+)]
+pub struct AppPackagePreview {
+    /// Names the package Conduit is holding, for `install_app_package`: what
+    /// is installed is what was shown, even if the file changes meanwhile.
+    pub token: String,
+    pub name: String,
+    #[ts(optional)]
+    pub description: Option<String>,
+    #[ts(optional)]
+    pub icon: Option<String>,
+    pub category: AppCategory,
+    pub version: String,
+    #[ts(optional)]
+    pub author: Option<String>,
+    #[ts(optional)]
+    pub license: Option<String>,
+    pub sites: Vec<AppPackageSite>,
+    pub abilities: Vec<AppPackageAbility>,
+    /// Sites found in the page's code that it doesn't declare. Refused.
+    pub undeclared_sites: Vec<String>,
+    /// The page's source, for "View source".
+    pub html: String,
+}
+
+/// What the Share app dialog shows before a file is written.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/app_share_check.ts"
+)]
+pub struct AppShareCheck {
+    pub sites: Vec<AppPackageSite>,
+    pub abilities: Vec<AppPackageAbility>,
+    /// Sites in the page's code the file won't be allowed to reach.
+    pub undeclared_sites: Vec<String>,
+    /// The app was given every site or full web access here; a shared copy
+    /// never gets that.
+    pub broad_access: bool,
+    /// Text in the page that looks like a key or token, shortened.
+    pub secrets: Vec<String>,
+    /// Text in the page that looks personal: an email address, the home
+    /// folder or the account name.
+    pub personal: Vec<String>,
+    /// From the file this app came from, if it was itself imported.
+    #[ts(optional)]
+    pub author: Option<String>,
+    #[ts(optional)]
+    pub license: Option<String>,
 }
 
 /// Where to change an app: the chat and the page it is linked to.

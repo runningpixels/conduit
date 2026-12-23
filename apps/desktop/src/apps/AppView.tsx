@@ -29,7 +29,7 @@ import {
 } from '../workspace/ArtifactNetwork';
 import { OpenExternalLinkDialog } from '../workspace/OpenExternalLinkDialog';
 import { Menu } from '../workspace/Menu';
-import { ChatIcon, ChevronLeft, DownloadIcon, ExternalIcon, HistoryIcon, ModelIcon, MoreIcon, PencilIcon, RetryIcon, SettingsIcon, SlidersIcon, TrashIcon } from '../icons';
+import { ChatIcon, ChevronLeft, DownloadIcon, ExternalIcon, HistoryIcon, ModelIcon, MoreIcon, PencilIcon, RetryIcon, SettingsIcon, ShareIcon, SlidersIcon, TrashIcon } from '../icons';
 import {
   appInstallStatus,
   appPrincipal,
@@ -51,6 +51,7 @@ import { AppSettingsView } from './AppSettingsView';
 import { clearPageSiteData } from '../artifacts/pageSiteData';
 import { useAppChanged } from './appEvents';
 import { InstallAppDialog, installedMessageKey } from './InstallAppDialog';
+import { ShareAppDialog, canShareApp } from './ShareAppDialog';
 
 export interface AppViewProps {
   appId: string;
@@ -128,6 +129,8 @@ export function AppView({
   const [install, setInstall] = useState<AppInstallStatus | null>(null);
   const [installRevision, setInstallRevision] = useState(0);
   const [installDialogOpen, setInstallDialogOpen] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const closeShare = useCallback(() => setSharing(false), []);
   useAppChanged((event) => {
     if (event.id === appId) setInstallRevision((r) => r + 1);
   });
@@ -592,6 +595,20 @@ export function AppView({
               </button>
             )}
             <div className="menu-sep" role="separator" />
+            {canShareApp(summary) && (
+              <button
+                type="button"
+                className="menu-item"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setSharing(true);
+                }}
+              >
+                <ShareIcon />
+                {t('apps.menu.share')}
+              </button>
+            )}
             <button
               type="button"
               className="menu-item"
@@ -672,6 +689,8 @@ export function AppView({
         <AppSettingsView
           appId={summary.id}
           appName={summary.name}
+          imported={summary.origin === 'imported'}
+          author={summary.provenance?.author}
           sites={[
             ...(network.state?.always ?? []).map((origin) => ({ origin, scope: 'page' as const })),
             ...(network.state?.session ?? [])
@@ -803,6 +822,14 @@ export function AppView({
         cancelLabel={t('common.actions.cancel')}
         onCancel={() => setSiteDataConfirmOpen(false)}
         onConfirm={() => void handleClearSiteData()}
+      />
+      <ShareAppDialog
+        app={sharing ? summary : null}
+        onClose={closeShare}
+        onShared={(shared) => {
+          setSharing(false);
+          onStatus?.(t('apps.share.done', { name: shared.name }));
+        }}
       />
       <InstallAppDialog
         app={installDialogOpen ? summary : null}

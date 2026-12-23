@@ -11,7 +11,7 @@ use conduit_desktop::db::repository::{
     artifacts::{self, ArtifactContent},
     conversations, page_llm, page_policy, page_storage,
 };
-use conduit_desktop::starter_apps;
+use conduit_desktop::{app_package, starter_apps};
 use provider_core::schema::{AppCategory, AppInput, AppInputKind, AppOrigin};
 use serde_json::{json, Map};
 
@@ -1217,4 +1217,131 @@ async fn changing_or_saving_again_does_not_lift_an_imported_apps_limits() {
     assert!(granted(&pool, &page).await.is_empty());
     let policy = page_policy::for_page(&pool, &enc, &page).await.unwrap();
     assert!(policy.imported && !policy.permits("full"));
+}
+
+// ── Shared apps (`.conduitapp`) ──────────────────────────────────────────
+
+const SHARED_PAGE: &str = "<!doctype html><title>Quotes</title>\
+<meta name=\"conduit-network\" content=\"api.example.com — quotes\">\
+<meta name=\"conduit-capability\" content=\"storage; llm — summaries\"><p>hi</p>";
+
+/// Save `SHARED_PAGE` as an app, use it a little, and pack it.
+async fn packed(pool: &sqlx::SqlitePool, dir: &std::path::Path) -> Vec<u8> {
+    let enc = common::setup_encryption();
+    let conv = conversations::create(pool, None).await.unwrap();
+    let art = html_artifact(pool, dir, &conv.id, SHARED_PAGE).await;
+    let caps = apps::validate_capabilities(&["storage".into(), "llm".into()]).unwrap();
+    let hosts = vec![API.to_string()];
+    let app = apps::save_from_artifact(
+        pool,
+        dir,
+        &enc,
+        &art,
+        meta("Quotes"),
+        hosts,
+        caps,
+        vec![],
+        &[],
+    )
+    .await
+    .unwrap();
+    let me = Principal::app(&app.id);
+    page_storage::set(pool, &enc, &me, "diary", &json!("private words"))
+        .await
+        .unwrap();
+    grants::grant(pool, &me, API).await.unwrap();
+    grants::grant(pool, &me, "https://added.example.com")
+        .await
+        .unwrap();
+    grants::grant(pool, &me, "*").await.unwrap();
+    let (mut package, broad) = conduit_desktop::commands::package_of(pool, &enc, &app.id)
+        .await
+        .unwrap();
+    assert!(broad);
+    let sites: Vec<_> = package.sites.iter().map(|s| s.origin.as_str()).collect();
+    assert_eq!(sites, [API, "https://added.example.com"]);
+    package.author = Some("Ana".into());
+    app_package::write(&package).unwrap()
+}
+
+#[tokio::test]
+async fn a_shared_app_arrives_with_its_page_and_nothing_else() {
+    let dir = tempfile::tempdir().unwrap();
+    let enc = common::setup_encryption();
+    let bytes = packed(&common::setup_pool().await, dir.path()).await;
+
+    // On somebody else's computer.
+    let pool = common::setup_pool().await;
+    let package = app_package::read(&bytes).unwrap();
+    let app = apps::install_package(&pool, &enc, &package).await.unwrap();
+    assert_eq!(app.origin, AppOrigin::Imported);
+    assert_eq!(app.name, "Quotes");
+    assert!(app.storage && app.llm);
+    let from = app.provenance.clone().unwrap();
+    assert_eq!(from.author.as_deref(), Some("Ana"));
+    assert_eq!(from.package_hash, package.hash);
+    let me = Principal::app(&app.id);
+    assert!(grants::list(&pool, Some(&me)).await.unwrap().is_empty());
+    assert!(page_storage::entries(&pool, &me).await.unwrap().is_empty());
+    let policy = page_policy::for_page(&pool, &enc, &me).await.unwrap();
+    assert!(policy.permits(API) && !policy.permits(EVIL) && !policy.permits("*"));
+
+    // The same file again is another app, never a replacement.
+    let twin = apps::install_package(&pool, &enc, &package).await.unwrap();
+    assert_ne!(twin.id, app.id);
+    assert_eq!(apps::list(&pool, &enc).await.unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn a_strangers_page_stays_marked_after_its_app_is_deleted() {
+    let dir = tempfile::tempdir().unwrap();
+    let enc = common::setup_encryption();
+    let bytes = packed(&common::setup_pool().await, dir.path()).await;
+    let pool = common::setup_pool().await;
+    let package = app_package::read(&bytes).unwrap();
+    let app = apps::install_package(&pool, &enc, &package).await.unwrap();
+    let target = apps::change_target(&pool, dir.path(), &enc, &app.id)
+        .await
+        .unwrap();
+    apps::delete(&pool, &app.id).await.unwrap();
+    assert!(page_policy::is_imported_page(&pool, &target.artifact_id)
+        .await
+        .unwrap());
+
+    // A page the model makes in that chat may hold the same code.
+    let copy = html_artifact(&pool, dir.path(), &target.conversation_id, PAGE_V1).await;
+    assert!(page_policy::is_imported_page(&pool, &copy).await.unwrap());
+    let caps = DeclaredCapabilities::default();
+    let saved = apps::save_from_artifact(
+        &pool,
+        dir.path(),
+        &enc,
+        &copy,
+        meta("Mine"),
+        vec![],
+        caps,
+        vec![],
+        &[],
+    )
+    .await
+    .unwrap();
+    assert_eq!(saved.origin, AppOrigin::Imported);
+
+    // Another chat is unaffected.
+    let other = conversations::create(&pool, None).await.unwrap();
+    let own = html_artifact(&pool, dir.path(), &other.id, PAGE_V1).await;
+    assert!(!page_policy::is_imported_page(&pool, &own).await.unwrap());
+}
+
+#[tokio::test]
+async fn an_untouched_starter_app_isnt_shared() {
+    let pool = common::setup_pool().await;
+    let enc = common::setup_encryption();
+    let starter = &starter_apps::STARTER_APPS[0];
+    let app = apps::install_starter(&pool, &enc, starter, meta("Starter"))
+        .await
+        .unwrap();
+    assert!(conduit_desktop::commands::package_of(&pool, &enc, &app.id)
+        .await
+        .is_err());
 }

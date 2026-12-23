@@ -9,13 +9,14 @@ use std::path::Path;
 use provider_core::app_inputs;
 use provider_core::schema::{
     AppCapabilities, AppCategory, AppChangeTarget, AppCreatedWith, AppDetail, AppInput, AppLlm,
-    AppManifest, AppNetwork, AppOrigin, AppStorage, AppSummary, OsCapability,
+    AppManifest, AppNetwork, AppOrigin, AppProvenance, AppStorage, AppSummary, OsCapability,
 };
 use sha2::{Digest, Sha256};
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
 use crate::{
+    app_package::Package,
     db::{
         repository::{
             app_inputs as app_inputs_repo,
@@ -168,7 +169,7 @@ impl AppMeta {
     }
 }
 
-fn sha256_hex(bytes: &[u8]) -> String {
+pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
     let mut hasher = Sha256::new();
     hasher.update(bytes);
     hasher
@@ -285,6 +286,11 @@ fn decode_manifest(enc: &Encryption, stored: &str) -> Result<AppManifest, DbErro
         .map_err(|e| DbError::Query(format!("decode app manifest: {e}")))
 }
 
+fn decode_provenance(enc: &Encryption, stored: &str) -> Result<AppProvenance, DbError> {
+    serde_json::from_str(&enc.decrypt(stored)?)
+        .map_err(|e| DbError::Query(format!("decode app provenance: {e}")))
+}
+
 /// Save an HTML artifact as a new app.
 ///
 /// `declared_hosts` are the origins the page declares (read by the renderer
@@ -382,40 +388,41 @@ pub async fn save_from_artifact(
         .ok_or_else(|| invalid("The app wasn't saved."))
 }
 
-/// Columns every read selects, plus the source artifact's current hash and
-/// this app's stored input values (for `inputs_missing`; a LEFT JOIN rather
-/// than a second query per row). Whether the source changed is worked out
-/// here, in one column: sqlx reads tuples of at most 16.
+/// Columns every read selects, plus whether the source artifact changed since
+/// and this app's stored input values (for `inputs_missing`; a LEFT JOIN rather
+/// than a second query per row).
 const SELECT: &str = "SELECT p.id, p.name, p.description, p.icon, p.category, p.version, \
         p.origin, p.manifest_json, p.source_artifact_id, \
-        COALESCE(a.content_hash <> p.content_hash, 0), \
-        p.last_opened_at, p.created_at, p.updated_at, p.starter_id, i.values_json, \
-        p.prev_version \
+        COALESCE(a.content_hash <> p.content_hash, 0) AS source_changed, \
+        p.last_opened_at, p.created_at, p.updated_at, p.starter_id, \
+        i.values_json AS input_values_json, p.prev_version AS previous_version, \
+        p.provenance_json \
      FROM apps p LEFT JOIN artifacts a ON a.id = p.source_artifact_id \
      LEFT JOIN app_inputs i ON i.app_id = p.id";
 
-#[allow(clippy::type_complexity)]
-type AppRow = (
-    String,
-    String,
-    Option<String>,
-    Option<String>,
-    String,
-    String,
-    String,
-    String,
-    Option<String>,
-    bool,
-    Option<String>,
-    String,
-    String,
-    Option<String>,
-    Option<String>,
-    Option<String>,
-);
+#[derive(sqlx::FromRow)]
+struct AppRow {
+    id: String,
+    name: String,
+    description: Option<String>,
+    icon: Option<String>,
+    category: String,
+    version: String,
+    origin: String,
+    manifest_json: String,
+    source_artifact_id: Option<String>,
+    source_changed: bool,
+    last_opened_at: Option<String>,
+    created_at: String,
+    updated_at: String,
+    starter_id: Option<String>,
+    input_values_json: Option<String>,
+    previous_version: Option<String>,
+    provenance_json: Option<String>,
+}
 
 fn summary_from_row(enc: &Encryption, row: AppRow) -> Result<AppSummary, DbError> {
-    let (
+    let AppRow {
         id,
         name,
         description,
@@ -432,7 +439,11 @@ fn summary_from_row(enc: &Encryption, row: AppRow) -> Result<AppSummary, DbError
         starter_id,
         input_values_json,
         previous_version,
-    ) = row;
+        provenance_json,
+    } = row;
+    let provenance = provenance_json
+        .map(|stored| decode_provenance(enc, &stored))
+        .transpose()?;
     let manifest = decode_manifest(enc, &manifest_json)?;
     let stored_input_values: serde_json::Map<String, serde_json::Value> = match input_values_json {
         Some(stored) => match serde_json::from_str(&enc.decrypt(&stored)?) {
@@ -464,6 +475,7 @@ fn summary_from_row(enc: &Encryption, row: AppRow) -> Result<AppSummary, DbError
         source_artifact_id,
         previous_version,
         starter_id,
+        provenance,
         last_opened_at,
         created_at,
         updated_at,
@@ -859,8 +871,11 @@ pub async fn change_target(
             .await
             .map_err(DbError::from)?;
     }
-    // An imported app's page in the chat asks for itself.
-    if summary.origin != AppOrigin::Imported {
+    // An imported app's page in the chat asks for itself, and stays marked as a
+    // stranger's code even if the app is deleted.
+    if summary.origin == AppOrigin::Imported {
+        artifacts::mark_imported(pool, &artifact.id).await?;
+    } else {
         for grant in grants::list(pool, Some(&app)).await? {
             grants::grant(pool, &page, &grant.host).await?;
         }
@@ -944,6 +959,69 @@ pub async fn install_starter(
     get_summary(pool, enc, &id)
         .await?
         .ok_or_else(|| invalid("The app wasn't added."))
+}
+
+/// Add an app from a `.conduitapp` file. It always gets a new id, so a file
+/// can't replace an app, and nothing is granted: its sites and abilities ask
+/// on first use, held to the manifest (`page_policy`).
+pub async fn install_package(
+    pool: &SqlitePool,
+    enc: &Encryption,
+    package: &Package,
+) -> Result<AppSummary, DbError> {
+    let id = Uuid::new_v4().to_string();
+    let now = now_iso8601();
+    let manifest = manifest_from(
+        &id,
+        &package.meta,
+        &package.version,
+        sorted_hosts(package.sites.iter().map(|s| s.origin.clone())),
+        package.capabilities(),
+        package.inputs.clone(),
+        false,
+    );
+    let provenance = AppProvenance {
+        author: package.author.clone(),
+        license: package.license.clone(),
+        package_hash: package.hash.clone(),
+        installed_at: now.clone(),
+    };
+    let provenance = serde_json::to_string(&provenance)
+        .map_err(|e| DbError::Query(format!("encode app provenance: {e}")))?;
+    sqlx::query(
+        "INSERT INTO apps (id, name, description, icon, category, version, source_artifact_id, \
+                           origin, manifest_json, payload, content_hash, created_at, updated_at, \
+                           provenance_json) \
+         VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)",
+    )
+    .bind(&id)
+    .bind(&package.meta.name)
+    .bind(&package.meta.description)
+    .bind(&package.meta.icon)
+    .bind(package.meta.category.as_str())
+    .bind(&package.version)
+    .bind(AppOrigin::Imported.as_str())
+    .bind(encode_manifest(enc, &manifest)?)
+    .bind(enc.encrypt(&package.html)?)
+    .bind(sha256_hex(package.html.as_bytes()))
+    .bind(&now)
+    .bind(&now)
+    .bind(enc.encrypt(&provenance)?)
+    .execute(pool)
+    .await?;
+    get_summary(pool, enc, &id)
+        .await?
+        .ok_or_else(|| invalid("The app wasn't added."))
+}
+
+/// An app's page, without stamping it as opened.
+pub async fn page_html(pool: &SqlitePool, enc: &Encryption, id: &str) -> Result<String, DbError> {
+    let row: Option<(String,)> = sqlx::query_as("SELECT payload FROM apps WHERE id = ?")
+        .bind(id)
+        .fetch_optional(pool)
+        .await?;
+    let (payload,) = row.ok_or_else(|| invalid("That app no longer exists."))?;
+    enc.decrypt(&payload)
 }
 
 /// Delete an app, its grants (every capability — `net`, `llm`, ...), its

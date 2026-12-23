@@ -209,10 +209,7 @@ mod tests {
     /// trigger that replaces the old foreign key still clears them.
     #[tokio::test]
     async fn existing_artifact_grants_survive_the_move_to_principals() {
-        use crate::db::{
-            migrations::MIGRATOR,
-            repository::{artifacts, conversations},
-        };
+        use crate::db::{migrations::MIGRATOR, repository::conversations};
         use sqlx::migrate::Migrator;
         use std::borrow::Cow;
 
@@ -233,20 +230,28 @@ mod tests {
         };
         before.run(&pool).await.unwrap();
         let conv = conversations::create(&pool, None).await.unwrap();
-        let art = artifacts::create(&pool, &conv.id, "html", Some("Weather"), None)
-            .await
-            .unwrap();
+        // By hand: `artifacts::create` writes columns later migrations add.
+        let art_id = "weather-page";
+        sqlx::query(
+            "INSERT INTO artifacts (id, conversation_id, kind, title, created_at) \
+             VALUES (?, ?, 'html', 'Weather', '2026-09-01T00:00:00Z')",
+        )
+        .bind(art_id)
+        .bind(&conv.id)
+        .execute(&pool)
+        .await
+        .unwrap();
         sqlx::query(
             "INSERT INTO artifact_network_grants (artifact_id, host, created_at, last_used_at)              VALUES (?, 'https://api.open-meteo.com', '2026-09-01T00:00:00Z', '2026-09-02T00:00:00Z')",
         )
-        .bind(&art.id)
+        .bind(art_id)
         .execute(&pool)
         .await
         .unwrap();
 
         MIGRATOR.run(&pool).await.unwrap();
 
-        let page = Principal::artifact(&art.id);
+        let page = Principal::artifact(art_id);
         let listed = super::list(&pool, Some(&page)).await.unwrap();
         assert_eq!(listed.len(), 1);
         assert_eq!(listed[0].host, "https://api.open-meteo.com");
@@ -258,7 +263,7 @@ mod tests {
         assert_eq!(listed[0].title.as_deref(), Some("Weather"));
 
         sqlx::query("DELETE FROM artifacts WHERE id = ?")
-            .bind(&art.id)
+            .bind(art_id)
             .execute(&pool)
             .await
             .unwrap();

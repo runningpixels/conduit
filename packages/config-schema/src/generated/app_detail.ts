@@ -2,6 +2,7 @@
 import type { AppCategory } from "./app_category";
 import type { AppInput } from "./app_input";
 import type { AppOrigin } from "./app_origin";
+import type { AppProvenance } from "./app_provenance";
 
 /**
  * An app with its page, for opening it.
@@ -32,7 +33,11 @@ previousVersion?: string,
 /**
  * The starter app this is a copy of, for apps added from Starter apps.
  */
-starterId?: string, lastOpenedAt?: string, createdAt: string, updatedAt: string, 
+starterId?: string, 
+/**
+ * Where an imported app came from; absent for the user's own.
+ */
+provenance?: AppProvenance, lastOpenedAt?: string, createdAt: string, updatedAt: string, 
 /**
  * Launch inputs the app declares, from the manifest (ADR-013).
  */

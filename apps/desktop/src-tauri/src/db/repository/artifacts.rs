@@ -113,8 +113,19 @@ pub enum FileState {
     NoFileContent,
 }
 
+/// Mark an artifact as holding an imported app's code, which limits what it may
+/// be allowed (`page_policy`). Never taken off again.
+pub async fn mark_imported(pool: &SqlitePool, artifact_id: &str) -> Result<(), DbError> {
+    sqlx::query("UPDATE artifacts SET imported = 1 WHERE id = ?")
+        .bind(artifact_id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
 /// Create an artifact row with no payload. Use [`set_content`] to write the
-/// payload.
+/// payload. In a chat that holds an imported app's page the new one is marked
+/// imported too: the model may have copied that code into it.
 pub async fn create(
     pool: &SqlitePool,
     conversation_id: &str,
@@ -130,8 +141,9 @@ pub async fn create(
         .map(|s| s.to_string());
     sqlx::query(
         "INSERT INTO artifacts \
-         (id, conversation_id, kind, title, source_message_id, created_at) \
-         VALUES (?, ?, ?, ?, ?, ?)",
+         (id, conversation_id, kind, title, source_message_id, created_at, imported) \
+         VALUES (?, ?, ?, ?, ?, ?, \
+                 EXISTS(SELECT 1 FROM artifacts WHERE conversation_id = ? AND imported = 1))",
     )
     .bind(&id)
     .bind(conversation_id)
@@ -139,6 +151,7 @@ pub async fn create(
     .bind(&title)
     .bind(source_message_id)
     .bind(&now)
+    .bind(conversation_id)
     .execute(pool)
     .await?;
 

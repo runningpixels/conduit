@@ -109,11 +109,15 @@ pub async fn for_page(
     }
 }
 
-/// Whether an artifact is the page an imported app is changed in.
+/// Whether an artifact holds an imported app's code: marked as such (which
+/// outlives the app), or the page an imported app is linked to.
 pub async fn is_imported_page(pool: &SqlitePool, artifact_id: &str) -> Result<bool, DbError> {
     let row: Option<(i64,)> = sqlx::query_as(
-        "SELECT 1 FROM apps WHERE source_artifact_id = ? AND origin = 'imported' LIMIT 1",
+        "SELECT 1 FROM artifacts WHERE id = ? AND imported = 1 \
+         UNION ALL \
+         SELECT 1 FROM apps WHERE source_artifact_id = ? AND origin = 'imported' LIMIT 1",
     )
+    .bind(artifact_id)
     .bind(artifact_id)
     .fetch_optional(pool)
     .await?;

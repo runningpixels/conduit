@@ -168,8 +168,10 @@ import { useRunningAgentCalls } from './agents/runningAgentCalls';
 import { announceAgentCall, isWatchingAgentCall } from './agents/agentCallNotices';
 import type { AgentCallChange } from './ipc/contracts';
 import { InboxPage } from './pages/InboxPage';
-import type { AppChangeTarget, AppSummary, StarterAppInfo } from './ipc/contracts';
+import type { AppChangeTarget, AppPackagePreview, AppSummary, StarterAppInfo } from './ipc/contracts';
 import { AppDetailsDialog, type AppDetailsTarget } from './apps/AppDetailsDialog';
+import { AddAppPackageDialog } from './apps/AddAppPackageDialog';
+import { packageErrorText } from './apps/appPackage';
 import { withLocalStarterNames } from './apps/starterNames';
 import { updateAppFromSource } from './apps/updateFromSource';
 import {
@@ -180,7 +182,9 @@ import {
   exportDeckPptx,
   installStarterApp,
   appChangeTarget,
+  chooseAppPackage,
   listApps,
+  readAppPackage,
   listStarterApps,
   exportDiagnostics,
   forkConversation,
@@ -457,6 +461,27 @@ export default function App() {
   const [savedApps, setSavedApps] = useState<AppSummary[]>([]);
   const [appDetailsTarget, setAppDetailsTarget] = useState<AppDetailsTarget | null>(null);
   const [starterApps, setStarterApps] = useState<StarterAppInfo[]>([]);
+  // A shared app (`.conduitapp`) being looked at before it is added.
+  const [appPackage, setAppPackage] = useState<AppPackagePreview | null>(null);
+  const closeAppPackage = useCallback(() => setAppPackage(null), []);
+  const showAppPackage = useCallback(
+    async (read: () => Promise<AppPackagePreview | null>) => {
+      try {
+        const preview = await read();
+        if (preview) setAppPackage(preview);
+      } catch (e) {
+        setStatus(makeStatus(packageErrorText(e, t), 'error'));
+      }
+    },
+    [t],
+  );
+  const addAppFromFile = useCallback(
+    () =>
+      void showAppPackage(() =>
+        chooseAppPackage({ title: t('apps.page.addFromFile'), filter: t('apps.package.fileType') }),
+      ),
+    [showAppPackage, t],
+  );
   const refreshSavedApps = useCallback(async () => {
     try {
       const [apps, starters] = await Promise.all([listApps(), listStarterApps()]);
@@ -3693,6 +3718,7 @@ export default function App() {
     // shows a chat -- one anywhere over the chat column (the thread too).
     (paths) => chatViewRef.current?.handleComposerDrop(paths),
     destination === 'chats' && activeConversationId != null,
+    (path) => void showAppPackage(() => readAppPackage(path)),
   );
   const rememberSettingsSection = useCallback((section: SettingsSection) => {
     lastSettingsSectionRef.current = section;
@@ -4625,6 +4651,7 @@ export default function App() {
                 onAppsChanged={() => void refreshSavedApps()}
                 starters={starterApps}
                 onAddStarter={(starter) => void addStarterApp(starter)}
+                onAddFromFile={addAppFromFile}
                 onStatus={setStatusMessage}
                 onChangeApp={(app) => void changeApp(app)}
               />
@@ -4930,6 +4957,17 @@ export default function App() {
                 ? install.error
                 : t('apps.status.saved', { name: app.name }),
           );
+        }}
+      />
+
+      <AddAppPackageDialog
+        preview={appPackage}
+        onClose={closeAppPackage}
+        onAdded={(app) => {
+          setAppPackage(null);
+          void refreshSavedApps();
+          setStatusMessage(t('apps.status.added', { name: app.name }));
+          openSavedApp(app.id);
         }}
       />
 

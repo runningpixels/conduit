@@ -2,6 +2,16 @@ import type {
   AccentOverride,
   AppCategory,
   AppChangeTarget,
+
+  AppPackageAbility,
+
+  AppPackagePreview,
+
+  AppPackageSite,
+
+  AppProvenance,
+
+  AppShareCheck,
   AppOsPermissionState,
   AppOsState,
   OsCapability,
@@ -243,6 +253,16 @@ export type {
   AccentOverride,
   AppCategory,
   AppChangeTarget,
+
+  AppPackageAbility,
+
+  AppPackagePreview,
+
+  AppPackageSite,
+
+  AppProvenance,
+
+  AppShareCheck,
   AppOsPermissionState,
   AppOsState,
   OsCapability,

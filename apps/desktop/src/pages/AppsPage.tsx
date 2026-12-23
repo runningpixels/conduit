@@ -36,6 +36,8 @@ export interface AppsPageProps {
   /** Ready-made apps bundled with Conduit. */
   starters?: readonly StarterAppInfo[];
   onAddStarter?: (starter: StarterAppInfo) => void;
+  /** "Add app from file…": pick a `.conduitapp` file. */
+  onAddFromFile?: () => void;
   onStatus?: (message: string) => void;
   /** "Change app": open the chat holding the app's page. */
   onChangeApp?: (app: AppSummary) => void;
@@ -51,6 +53,7 @@ export function AppsPage({
   onAppsChanged,
   starters = [],
   onAddStarter,
+  onAddFromFile,
   onStatus,
   onChangeApp,
 }: AppsPageProps) {
@@ -191,7 +194,19 @@ export function AppsPage({
   }
 
   return (
-    <PageFrame destination="manage" title={t('apps.page.title')} subtitle={t('apps.page.subtitle')} className="apps-page">
+    <PageFrame
+      destination="manage"
+      title={t('apps.page.title')}
+      subtitle={t('apps.page.subtitle')}
+      className="apps-page"
+      actions={
+        onAddFromFile && (
+          <button type="button" className="btn" onClick={onAddFromFile}>
+            {t('apps.page.addFromFile')}
+          </button>
+        )
+      }
+    >
       {loadError && (
         <p className="apps-error" role="alert">
           {loadError}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { appPackagePath } from '../apps/appPackage';
 
 /**
  * Extensions the knowledge base can read. Mirrors `PICKER_EXTENSIONS` in
@@ -53,7 +54,14 @@ export function routeNativeDrop(
   attaches: boolean,
   onDrop: (paths: string[]) => void,
   onComposerDrop?: (paths: string[]) => void,
+  onAppPackage?: (path: string) => void,
 ): void {
+  // A shared app is for adding, wherever it lands.
+  const appPackage = onAppPackage && appPackagePath(paths);
+  if (appPackage) {
+    onAppPackage(appPackage);
+    return;
+  }
   if (attaches) {
     if (paths.length > 0) onComposerDrop?.(paths);
     return;
@@ -86,6 +94,7 @@ export function useKnowledgeDrop(
   onDrop: (paths: string[]) => void,
   onComposerDrop?: (paths: string[]) => void,
   chatAttaches = false,
+  onAppPackage?: (path: string) => void,
 ): { hovering: boolean; attachHovering: boolean } {
   const [hovering, setHovering] = useState(false);
   const [attachHovering, setAttachHovering] = useState(false);
@@ -95,6 +104,8 @@ export function useKnowledgeDrop(
   onDropRef.current = onDrop;
   const onComposerDropRef = useRef(onComposerDrop);
   onComposerDropRef.current = onComposerDrop;
+  const onAppPackageRef = useRef(onAppPackage);
+  onAppPackageRef.current = onAppPackage;
 
   useEffect(() => {
     // Not in Tauri (vitest, `pnpm dev:web`): there is no native window to listen to.
@@ -119,7 +130,8 @@ export function useKnowledgeDrop(
           switch (payload.type) {
             case 'enter':
               readable = knowledgeDropPaths(payload.paths).length > 0;
-              anyFile = payload.paths.length > 0;
+              // A shared app does neither of the things the highlights promise.
+              anyFile = payload.paths.length > 0 && !appPackagePath(payload.paths);
               hover(payload.position);
               break;
             case 'over':
@@ -143,6 +155,7 @@ export function useKnowledgeDrop(
                 dropAttaches(dropZoneAt(payload.position), chatAttachesRef.current),
                 onDropRef.current,
                 onComposerDropRef.current,
+                onAppPackageRef.current,
               );
               break;
             }

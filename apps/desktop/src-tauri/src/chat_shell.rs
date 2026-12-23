@@ -11,6 +11,8 @@
 //! - the turn has read outside content (web pages, connector results): that
 //!   text may be telling the model what to run, and a sandboxed command can
 //!   still read your files;
+//! - the chat holds an app somebody else made (`imported_chat`), for the
+//!   same reason;
 //! - this computer has no sandbox yet (macOS, Linux), unless the command is
 //!   a plain read-only one ([`read_only`]);
 //! - a sandboxed run failed in a way that suggests the sandbox broke it, and
@@ -271,11 +273,13 @@ pub struct OutsideReads {
     pub web: u32,
     /// Connector tool results.
     pub connector: u32,
+    /// The chat holds an app somebody else made (`imported_chat`).
+    pub imported: bool,
 }
 
 impl OutsideReads {
     pub fn any(&self) -> bool {
-        self.web > 0 || self.connector > 0
+        self.imported || self.web > 0 || self.connector > 0
     }
 
     /// Count a tool the turn called, if it brings outside content in.
@@ -328,6 +332,9 @@ pub struct Ask<'a> {
 pub fn decide(ask: Ask<'_>) -> Decision {
     if let Some(word) = risky_word(ask.command) {
         return Decision::Ask(CommandAskReason::Risky { word });
+    }
+    if ask.outside.imported {
+        return Decision::Ask(CommandAskReason::ImportedApp);
     }
     if ask.outside.any() {
         return Decision::Ask(CommandAskReason::ReadOutside {
@@ -914,7 +921,8 @@ mod tests {
                 internet: false,
                 outside: OutsideReads {
                     web: 2,
-                    connector: 0
+                    connector: 0,
+                    imported: false,
                 },
                 rules: &rules,
             }),
@@ -940,6 +948,26 @@ mod tests {
     }
 
     #[test]
+    fn a_chat_with_somebody_elses_app_asks_under_full_access_and_with_a_rule() {
+        let outside = OutsideReads {
+            imported: true,
+            ..Default::default()
+        };
+        let rules = ["pnpm test".to_string()];
+        assert_eq!(
+            decide(Ask {
+                level: CommandLevel::Full,
+                command: "pnpm test",
+                internet: false,
+                outside,
+                rules: &rules,
+            }),
+            Decision::Ask(CommandAskReason::ImportedApp)
+        );
+        assert!(!runs_free(CommandLevel::Full, outside));
+    }
+
+    #[test]
     fn full_access_runs_free_but_risky_and_outside_content_still_ask() {
         assert_eq!(
             ask(CommandLevel::Full, "pnpm install"),
@@ -952,6 +980,7 @@ mod tests {
         let read = OutsideReads {
             web: 1,
             connector: 0,
+            imported: false,
         };
         assert!(matches!(
             decide(Ask {

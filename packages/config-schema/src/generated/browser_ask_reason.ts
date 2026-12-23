@@ -3,4 +3,4 @@
 /**
  * Why a browser action asks rather than going ahead.
  */
-export type BrowserAskReason = "submit" | "risky" | "newSite" | "download" | "signIn";
+export type BrowserAskReason = "submit" | "risky" | "newSite" | "importedApp" | "download" | "signIn";

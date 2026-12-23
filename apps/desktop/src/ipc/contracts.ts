@@ -1384,7 +1384,7 @@ export interface WorkflowAction {
 }
 
 /** Why a browser action asks (Rust `actions::BrowserAskReason`). */
-export type BrowserAskReason = 'submit' | 'risky' | 'newSite' | 'download' | 'signIn';
+export type BrowserAskReason = 'submit' | 'risky' | 'newSite' | 'importedApp' | 'download' | 'signIn';
 
 /** A click, typing or choice in the agent's browser waiting for the user (Rust `actions::BrowserRequest`). */
 export interface BrowserRequest {
@@ -1455,6 +1455,12 @@ export type CommandStreamEvent =
       requestId: string;
       toolCallId: string;
       request: import('@conduit/config-schema').CommandRequest;
+    }
+  | {
+      kind: 'toolApprovalRequested';
+      requestId: string;
+      toolCallId: string;
+      request: import('@conduit/config-schema').ToolApprovalRequest;
     }
   | { kind: 'commandOutput'; requestId: string; toolCallId: string; text: string }
   | {

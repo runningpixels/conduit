@@ -46,6 +46,7 @@ pub mod encryption;
 pub mod event_sink;
 pub mod first_run_examples;
 pub mod guard_proxy;
+pub mod imported_chat;
 pub mod knowledge;
 pub mod local_data;
 pub mod logo;

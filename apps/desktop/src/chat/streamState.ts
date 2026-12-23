@@ -7,7 +7,7 @@ import type {
   ProviderUsage,
   ToolCallStatus,
 } from '@conduit/config-schema';
-import type { ChangedFile, CommandRequest, UndoUnavailable } from '@conduit/config-schema';
+import type { ChangedFile, CommandRequest, ToolApprovalRequest, UndoUnavailable } from '@conduit/config-schema';
 import type { BrowserRequest, BrowserStreamEvent, CommandStreamEvent, SavedFile } from '../ipc/contracts';
 import { mergeProviderUsage } from '../lib/contextWindows';
 import {
@@ -97,6 +97,9 @@ export interface ToolCallState {
   /** A command the chat wants to run, waiting on Run / Don't run
    *  (`commandApprovalRequested`); cleared by `browserPromptResolved`. */
   commandApproval?: CommandRequest;
+  /** A tool waiting on Allow / Don't allow because the chat holds an app
+   *  somebody else made (`toolApprovalRequested`); cleared the same way. */
+  importedApproval?: ToolApprovalRequest;
   /** The last output of a running command (`commandOutput`), at most the last 64 KB. */
   commandOutput?: string;
   /** Whether the command ran (or would run) in the sandbox. */
@@ -116,7 +119,8 @@ export function toolCallAwaitsReader(tc: ToolCallState): boolean {
     (tc.sideEffecting && tc.consent === 'pending') ||
       tc.browserApproval ||
       tc.browserQuestion ||
-      tc.commandApproval,
+      tc.commandApproval ||
+      tc.importedApproval,
   );
 }
 
@@ -393,6 +397,7 @@ function settleUnfinishedToolCalls(
           browserApproval: undefined,
           browserQuestion: undefined,
           commandApproval: undefined,
+          importedApproval: undefined,
         }
       : tc,
   );
@@ -916,6 +921,7 @@ function reduceProviderEvent(
                 browserApproval: undefined,
                 browserQuestion: undefined,
                 commandApproval: undefined,
+                importedApproval: undefined,
                 browserPause: undefined,
               }
             : tc,
@@ -939,6 +945,7 @@ function isBrowserStreamEvent(event: { kind: string }): event is BrowserStreamEv
 function isCommandStreamEvent(event: { kind: string }): event is CommandStreamEvent {
   return (
     event.kind === 'commandApprovalRequested' ||
+    event.kind === 'toolApprovalRequested' ||
     event.kind === 'commandOutput' ||
     event.kind === 'commandFinished'
   );
@@ -957,6 +964,7 @@ function reduceCommandEvent(state: AssistantStreamState, event: CommandStreamEve
     if (event.kind === 'commandApprovalRequested') {
       return { ...tc, commandApproval: event.request, commandSandboxed: event.request.sandboxed };
     }
+    if (event.kind === 'toolApprovalRequested') return { ...tc, importedApproval: event.request };
     if (event.kind === 'commandFinished') {
       return {
         ...tc,
@@ -996,7 +1004,7 @@ function reduceBrowserEvent(state: AssistantStreamState, event: BrowserStreamEve
           },
         };
       case 'browserPromptResolved':
-        return { ...tc, browserApproval: undefined, browserQuestion: undefined, commandApproval: undefined };
+        return { ...tc, browserApproval: undefined, browserQuestion: undefined, commandApproval: undefined, importedApproval: undefined };
       case 'browserPausing':
         return {
           ...tc,

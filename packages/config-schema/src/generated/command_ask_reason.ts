@@ -11,4 +11,4 @@ web: number,
 /**
  * Connector tool results.
  */
-connector: number, } | { "code": "notSandboxed" } | { "code": "outsideSandbox" } | { "code": "needsInternet" };
+connector: number, } | { "code": "importedApp" } | { "code": "notSandboxed" } | { "code": "outsideSandbox" } | { "code": "needsInternet" };

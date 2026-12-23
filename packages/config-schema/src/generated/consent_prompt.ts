@@ -26,4 +26,9 @@ undeclared: boolean,
  * The tool's own description, as declared by the connector. Untrusted
  * display data — redacted/truncated upstream like `arguments`.
  */
-toolDescription: string, dataSummary: string, consentCopy?: string, };
+toolDescription: string, dataSummary: string, consentCopy?: string, 
+/**
+ * Every call asks here (the chat holds an app somebody else made), so
+ * remembering the answer isn't offered.
+ */
+everyTime?: boolean, };

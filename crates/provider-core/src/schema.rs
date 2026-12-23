@@ -597,6 +597,8 @@ pub enum CommandAskReason {
         /// Connector tool results.
         connector: u32,
     },
+    /// The chat holds an app somebody else made, whose text the model reads.
+    ImportedApp,
     /// This computer can't sandbox commands yet.
     NotSandboxed,
     /// It failed in the sandbox; running it outside is offered.
@@ -634,6 +636,21 @@ pub struct CommandRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub rule: Option<String>,
+}
+
+/// A tool call waiting for the user in a chat that holds an app somebody else
+/// made, as the card shows it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/tool_approval_request.ts"
+)]
+pub struct ToolApprovalRequest {
+    /// The tool, as the model calls it ("web_fetch").
+    pub tool: String,
+    /// Its arguments, one per line.
+    pub detail: String,
 }
 
 /// How a turn changed a file in the chat's folder.
@@ -1288,6 +1305,14 @@ pub enum ProviderEvent {
         tool_call_id: String,
         request: Box<CommandRequest>,
     },
+    /// A tool that needs no approval elsewhere, in a chat that holds an app
+    /// somebody else made: the card on the tool row. Answered with
+    /// `answer_command`, resolved with `BrowserPromptResolved`.
+    ToolApprovalRequested {
+        request_id: String,
+        tool_call_id: String,
+        request: ToolApprovalRequest,
+    },
     /// Output from the running command on `tool_call_id`, as it arrives. Not
     /// saved to the turn's log ([`ProviderEvent::CommandFinished`] is).
     CommandOutput {
@@ -1359,6 +1384,8 @@ pub enum BrowserAskReason {
     Risky,
     /// The first action on a site that isn't in the site list.
     NewSite,
+    /// The chat holds an app somebody else made, so every action asks.
+    ImportedApp,
     /// A page started a download (`action` is `download`).
     Download,
     /// The agent asks to use a saved sign-in (`action` is `sign_in`; the
@@ -3668,6 +3695,11 @@ pub struct ConsentPrompt {
     pub data_summary: String,
     #[ts(optional)]
     pub consent_copy: Option<String>,
+    /// Every call asks here (the chat holds an app somebody else made), so
+    /// remembering the answer isn't offered.
+    #[serde(default)]
+    #[ts(as = "Option<bool>", optional)]
+    pub every_time: bool,
 }
 
 /// Streamed runtime events for a connector lifecycle / tool execution, sent

@@ -48,6 +48,8 @@ pub struct PendingConsentMeta {
     pub conversation_id: Option<String>,
     /// Live classification — Sensitive must never be remembered.
     pub permission_level: PermissionLevel,
+    /// Asked in a chat where every call asks: nor may this answer be.
+    pub every_time: bool,
 }
 
 pub type PendingConsentMetas = Arc<StdMutex<HashMap<String, PendingConsentMeta>>>;
@@ -121,6 +123,7 @@ pub fn build_prompt_with_def(
         tool_description: tool.description.clone(),
         data_summary: summary,
         consent_copy: consent_copy.map(|s| s.to_string()),
+        every_time: false,
     }
 }
 
@@ -130,6 +133,9 @@ pub fn build_prompt_with_def(
 ///
 /// When `remembered` is true and the live level is not Sensitive, Auto is
 /// returned even for SideEffectful tools (approval memory, t1-2 M3).
+///
+/// `every_time` asks for every tool, also one that only reads, whatever is
+/// remembered (`imported_chat`).
 #[allow(clippy::too_many_arguments)]
 pub async fn request_consent(
     active: &Arc<ActiveConnector>,
@@ -142,17 +148,18 @@ pub async fn request_consent(
     arguments: &serde_json::Value,
     conversation_id: Option<&str>,
     remembered: bool,
+    every_time: bool,
 ) -> Result<ConsentRequirement, McpError> {
     let tool = classify_live(active, tool_name).await?;
     let decision = classify(&tool);
     let level = decision.level;
     // Sensitive is never auto-from-memory.
-    let skip_prompt = remembered && !matches!(level, PermissionLevel::Sensitive);
+    let skip_prompt = !every_time && remembered && !matches!(level, PermissionLevel::Sensitive);
     match decision.required {
-        ConsentKind::Auto => Ok(ConsentRequirement::Auto { level }),
+        ConsentKind::Auto if !every_time => Ok(ConsentRequirement::Auto { level }),
         ConsentKind::Prompt if skip_prompt => Ok(ConsentRequirement::Auto { level }),
-        ConsentKind::Prompt => {
-            let prompt = build_prompt_with_def(
+        ConsentKind::Auto | ConsentKind::Prompt => {
+            let mut prompt = build_prompt_with_def(
                 &definition.name,
                 definition.consent_copy.as_deref(),
                 &version.id,
@@ -160,6 +167,7 @@ pub async fn request_consent(
                 &tool,
                 arguments,
             );
+            prompt.every_time = every_time;
             let (tx, rx) = oneshot::channel();
             if let Ok(mut g) = pending.lock() {
                 g.insert(tool_call_id.to_string(), tx);
@@ -172,6 +180,7 @@ pub async fn request_consent(
                         tool_name: tool_name.to_string(),
                         conversation_id: conversation_id.map(|s| s.to_string()),
                         permission_level: level,
+                        every_time,
                     },
                 );
             }
@@ -335,6 +344,7 @@ mod tests {
                     tool_name: "post".into(),
                     conversation_id: Some(conversation.into()),
                     permission_level: PermissionLevel::SideEffectful,
+                    every_time: false,
                 },
             );
             receivers.push(rx);

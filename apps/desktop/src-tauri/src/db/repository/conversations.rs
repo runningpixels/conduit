@@ -1012,6 +1012,40 @@ pub async fn remove_last_assistant_turn(
     Ok(turn_id)
 }
 
+/// Metadata mark of a chat that holds an imported app's code without holding
+/// its page: a branch of such a chat, or an agent working for one.
+const IMPORTED_KEY: &str = "$.holdsImported";
+
+/// Whether a chat holds an imported app's code: one of its pages does, or it
+/// was marked ([`mark_holds_imported`]).
+pub async fn holds_imported(pool: &SqlitePool, id: &str) -> Result<bool, DbError> {
+    let held: i64 = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM artifacts WHERE conversation_id = ?1 AND imported = 1) \
+             OR EXISTS(SELECT 1 FROM artifacts a JOIN apps ON apps.source_artifact_id = a.id \
+                       WHERE a.conversation_id = ?1 AND apps.origin = 'imported') \
+             OR EXISTS(SELECT 1 FROM conversations \
+                       WHERE id = ?1 AND json_extract(metadata, ?2) = 1)",
+    )
+    .bind(id)
+    .bind(IMPORTED_KEY)
+    .fetch_one(pool)
+    .await?;
+    Ok(held != 0)
+}
+
+/// Mark a chat as holding an imported app's code. Never taken off again.
+pub async fn mark_holds_imported(pool: &SqlitePool, id: &str) -> Result<(), DbError> {
+    sqlx::query(
+        "UPDATE conversations \
+         SET metadata = json_set(COALESCE(metadata, '{}'), ?, json('true')) WHERE id = ?",
+    )
+    .bind(IMPORTED_KEY)
+    .bind(id)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 /// Create a fork of a conversation up to a specific message.
 /// Copies the source conversation's messages up to and including
 /// `fork_point_message_id` into a new conversation with branch metadata.
@@ -1174,6 +1208,8 @@ pub(crate) async fn insert_fork(
             .bind(source_conversation_id)
             .fetch_one(pool)
             .await?;
+    // The pages stay behind, but what the model read of them is copied.
+    let imported = holds_imported(pool, source_conversation_id).await?;
 
     let mut tx = pool.begin().await?;
 
@@ -1203,6 +1239,17 @@ pub(crate) async fn insert_fork(
     .bind(&now)
     .execute(&mut *tx)
     .await?;
+
+    if imported {
+        sqlx::query(
+            "UPDATE conversations \
+             SET metadata = json_set(COALESCE(metadata, '{}'), ?, json('true')) WHERE id = ?",
+        )
+        .bind(IMPORTED_KEY)
+        .bind(&fork_id)
+        .execute(&mut *tx)
+        .await?;
+    }
 
     messages::insert_copied_messages_in_txn(&mut tx, &fork_id, to_copy).await?;
 

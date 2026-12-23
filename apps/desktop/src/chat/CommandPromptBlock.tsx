@@ -25,6 +25,8 @@ export function commandReasonText(reason: CommandAskReason, t: Translate): strin
       return reason.connector > 0
         ? t('chat.commands.reason.readOutsideConnector', { connector: reason.connector })
         : t('chat.commands.reason.readOutsideWeb', { web: reason.web });
+    case 'importedApp':
+      return t('chat.importedTool.reason');
     case 'notSandboxed':
       return t('chat.commands.reason.notSandboxed');
     case 'outsideSandbox':

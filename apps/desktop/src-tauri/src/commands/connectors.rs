@@ -450,7 +450,8 @@ pub async fn approve_connector_tool_call(
         use crate::db::repository::tool_approval_memory::{self, ApprovalScope};
         use mcp_runtime::protocol::PermissionLevel;
         // Sensitive tools are never rememberable.
-        if matches!(meta.permission_level, PermissionLevel::Sensitive) {
+        // Nor is an answer in a chat that asks every time (`imported_chat`).
+        if meta.every_time || matches!(meta.permission_level, PermissionLevel::Sensitive) {
             return Ok(());
         }
         let scope = ApprovalScope::parse(scope_str).map_err(|e| e.to_string())?;

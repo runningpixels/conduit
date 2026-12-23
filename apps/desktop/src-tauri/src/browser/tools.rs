@@ -2407,6 +2407,7 @@ mod tests {
         };
         let secrets = || vec!["sk-test-0123456789abcdef".to_string()];
         let ctx = ActContext {
+            every_time: false,
             approve: &approve,
             sites: Vec::new(),
             secrets: &secrets,
@@ -2774,6 +2775,7 @@ soap,2
         };
         let secrets = Vec::new;
         let ctx = ActContext {
+            every_time: false,
             approve: &approve,
             sites: Vec::new(),
             secrets: &secrets,

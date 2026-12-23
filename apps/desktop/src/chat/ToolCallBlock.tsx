@@ -16,6 +16,7 @@ import { useFormatters } from '../i18n/formatters';
 import { describeApproval } from '../lib/approvalSentence';
 import { BrowserApprovalGate, BrowserQuestionGate } from './BrowserPromptBlock';
 import { CommandApprovalGate } from './CommandPromptBlock';
+import { ImportedToolGate } from './ImportedToolGate';
 import { SavedFileCards } from './SavedFileCards';
 import { browserToolLabelKey, isBrowserAction } from './browserToolLabels';
 import { documentWriteDetail } from './documentWriteScan';
@@ -159,7 +160,7 @@ export function ToolCallBlock({
   // A connector consent, or a chat browser approval or question, waits on this row.
   const hasConsentGate =
     (toolCall.sideEffecting && toolCall.consent === 'pending') ||
-    Boolean(toolCall.browserApproval || toolCall.browserQuestion || toolCall.commandApproval);
+    Boolean(toolCall.browserApproval || toolCall.browserQuestion || toolCall.commandApproval || toolCall.importedApproval);
   const [open, setOpen] = useState(isRunning || hasConsentGate ? true : !defaultCollapsed);
 
   useEffect(() => {
@@ -382,7 +383,7 @@ export function ToolCallBlock({
           </p>
         ) : null}
         {kvRows(rows)}
-        {toolCall.complete && consent !== 'denied' && !toolCall.browserApproval && !toolCall.browserQuestion && !toolCall.commandApproval && !toolCall.commandResult && (
+        {toolCall.complete && consent !== 'denied' && !toolCall.browserApproval && !toolCall.browserQuestion && !toolCall.commandApproval && !toolCall.importedApproval && !toolCall.commandResult && (
           <div className={`tool-out${status === 'failed' ? ' tool-out-prose' : ''}`}>
             {status === 'failed' ? (
               tr('chat.toolCall.generic.failed', {
@@ -469,6 +470,9 @@ export function ToolCallBlock({
                   </p>
                 )}
                 <p>{t('chat.toolCall.consent.safetyNote')}</p>
+                {prompt?.everyTime ? (
+                  <p>{t('chat.importedTool.reason')}</p>
+                ) : (
                 <div className="consent-remember">
                   <label>
                     <input
@@ -491,6 +495,7 @@ export function ToolCallBlock({
                     {t('chat.toolCall.consent.rememberAlways')}
                   </label>
                 </div>
+                )}
                 <div className="row">
                   <button
                     className="btn primary"
@@ -525,6 +530,9 @@ export function ToolCallBlock({
             ) : null}
             {!group && toolCall.commandApproval ? (
               <CommandApprovalGate toolCallId={toolCall.toolCallId} request={toolCall.commandApproval} />
+            ) : null}
+            {!group && toolCall.importedApproval ? (
+              <ImportedToolGate toolCallId={toolCall.toolCallId} request={toolCall.importedApproval} />
             ) : null}
             {toolCall.sideEffecting && consent === 'denied' && (
               <div className="tool-out">

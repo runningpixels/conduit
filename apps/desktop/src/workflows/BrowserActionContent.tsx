@@ -102,6 +102,8 @@ function reasonText(request: BrowserRequest, t: Translate, inChat: boolean): str
       return inChat
         ? t('chat.browser.reason.newSite', { host: request.host })
         : t('workspace.workflows.browser.reason.newSite', { host: request.host });
+    case 'importedApp':
+      return t('chat.importedTool.reason');
     case 'download':
       return t('workspace.workflows.browser.reason.download');
     case 'signIn':

@@ -188,6 +188,10 @@ impl ConnectorRuntimeManager {
         )
         .await
         .unwrap_or(false);
+        let every_time = match conversation_id {
+            Some(id) => crate::imported_chat::holds(&pool, id).await,
+            None => false,
+        };
         tokio::time::timeout(
             self.call_timeout,
             consent::request_consent(
@@ -201,6 +205,7 @@ impl ConnectorRuntimeManager {
                 arguments,
                 conversation_id,
                 remembered,
+                every_time,
             ),
         )
         .await

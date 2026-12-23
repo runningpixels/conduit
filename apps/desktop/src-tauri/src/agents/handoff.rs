@@ -748,6 +748,13 @@ impl<'a> ChatHandoff<'a> {
         if let Err(e) = conversations::set_kind(pool, &hidden, "automation").await {
             tracing::warn!(error = %e, "could not hide a helper's conversation");
         }
+        // The task may carry what an imported app's text told the lead, so the
+        // helper asks as the lead would.
+        if crate::imported_chat::holds(pool, &self.conversation_id).await {
+            if let Err(e) = conversations::mark_holds_imported(pool, &hidden).await {
+                return fail(e.to_string());
+            }
+        }
         let model_label = format!("{}/{}", model.provider, model.model);
         let task_text = cap_text(task, MAX_MODEL_TEXT_CHARS);
         let helper_request_id = Uuid::new_v4().to_string();

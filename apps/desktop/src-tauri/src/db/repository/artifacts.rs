@@ -139,11 +139,11 @@ pub async fn create(
         .map(|t| t.trim())
         .filter(|t| !t.is_empty())
         .map(|s| s.to_string());
+    let imported = super::conversations::holds_imported(pool, conversation_id).await?;
     sqlx::query(
         "INSERT INTO artifacts \
          (id, conversation_id, kind, title, source_message_id, created_at, imported) \
-         VALUES (?, ?, ?, ?, ?, ?, \
-                 EXISTS(SELECT 1 FROM artifacts WHERE conversation_id = ? AND imported = 1))",
+         VALUES (?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(&id)
     .bind(conversation_id)
@@ -151,7 +151,7 @@ pub async fn create(
     .bind(&title)
     .bind(source_message_id)
     .bind(&now)
-    .bind(conversation_id)
+    .bind(imported)
     .execute(pool)
     .await?;
 

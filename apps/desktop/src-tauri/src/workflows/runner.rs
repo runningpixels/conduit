@@ -1024,6 +1024,7 @@ impl ConnectorTools<'_, '_> {
                     .map_err(|e| e.to_string())?
                     .browser_sites;
                 Some(crate::browser::act::ActContext {
+                    every_time: false,
                     approve: &approve,
                     sites,
                     secrets: &secrets,

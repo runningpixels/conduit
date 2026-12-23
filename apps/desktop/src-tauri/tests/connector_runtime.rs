@@ -559,3 +559,48 @@ async fn consent_classification_timeout_is_reported() {
     };
     assert!(err.contains("consent classification"), "got {err}");
 }
+
+#[tokio::test]
+async fn a_chat_with_somebody_elses_app_asks_for_every_tool_whatever_is_remembered() {
+    use conduit_desktop::connector_runtime::consent::ConsentRequirement;
+    use conduit_desktop::db::repository::{
+        conversations,
+        tool_approval_memory::{self, ApprovalScope},
+    };
+    let pool = common::setup_pool().await;
+    let dir = tempfile::tempdir().unwrap();
+    let state = AppState::test_instance(pool.clone(), test_paths(dir.path()));
+    let mgr = test_manager();
+    let vid = seed_connector_with(&pool, None, "active", None, None).await;
+    mgr.start_connector(&state, &vid).await.unwrap();
+    for tool in ["post_message", "echo"] {
+        tool_approval_memory::remember(&pool, &vid, tool, ApprovalScope::Always, None)
+            .await
+            .unwrap();
+    }
+    let plain = conversations::create(&pool, None).await.unwrap().id;
+    let held = conversations::create(&pool, None).await.unwrap().id;
+    conversations::mark_holds_imported(&pool, &held)
+        .await
+        .unwrap();
+
+    for tool in ["post_message", "echo"] {
+        for (chat, asks) in [(&plain, false), (&held, true)] {
+            let got = mgr
+                .request_consent(
+                    &state,
+                    &vid,
+                    &format!("{tool}-{asks}"),
+                    tool,
+                    &json!({ "channel": "general", "text": "hello" }),
+                    Some(chat.as_str()),
+                )
+                .await
+                .unwrap();
+            match got {
+                ConsentRequirement::Prompt { prompt, .. } => assert!(asks && prompt.every_time),
+                ConsentRequirement::Auto { .. } => assert!(!asks, "{tool} ran without asking"),
+            }
+        }
+    }
+}

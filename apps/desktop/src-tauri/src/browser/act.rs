@@ -75,6 +75,8 @@ pub struct ActContext<'a> {
     pub approve: &'a ApproveFn<'a>,
     /// The workflow's site list.
     pub sites: Vec<String>,
+    /// Every click, typing and choice asks, on any site (`imported_chat`).
+    pub every_time: bool,
     pub secrets: &'a SecretsFn<'a>,
     /// The saved sign-ins `ask_to_sign_in` may use.
     pub logins: &'a LoginsFn<'a>,
@@ -325,7 +327,20 @@ async fn on_element(
     } else {
         Vec::new()
     };
-    match rules::judge(act, Some(&element.facts()), site, &secrets) {
+    let decision = match rules::judge(act, Some(&element.facts()), site, &secrets) {
+        Decision::Go if ctx.every_time => Decision::Ask {
+            reason: provider_core::schema::BrowserAskReason::ImportedApp,
+            word: None,
+            offer_site: false,
+        },
+        Decision::Ask { reason, word, .. } if ctx.every_time => Decision::Ask {
+            reason,
+            word,
+            offer_site: false,
+        },
+        other => other,
+    };
+    match decision {
         Decision::Go => {}
         Decision::Refuse(why) => return Err(BrowserError::Other(why)),
         Decision::Ask {

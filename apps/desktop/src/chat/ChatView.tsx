@@ -132,7 +132,7 @@ import {
   resolveFollowUpArtifactContext,
   type FollowUpArtifactContext,
 } from './artifactFollowUpContext';
-import { savedAppContextFor } from '../apps/savedAppContext';
+import { isImportedPage, savedAppContextFor } from '../apps/savedAppContext';
 import type { Artifact, FileState } from '../ipc/contracts';
 import {
   applyConnectorRuntimeEvent,
@@ -864,10 +864,12 @@ async function readKnowledgeContext(
 
 /** Which browser card or question a reattached reply shows, as `<call>:<event kind>`. */
 function browserPromptShown(state: AssistantStreamState | null): string | null {
-  const call = state?.toolCalls.find((tc) => tc.browserApproval || tc.browserQuestion || tc.commandApproval);
+  const call = state?.toolCalls.find((tc) => tc.browserApproval || tc.browserQuestion || tc.commandApproval || tc.importedApproval);
   if (!call) return null;
   const kind = call.commandApproval
     ? 'commandApprovalRequested'
+    : call.importedApproval
+      ? 'toolApprovalRequested'
     : call.browserApproval
       ? 'browserApprovalRequested'
       : 'browserQuestionRequested';
@@ -2693,6 +2695,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(function ChatV
     // A saved app's page: the model is told so, with the keys its data uses.
     if (followUpArtifact?.artifactId && followUpArtifact.kind === 'html' && !followUpArtifact.inlineOnly) {
       followUpArtifact.savedApp = await savedAppContextFor(followUpArtifact.artifactId);
+      followUpArtifact.imported = await isImportedPage(followUpArtifact.artifactId);
     }
     const providerHistory = continuing
       ? historyForProviderRequest(history, activeCompaction)

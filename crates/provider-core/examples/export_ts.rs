@@ -68,6 +68,7 @@ fn main() {
     CommandAskReason::export().expect("export CommandAskReason");
     CommandLevel::export().expect("export CommandLevel");
     CommandRequest::export().expect("export CommandRequest");
+    provider_core::schema::ToolApprovalRequest::export().expect("export ToolApprovalRequest");
     FileChangeKind::export().expect("export FileChangeKind");
     ChangedFile::export().expect("export ChangedFile");
     UndoUnavailable::export().expect("export UndoUnavailable");

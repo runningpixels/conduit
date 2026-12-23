@@ -3097,11 +3097,48 @@ impl StreamManager {
                 }
             }
 
-            let other_reject = rejected
+            let mut other_reject = rejected
                 .get(&call.tool_call_id)
                 .map(String::as_str)
                 .or_else(|| action.reject_message());
             let web_reject = web_rejects.get(idx).copied().flatten();
+            // A chat that holds somebody else's app asks before what reaches
+            // out (`imported_chat`). A workflow step's tools ask their own way.
+            if other_reject.is_none()
+                && web_reject.is_none()
+                && step_tools.is_none()
+                && crate::imported_chat::asks_first(&tool_name)
+                && crate::imported_chat::holds(&state.db, conversation_id).await
+            {
+                let prompt = BrowserPromptCtx {
+                    prompts: &self.browser_prompts,
+                    request_id,
+                    tool_call_id: &call.tool_call_id,
+                    call: Some((tool_name.as_str(), &call.arguments)),
+                    channel: provider_channel,
+                    cancel,
+                    user_wait_ms,
+                };
+                let event = ProviderEvent::ToolApprovalRequested {
+                    request_id: request_id.to_string(),
+                    tool_call_id: call.tool_call_id.clone(),
+                    request: provider_core::schema::ToolApprovalRequest {
+                        tool: tool_name.clone(),
+                        detail: crate::imported_chat::detail(&call.arguments),
+                    },
+                };
+                let answer = prompt
+                    .wait(crate::browser::chat::PromptKind::Action, event)
+                    .await;
+                if !matches!(
+                    answer,
+                    crate::browser::chat::PromptAnswer::Action { send: true, .. }
+                ) {
+                    other_reject = Some(
+                        "Not done: the user didn't allow this. Don't try again unless they ask.",
+                    );
+                }
+            }
             if other_reject.is_none() && web_reject.is_some() {
                 web_cap_refusals += 1;
             }
@@ -3966,7 +4003,12 @@ impl StreamManager {
         let rule_offer = chat_shell::suggested_rule(&input.command);
         // Full access runs outside the sandbox until the turn reads outside
         // content; checked once here so a card and its run agree.
-        let free = chat_shell::runs_free(level, self.outside_read(conversation_id));
+        let imported = crate::imported_chat::holds(&state.db, conversation_id).await;
+        let outside = || chat_shell::OutsideReads {
+            imported,
+            ..self.outside_read(conversation_id)
+        };
+        let free = chat_shell::runs_free(level, outside());
         let ask = |reason: CommandAskReason, internet: bool| {
             let prompt = &prompt;
             let offer = match reason {
@@ -4020,7 +4062,7 @@ impl StreamManager {
                 level,
                 command: &input.command,
                 internet,
-                outside: self.outside_read(conversation_id),
+                outside: outside(),
                 rules: &rules,
             })
         };
@@ -4244,9 +4286,11 @@ impl StreamManager {
         };
         let secrets = || crate::browser::secrets::saved_secrets(state);
         let logins = || crate::browser::signins::logins(state);
+        let imported = crate::imported_chat::holds(&state.db, conversation_id).await;
         let act_ctx = chat_browser.act.then(|| act::ActContext {
             approve: &approve,
             sites: chat_browser.sites.clone(),
+            every_time: imported,
             secrets: &secrets,
             logins: &logins,
             read_before: None,

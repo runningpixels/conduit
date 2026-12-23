@@ -332,6 +332,7 @@ fn event_kind_tag(event: &ProviderEvent) -> &'static str {
         ProviderEvent::BrowserPausing { .. } => "browserPausing",
         ProviderEvent::BrowserFileSaved { .. } => "browserFileSaved",
         ProviderEvent::CommandApprovalRequested { .. } => "commandApprovalRequested",
+        ProviderEvent::ToolApprovalRequested { .. } => "toolApprovalRequested",
         // Live only: the result carries the output.
         ProviderEvent::CommandOutput { .. } => "commandOutput",
         ProviderEvent::CommandFinished { .. } => "commandFinished",

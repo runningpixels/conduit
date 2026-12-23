@@ -1345,3 +1345,51 @@ async fn an_untouched_starter_app_isnt_shared() {
         .await
         .is_err());
 }
+
+#[tokio::test]
+async fn a_chat_holding_a_strangers_page_passes_that_on_to_its_branches() {
+    let dir = tempfile::tempdir().unwrap();
+    let enc = common::setup_encryption();
+    let bytes = packed(&common::setup_pool().await, dir.path()).await;
+    let pool = common::setup_pool().await;
+    let package = app_package::read(&bytes).unwrap();
+    let app = apps::install_package(&pool, &enc, &package).await.unwrap();
+    let chat = apps::change_target(&pool, dir.path(), &enc, &app.id)
+        .await
+        .unwrap()
+        .conversation_id;
+    let holds = |id: String| {
+        let pool = pool.clone();
+        async move { conversations::holds_imported(&pool, &id).await.unwrap() }
+    };
+    assert!(holds(chat.clone()).await);
+
+    sqlx::query(
+        "INSERT INTO messages (id, conversation_id, role, created_at) \
+         VALUES ('m1', ?, 'user', '2026-12-01T00:00:00Z')",
+    )
+    .bind(&chat)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let branch = conversations::fork_at(&pool, &chat, "m1", None)
+        .await
+        .unwrap()
+        .id;
+    // The branch has the talk about the page, not the page.
+    assert!(holds(branch.clone()).await);
+    // It lasts through other settings, a second branch and a new page.
+    conversations::set_chat_commands(&pool, &branch, provider_core::schema::CommandLevel::Full)
+        .await
+        .unwrap();
+    assert!(holds(branch.clone()).await);
+    let made = html_artifact(&pool, dir.path(), &branch, PAGE_V1).await;
+    assert!(page_policy::is_imported_page(&pool, &made).await.unwrap());
+
+    let other = conversations::create(&pool, None).await.unwrap().id;
+    assert!(!holds(other.clone()).await);
+    conversations::mark_holds_imported(&pool, &other)
+        .await
+        .unwrap();
+    assert!(holds(other).await);
+}

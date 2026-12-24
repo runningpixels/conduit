@@ -8,6 +8,7 @@ import { defaultMark } from '../apps/AppTile';
 
 const ipc = vi.hoisted(() => ({
   listApps: vi.fn(),
+  galleryAvailable: vi.fn(async () => false),
   appInstallStatus: vi.fn(),
   appInstallPlace: vi.fn(),
   listAppInstalls: vi.fn(),

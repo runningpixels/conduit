@@ -50,6 +50,8 @@ export interface AppSettingsViewProps {
   appName: string;
   /** The app came from somebody's file. */
   imported?: boolean;
+  /** From the gallery rather than a file. */
+  fromGallery?: boolean;
   /** Who that file says made it. */
   author?: string;
   /** Sites the app may reach now, as the network hook reports them. */
@@ -150,6 +152,7 @@ export function AppSettingsView({
   appId,
   appName,
   imported = false,
+  fromGallery = false,
   author,
   sites,
   siteLabel,
@@ -273,7 +276,7 @@ export function AppSettingsView({
 
         {imported && (
           <p className="app-settings-hint">
-            {author ? t('apps.settings.fromFileBy', { author }) : t('apps.settings.fromFile')}
+            {t(`apps.settings.from${fromGallery ? 'Gallery' : 'File'}${author ? 'By' : ''}`, { author: author ?? '' })}
           </p>
         )}
         {loadError && (

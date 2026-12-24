@@ -2,6 +2,7 @@
 import type { AppCategory } from "./app_category";
 import type { AppPackageAbility } from "./app_package_ability";
 import type { AppPackageSite } from "./app_package_site";
+import type { AppPackageUpdate } from "./app_package_update";
 
 /**
  * What the install screen shows about a `.conduitapp` file.
@@ -16,6 +17,14 @@ token: string, name: string, description?: string, icon?: string, category: AppC
  * Sites found in the page's code that it doesn't declare. Refused.
  */
 undeclaredSites: Array<string>, 
+/**
+ * From the gallery, so reviewed; otherwise from a file.
+ */
+fromGallery: boolean, 
+/**
+ * Set when this is a newer version of an app the user has.
+ */
+update?: AppPackageUpdate, 
 /**
  * The page's source, for "View source".
  */

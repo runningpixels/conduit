@@ -8,8 +8,9 @@ use std::path::Path;
 
 use provider_core::app_inputs;
 use provider_core::schema::{
-    AppCapabilities, AppCategory, AppChangeTarget, AppCreatedWith, AppDetail, AppInput, AppLlm,
-    AppManifest, AppNetwork, AppOrigin, AppProvenance, AppStorage, AppSummary, OsCapability,
+    AppCapabilities, AppCategory, AppChangeTarget, AppCreatedWith, AppDetail, AppGallerySource,
+    AppInput, AppLlm, AppManifest, AppNetwork, AppOrigin, AppProvenance, AppStorage, AppSummary,
+    OsCapability,
 };
 use sha2::{Digest, Sha256};
 use sqlx::SqlitePool;
@@ -169,7 +170,7 @@ impl AppMeta {
     }
 }
 
-pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
+pub fn sha256_hex(bytes: &[u8]) -> String {
     let mut hasher = Sha256::new();
     hasher.update(bytes);
     hasher
@@ -284,6 +285,12 @@ fn encode_manifest(enc: &Encryption, manifest: &AppManifest) -> Result<String, D
 fn decode_manifest(enc: &Encryption, stored: &str) -> Result<AppManifest, DbError> {
     serde_json::from_str(&enc.decrypt(stored)?)
         .map_err(|e| DbError::Query(format!("decode app manifest: {e}")))
+}
+
+fn encode_provenance(enc: &Encryption, provenance: &AppProvenance) -> Result<String, DbError> {
+    let json = serde_json::to_string(provenance)
+        .map_err(|e| DbError::Query(format!("encode app provenance: {e}")))?;
+    enc.encrypt(&json)
 }
 
 fn decode_provenance(enc: &Encryption, stored: &str) -> Result<AppProvenance, DbError> {
@@ -701,6 +708,14 @@ pub async fn update_from_artifact(
         category: old.category,
     };
     let version = bump_minor(&old.version);
+    // The changed page is still made from the same gallery version.
+    let provenance = summary
+        .provenance
+        .map(|mut p| {
+            p.previous_gallery = p.gallery.clone();
+            encode_provenance(enc, &p)
+        })
+        .transpose()?;
     let manifest = manifest(
         id,
         &meta,
@@ -715,12 +730,13 @@ pub async fn update_from_artifact(
         "UPDATE apps SET prev_version = version, prev_manifest_json = manifest_json, \
                          prev_payload = payload, prev_content_hash = content_hash, \
                          version = ?, manifest_json = ?, payload = ?, content_hash = ?, \
-                         updated_at = ? WHERE id = ?",
+                         provenance_json = ?, updated_at = ? WHERE id = ?",
     )
     .bind(&version)
     .bind(encode_manifest(enc, &manifest)?)
     .bind(enc.encrypt(&html)?)
     .bind(sha256_hex(html.as_bytes()))
+    .bind(provenance)
     .bind(now_iso8601())
     .bind(id)
     .execute(pool)
@@ -797,16 +813,25 @@ pub async fn revert(pool: &SqlitePool, enc: &Encryption, id: &str) -> Result<App
     previous.description = current.description;
     previous.icon = current.icon;
     previous.category = current.category;
+    let provenance = get_summary(pool, enc, id)
+        .await?
+        .and_then(|s| s.provenance)
+        .map(|mut p| {
+            std::mem::swap(&mut p.gallery, &mut p.previous_gallery);
+            encode_provenance(enc, &p)
+        })
+        .transpose()?;
     sqlx::query(
         "UPDATE apps SET prev_version = version, prev_manifest_json = manifest_json, \
                          prev_payload = payload, prev_content_hash = content_hash, \
                          version = ?, manifest_json = ?, payload = ?, content_hash = ?, \
-                         updated_at = ? WHERE id = ?",
+                         provenance_json = ?, updated_at = ? WHERE id = ?",
     )
     .bind(&prev_version)
     .bind(encode_manifest(enc, &previous)?)
     .bind(&prev_payload)
     .bind(&prev_hash)
+    .bind(provenance)
     .bind(now_iso8601())
     .bind(id)
     .execute(pool)
@@ -985,9 +1010,9 @@ pub async fn install_package(
         license: package.license.clone(),
         package_hash: package.hash.clone(),
         installed_at: now.clone(),
+        gallery: package.gallery.clone(),
+        previous_gallery: None,
     };
-    let provenance = serde_json::to_string(&provenance)
-        .map_err(|e| DbError::Query(format!("encode app provenance: {e}")))?;
     sqlx::query(
         "INSERT INTO apps (id, name, description, icon, category, version, source_artifact_id, \
                            origin, manifest_json, payload, content_hash, created_at, updated_at, \
@@ -1006,12 +1031,144 @@ pub async fn install_package(
     .bind(sha256_hex(package.html.as_bytes()))
     .bind(&now)
     .bind(&now)
-    .bind(enc.encrypt(&provenance)?)
+    .bind(encode_provenance(enc, &provenance)?)
     .execute(pool)
     .await?;
     get_summary(pool, enc, &id)
         .await?
         .ok_or_else(|| invalid("The app wasn't added."))
+}
+
+/// An app added from the gallery.
+#[derive(Debug, Clone)]
+pub struct GalleryCopy {
+    pub id: String,
+    pub source: AppGallerySource,
+    /// Its page is no longer the gallery's: the user changed it.
+    pub changed: bool,
+}
+
+/// The user's copies of gallery apps.
+pub async fn gallery_copies(
+    pool: &SqlitePool,
+    enc: &Encryption,
+) -> Result<Vec<GalleryCopy>, DbError> {
+    let rows: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT id, content_hash, provenance_json FROM apps \
+         WHERE provenance_json IS NOT NULL ORDER BY created_at",
+    )
+    .fetch_all(pool)
+    .await?;
+    let mut out = Vec::new();
+    for (id, hash, stored) in rows {
+        if let Some(source) = decode_provenance(enc, &stored)?.gallery {
+            out.push(GalleryCopy {
+                id,
+                changed: hash != source.page_hash,
+                source,
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// Bring a gallery app to the version in `package`. The version it had is
+/// kept for Revert. A site it was allowed stays allowed only if the new version
+/// declares it too, and model access asks again (`drop_outgrown_grants`). The
+/// name, description, icon and category stay as the user has them.
+///
+/// Refused for a copy the user changed: it would replace their work.
+pub async fn update_from_gallery(
+    pool: &SqlitePool,
+    enc: &Encryption,
+    id: &str,
+    package: &Package,
+) -> Result<AppSummary, DbError> {
+    let copy = gallery_copies(pool, enc)
+        .await?
+        .into_iter()
+        .find(|c| c.id == id)
+        .ok_or_else(|| invalid("That app isn't from the gallery."))?;
+    let Some(new) = package
+        .gallery
+        .clone()
+        .filter(|new| new.slug == copy.source.slug)
+    else {
+        return Err(invalid("That isn't a new version of this app."));
+    };
+    if copy.changed {
+        return Err(invalid("You changed this app, so it wasn't replaced."));
+    }
+    let old = stored_manifest(pool, enc, id).await?;
+    let meta = AppMeta {
+        name: old.name,
+        description: old.description,
+        icon: old.icon,
+        category: old.category,
+    };
+    let manifest = manifest_from(
+        id,
+        &meta,
+        &package.version,
+        sorted_hosts(package.sites.iter().map(|s| s.origin.clone())),
+        package.capabilities(),
+        package.inputs.clone(),
+        false,
+    );
+    let now = now_iso8601();
+    let provenance = AppProvenance {
+        author: package.author.clone(),
+        license: package.license.clone(),
+        package_hash: package.hash.clone(),
+        installed_at: now.clone(),
+        gallery: Some(new),
+        previous_gallery: Some(copy.source),
+    };
+    // A chat page linked to it holds the old version, so the link goes: it
+    // would be offered as an update. Change app starts from the new page.
+    sqlx::query(
+        "UPDATE apps SET prev_version = version, prev_manifest_json = manifest_json, \
+                         prev_payload = payload, prev_content_hash = content_hash, \
+                         version = ?, manifest_json = ?, payload = ?, content_hash = ?, \
+                         provenance_json = ?, source_artifact_id = NULL, updated_at = ? \
+         WHERE id = ?",
+    )
+    .bind(&package.version)
+    .bind(encode_manifest(enc, &manifest)?)
+    .bind(enc.encrypt(&package.html)?)
+    .bind(sha256_hex(package.html.as_bytes()))
+    .bind(encode_provenance(enc, &provenance)?)
+    .bind(now)
+    .bind(id)
+    .execute(pool)
+    .await?;
+    app_inputs_repo::prune_to_declaration(pool, enc, id, &package.inputs)
+        .await
+        .map_err(DbError::from)?;
+    drop_outgrown_grants(pool, enc, id).await?;
+    get_summary(pool, enc, id)
+        .await?
+        .ok_or_else(|| invalid("That app no longer exists."))
+}
+
+/// Refuse an app whose version the gallery withdrew. Only opening, changing
+/// and sharing it stop: what it stored is kept.
+pub async fn check_blocked(pool: &SqlitePool, enc: &Encryption, id: &str) -> Result<(), String> {
+    let row: Option<(String, Option<String>)> =
+        sqlx::query_as("SELECT content_hash, provenance_json FROM apps WHERE id = ?")
+            .bind(id)
+            .fetch_optional(pool)
+            .await
+            .map_err(|e| e.to_string())?;
+    let Some((page_hash, provenance)) = row else {
+        return Ok(());
+    };
+    let provenance = provenance
+        .map(|stored| decode_provenance(enc, &stored))
+        .transpose()
+        .map_err(|e| e.to_string())?;
+    let from = provenance.and_then(|p| p.gallery);
+    crate::gallery::check_blocked(&page_hash, from.as_ref())
 }
 
 /// An app's page, without stamping it as opened.

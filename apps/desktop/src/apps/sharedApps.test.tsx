@@ -10,7 +10,7 @@ import { AddAppPackageDialog } from './AddAppPackageDialog';
 import { packageErrorKey } from './appPackage';
 import { ShareAppDialog, canShareApp } from './ShareAppDialog';
 
-const ipc = vi.hoisted(() => ({ installAppPackage: vi.fn(), checkAppShare: vi.fn(), shareApp: vi.fn() }));
+const ipc = vi.hoisted(() => ({ installAppPackage: vi.fn(), updateAppFromGallery: vi.fn(), checkAppShare: vi.fn(), shareApp: vi.fn() }));
 vi.mock('../ipc/client', async (original) => ({ ...(await original<object>()), ...ipc }));
 
 const APP: AppSummary = {
@@ -38,6 +38,7 @@ const PREVIEW: AppPackagePreview = {
   sites: [{ origin: 'https://api.example.com', reason: 'daily quotes' }],
   abilities: [{ name: 'tray' }],
   undeclaredSites: ['https://tracker.example.net'],
+  fromGallery: false,
   html: '<p>the page</p>',
 };
 const CHECK: AppShareCheck = {
@@ -69,7 +70,7 @@ describe('AddAppPackageDialog', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
     expect(ipc.installAppPackage).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Add app' }));
-    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(APP));
+    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(APP, false));
     expect(ipc.installAppPackage).toHaveBeenCalledWith('tok');
   });
 
@@ -85,6 +86,56 @@ describe('AddAppPackageDialog', () => {
     wrap(<AddAppPackageDialog preview={PREVIEW} onClose={onClose} onAdded={() => {}} />);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('a gallery app', () => {
+  const UPDATE: AppPackagePreview = {
+    ...PREVIEW,
+    fromGallery: true,
+    undeclaredSites: [],
+    update: {
+      appId: 'a1',
+      fromVersion: '1.0.0',
+      changed: false,
+      newSites: ['https://api.example.com'],
+      newAbilities: ['tray'],
+      changes: 'Adds quotes.',
+    },
+  };
+
+  it('says it was reviewed instead of warning', () => {
+    wrap(<AddAppPackageDialog preview={{ ...UPDATE, update: undefined }} onClose={() => {}} onAdded={() => {}} />);
+    expect(screen.queryByText(/Nobody has reviewed it/)).toBeNull();
+    expect(screen.getByText(/read this version’s code/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add app' })).toBeTruthy();
+  });
+
+  it('shows what an update adds and replaces the copy only on the click', async () => {
+    ipc.updateAppFromGallery.mockResolvedValue(APP);
+    const onAdded = vi.fn();
+    wrap(<AddAppPackageDialog preview={UPDATE} onClose={() => {}} onAdded={onAdded} />);
+    const news = screen.getByText(/New in this version/).parentElement!;
+    expect(news.textContent).toContain('Contact api.example.com');
+    expect(news.textContent).toContain('tray icon');
+    expect(screen.getByText('Adds quotes.')).toBeTruthy();
+    expect(ipc.updateAppFromGallery).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Update app' }));
+    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(APP, true));
+    expect(ipc.updateAppFromGallery).toHaveBeenCalledWith('a1', 'tok');
+    expect(ipc.installAppPackage).not.toHaveBeenCalled();
+  });
+
+  it('never replaces a copy the user changed', async () => {
+    ipc.installAppPackage.mockResolvedValue(APP);
+    const onAdded = vi.fn();
+    const changed = { ...UPDATE, update: { ...UPDATE.update!, changed: true } };
+    wrap(<AddAppPackageDialog preview={changed} onClose={() => {}} onAdded={onAdded} />);
+    expect(screen.queryByRole('button', { name: 'Update app' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Keep mine' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add as a separate app' }));
+    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(APP, false));
+    expect(ipc.updateAppFromGallery).not.toHaveBeenCalled();
   });
 });
 

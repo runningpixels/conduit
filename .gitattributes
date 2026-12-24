@@ -26,6 +26,10 @@ apps/desktop/src-tauri/migrations/** -text
 *.sqlite     binary
 *.sqlite-wal binary
 *.sqlite-shm binary
+*.conduitapp binary
+
+# Checked byte for byte: a signature or a hash covers them.
+apps/desktop/src-tauri/tests/fixtures/gallery/** -text
 
 # Generated catalogs, written with LF by scripts/i18n-*.mjs. Pinned to LF so a
 # checkout does not convert them to CRLF and leave every Windows clone with two

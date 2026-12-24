@@ -6,6 +6,7 @@ import type {
   AppPackageAbility,
 
   AppPackagePreview,
+  GalleryApp,
 
   AppPackageSite,
 
@@ -257,6 +258,7 @@ export type {
   AppPackageAbility,
 
   AppPackagePreview,
+  GalleryApp,
 
   AppPackageSite,
 

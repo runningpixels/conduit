@@ -87,6 +87,7 @@ pub async fn list_apps(state: State<'_, AppState>) -> Result<Vec<AppSummary>, St
 /// Open an app: its page, and a stamp of when it was last opened.
 #[tauri::command]
 pub async fn open_app(state: State<'_, AppState>, id: String) -> Result<AppDetail, String> {
+    apps::check_blocked(&state.db, &state.encryption, &id).await?;
     apps::open(&state.db, &state.encryption, &id)
         .await
         .map_err(|e| e.to_string())?
@@ -158,6 +159,7 @@ pub async fn app_change_target(
     state: State<'_, AppState>,
     id: String,
 ) -> Result<AppChangeTarget, String> {
+    apps::check_blocked(&state.db, &state.encryption, &id).await?;
     let target = apps::change_target(&state.db, &state.paths.artifacts, &state.encryption, &id)
         .await
         .map_err(|e| e.to_string())?;

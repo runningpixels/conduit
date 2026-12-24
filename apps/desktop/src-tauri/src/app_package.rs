@@ -17,7 +17,9 @@ use std::{
     sync::OnceLock,
 };
 
-use provider_core::schema::{AppCategory, AppInput, AppPackageAbility, AppPackageSite};
+use provider_core::schema::{
+    AppCategory, AppGallerySource, AppInput, AppPackageAbility, AppPackageSite,
+};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
@@ -104,6 +106,8 @@ pub struct Package {
     pub html: String,
     /// sha256 of the file, hex. Empty until it is one.
     pub hash: String,
+    /// Set by `gallery`, never by the file.
+    pub gallery: Option<AppGallerySource>,
 }
 
 impl Package {
@@ -176,7 +180,7 @@ fn is_site(origin: &str) -> bool {
     }
 }
 
-fn is_version(version: &str) -> bool {
+pub fn is_version(version: &str) -> bool {
     let parts: Vec<&str> = version.split('.').collect();
     parts.len() == 3
         && parts
@@ -322,6 +326,7 @@ fn check(manifest: PackageManifest, html: String, hash: String) -> Result<Packag
         inputs: manifest.inputs,
         html,
         hash,
+        gallery: None,
     })
 }
 

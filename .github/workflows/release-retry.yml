@@ -1,0 +1,39 @@
+name: Release retry
+
+# GitHub often has no Apple Silicon machine free. The release's macos-15 job is
+# then cancelled after about 15 minutes, and the release stays a draft until
+# somebody re-runs it (rc.47, rc.48, and five attempts on rc.50). This follows
+# each release run and re-runs the failed jobs, for that reason only; see
+# scripts/retry-release.sh.
+#
+# `requested` fires once per run, not for its re-runs, so there is one watcher.
+
+on:
+  workflow_run:
+    workflows: ['Release']
+    types: [requested]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Release run to follow'
+        required: true
+
+permissions:
+  actions: write   # re-run the failed jobs
+  checks: read     # why a job was cancelled
+  contents: read
+
+concurrency:
+  group: release-retry-${{ inputs.run_id || github.event.workflow_run.id }}
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash scripts/retry-release.sh "$RUN_ID"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}

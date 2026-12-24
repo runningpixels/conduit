@@ -61,6 +61,9 @@ quality gate; expanded there with automated survival/migration checks.
       on stable, "latest". If the run failed earlier, the release is still a
       draft: fix the cause and publish it by hand (`gh release edit <tag>
       --draft=false --latest`).
+- [ ] If the `macos-15` job was cancelled because GitHub had no machine free,
+      leave it: `release-retry.yml` re-runs it, up to 14 attempts in about 5
+      hours. After that, run `gh run rerun <run id> --failed`.
 - [ ] **No** notarization / signtool / GPG step ran (deferred — confirm absence).
 
 ## Host the manifest

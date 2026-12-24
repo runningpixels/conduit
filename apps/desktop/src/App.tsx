@@ -171,6 +171,7 @@ import { InboxPage } from './pages/InboxPage';
 import type { AppChangeTarget, AppPackagePreview, AppSummary, StarterAppInfo } from './ipc/contracts';
 import { AppDetailsDialog, type AppDetailsTarget } from './apps/AppDetailsDialog';
 import { AddAppPackageDialog } from './apps/AddAppPackageDialog';
+import { useOpenRequests } from './apps/useOpenRequests';
 import { packageErrorText } from './apps/appPackage';
 import { withLocalStarterNames } from './apps/starterNames';
 import { updateAppFromSource } from './apps/updateFromSource';
@@ -185,6 +186,7 @@ import {
   chooseAppPackage,
   listApps,
   readAppPackage,
+  takeOpenRequest,
   listStarterApps,
   exportDiagnostics,
   forkConversation,
@@ -560,6 +562,18 @@ export default function App() {
   const [droppedPaths, setDroppedPaths] = useState<string[]>([]);
   const [settingsSection, setSettingsSection] = useState<SettingsSection | undefined>();
   const [onboarding, setOnboarding] = useState<OnboardingState | null>(null);
+  // A double-clicked app file or a link waits for setup to finish, and for the
+  // Add screen to be free.
+  const canAddApps =
+    onboarding != null &&
+    !onboarding.migrationRecovery &&
+    onboarding.onboardingCompleted &&
+    onboarding.hasProviderCredential &&
+    appPackage == null;
+  useOpenRequests(
+    canAddApps,
+    useCallback(() => void showAppPackage(takeOpenRequest), [showAppPackage]),
+  );
   const [brandConfig, setBrandConfig] = useState<BrandConfig | null>(null);
   // Deliberately not part of the localStorage pre-paint cache — see
   // brand/logo.ts and applyBrand.ts's "why the logo is never cached"

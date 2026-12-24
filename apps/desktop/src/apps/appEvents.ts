@@ -14,6 +14,9 @@ export const OPEN_APP_IN_MAIN_EVENT = 'open-app-in-main';
  *  and page. Payload `AppChangeTarget`. */
 export const OPEN_CHAT_ARTIFACT_IN_MAIN_EVENT = 'open-chat-artifact-in-main';
 
+/** A double-clicked `.conduitapp` file or a link is waiting in Rust. */
+export const OPEN_REQUEST_EVENT = 'open-request';
+
 export interface AppChanged {
   id: string;
   /** `installed`: installed on or removed from this computer; the app itself is unchanged. */

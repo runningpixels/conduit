@@ -150,6 +150,28 @@ describe('patchTauriConfig (pure)', () => {
     expect(patched.bundle.longDescription).toBe('The Northwind assistant, on your machine.');
   });
 
+  it('gives a brand its own link scheme and file type name, so two products do not fight over them', () => {
+    const stock = {
+      ...STOCK_TAURI_CONF,
+      bundle: {
+        ...STOCK_TAURI_CONF.bundle,
+        fileAssociations: [
+          { ext: ['conduitapp'], name: 'Conduit App', description: 'Conduit App', exportedType: { identifier: 'x.app-package' } },
+        ],
+      },
+      plugins: { ...STOCK_TAURI_CONF.plugins, 'deep-link': { desktop: { schemes: ['conduit'] } } },
+    };
+    const patched = JSON.parse(patchTauriConfig(JSON.stringify(stock), FULL_CONFIG));
+    expect(patched.plugins['deep-link'].desktop.schemes).toEqual(['com.northwind.ai']);
+    expect(patched.bundle.fileAssociations[0]).toEqual({
+      ext: ['conduitapp'],
+      name: 'Northwind AI App',
+      description: 'Northwind AI App',
+      exportedType: { identifier: 'com.northwind.ai.app-package' },
+    });
+    expect(brandIdentity.linkScheme('9lives.App_x')).toBe('app-9lives.app-x');
+  });
+
   it('patches both updater mechanisms: endpoints and pubkey, no env indirection', () => {
     const patched = JSON.parse(patchTauriConfig(stockConfText(), FULL_CONFIG));
     expect(patched.plugins.updater.endpoints).toEqual([

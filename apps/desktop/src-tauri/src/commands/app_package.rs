@@ -21,6 +21,7 @@ use crate::{
         artifact_network::{self as grants, Principal},
     },
     encryption::Encryption,
+    open_requests::{self, OpenRequest},
     state::AppState,
 };
 
@@ -186,6 +187,20 @@ pub async fn choose_app_package(
 #[tauri::command]
 pub async fn read_app_package(path: String) -> Result<AppPackagePreview, String> {
     Ok(hold(read_file(Path::new(&path)).await?))
+}
+
+/// What a double-clicked file or a link asked to open (`open_requests`).
+/// `None` when nothing is waiting.
+#[tauri::command]
+pub async fn take_open_request() -> Result<Option<AppPackagePreview>, String> {
+    match open_requests::take() {
+        None => Ok(None),
+        Some(OpenRequest::AppFile(path)) => Ok(Some(hold(read_file(&path).await?))),
+        // There is no gallery yet.
+        Some(OpenRequest::GalleryApp(_) | OpenRequest::UnknownLink) => {
+            Err("link: this version can't open it".to_string())
+        }
+    }
 }
 
 /// Install the package on the install screen.

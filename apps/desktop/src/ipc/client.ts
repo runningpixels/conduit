@@ -2231,6 +2231,11 @@ export async function readAppPackage(path: string): Promise<AppPackagePreview> {
   return invokeCommand<AppPackagePreview>('read_app_package', { path });
 }
 
+/** What a double-clicked file or a link asked to open. Null when nothing is waiting. */
+export async function takeOpenRequest(): Promise<AppPackagePreview | null> {
+  return invokeCommand<AppPackagePreview | null>('take_open_request');
+}
+
 /** Add the app the last preview showed. Nothing is granted. */
 export async function installAppPackage(token: string): Promise<AppSummary> {
   return invokeCommand<AppSummary>('install_app_package', { token });

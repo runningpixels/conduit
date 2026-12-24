@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Installed by the .deb to /usr/share/mime/packages, so the system knows a
+     .conduitapp file by its name; the .desktop file then claims the type. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-conduitapp">
+    <comment>Conduit App</comment>
+    <glob pattern="*.conduitapp"/>
+  </mime-type>
+</mime-info>

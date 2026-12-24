@@ -234,6 +234,7 @@
   "apps.package.error.mismatch": "Diese App verlangt mehr, als in ihrer Datei steht, und wurde deshalb nicht geöffnet.",
   "apps.package.error.reserved-name": "Der Name dieser App könnte mit {appName} selbst verwechselt werden. Benenne sie um und versuche es erneut.",
   "apps.package.error.mac": "Apps aus Dateien hinzuzufügen ist unter macOS noch nicht möglich.",
+  "apps.package.error.link": "Diese Version von {appName} kann den Link nicht öffnen.",
   "apps.share.title": "„{name}“ teilen",
   "apps.share.intro": "Speichert die App als Datei, die du an alle schicken kannst, die {appName} haben.",
   "apps.share.leavesOut": "Deine Daten, Eingaben, Berechtigungen und Chats bleiben hier.",

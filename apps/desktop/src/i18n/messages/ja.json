@@ -234,6 +234,7 @@
   "apps.package.error.mismatch": "ファイルの記載より多くのことを求めるアプリのため、開きませんでした。",
   "apps.package.error.reserved-name": "このアプリの名前は {appName} 自体と間違われるおそれがあります。名前を変えてからもう一度お試しください。",
   "apps.package.error.mac": "ファイルからのアプリの追加は、macOS ではまだ利用できません。",
+  "apps.package.error.link": "このバージョンの {appName} では、このリンクを開けません。",
   "apps.share.title": "「{name}」を共有",
   "apps.share.intro": "アプリをファイルとして保存します。{appName} を使っている人なら誰にでも送れます。",
   "apps.share.leavesOut": "データ、入力内容、許可、チャットは含まれません。",

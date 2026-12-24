@@ -55,6 +55,19 @@
     "category": "Productivity",
     "shortDescription": "Local-first AI assistant with connectors and artifacts.",
     "longDescription": "Conduit is a local-first desktop AI assistant: your conversations, attachments, and artifacts stay on your machine, with optional connectors and a single-payload artifact model. No background telemetry; updates are opt-in and integrity-verified.",
+    "fileAssociations": [
+      {
+        "ext": ["conduitapp"],
+        "name": "Conduit App",
+        "description": "Conduit App",
+        "role": "Viewer",
+        "mimeType": "application/x-conduitapp",
+        "exportedType": {
+          "identifier": "io.github.runningpixels.conduit.app-package",
+          "conformsTo": ["public.data"]
+        }
+      }
+    ],
     "windows": {
       "nsis": {
         "installMode": "currentUser",
@@ -76,11 +89,19 @@
     },
     "linux": {
       "deb": {
-        "depends": []
+        "depends": [],
+        "files": {
+          "/usr/share/mime/packages/conduitapp.xml": "linux/conduitapp.xml"
+        }
       }
     }
   },
   "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["conduit"]
+      }
+    },
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY1RTdERTc0RTk1OUZFMgpSV1RpbjVWTzUzMWVCazFMNkN3Y3ZQSkNCL3lOaDJtd1VJTEJiU0xlaFMvTVZXYzJ2K3ZDRUtKZwo=",
       "windows": {

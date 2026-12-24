@@ -12,6 +12,7 @@ use conduit_desktop::{
     boot_check, brand,
     commands::*,
     connector_runtime::ConnectorRuntimeManager,
+    open_requests,
     quick_ask::{self, QuickAsk},
     research::ResearchRuns,
     state::AppState,
@@ -106,8 +107,11 @@ fn main() {
         // First, so a second launch hands off before anything else starts: it
         // exits, and the running one shows its window (it may be in the tray).
         // An installed app's launcher (`--open-app <id>`) opens only that app.
-        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            if !app_windows::handle_second_launch(app, &args) {
+        // A `.conduitapp` file or a link comes first: see `open_requests`.
+        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            if !open_requests::handle_second_launch(app, &args, &cwd)
+                && !app_windows::handle_second_launch(app, &args)
+            {
                 tray::show_main_window(app);
             }
         }))
@@ -292,6 +296,7 @@ fn main() {
             share_app,
             choose_app_package,
             read_app_package,
+            take_open_request,
             install_app_package,
             delete_app,
             list_decks,
@@ -593,10 +598,24 @@ fn main() {
                 .ok_or("tauri.conf.json has no \"main\" window")?;
             // Started at sign-in with the tray on: stay hidden in the tray.
             // Started from an installed app's launcher: only the app shows.
-            let launch_app = app_windows::launch_request(std::env::args());
+            // Started by a `.conduitapp` file or a link: the main window shows
+            // it, and nothing else on that command line counts.
+            let args = open_requests::process_args();
+            let open_request = open_requests::from_args(
+                &args,
+                &std::env::current_dir().unwrap_or_default(),
+                &open_requests::schemes(app.config()),
+            );
+            let launch_app = match open_request {
+                Some(_) => None,
+                None => app_windows::launch_request(args.iter().cloned()),
+            };
             let visible = config.visible
-                && !tray::start_hidden(std::env::args(), close_to_tray)
-                && launch_app.is_none();
+                && (open_request.is_some()
+                    || (!tray::start_hidden(args, close_to_tray) && launch_app.is_none()));
+            if let Some(request) = open_request {
+                open_requests::hold(request);
+            }
             // Pages with full web access get their own origin from the
             // loopback page server; without it they keep the opaque one.
             // Before the guard proxy, whose ephemeral port must not take the
@@ -755,6 +774,18 @@ fn main() {
     // outlives the app (disable / sign-out / revocation paths call
     // `stop_connector` directly; this is the app-exit backstop).
     app.run(|handle, event| {
+        // macOS hands over a double-clicked file or a link as an event, also
+        // for the launch it causes.
+        #[cfg(target_os = "macos")]
+        if let RunEvent::Opened { urls } = &event {
+            let schemes = open_requests::schemes(handle.config());
+            if let Some(request) = urls
+                .iter()
+                .find_map(|url| open_requests::from_url(url.as_str(), &schemes))
+            {
+                open_requests::open(handle, request);
+            }
+        }
         if matches!(event, RunEvent::Exit | RunEvent::ExitRequested { .. }) {
             if let Some(mgr) = handle.try_state::<ConnectorRuntimeManager>() {
                 tauri::async_runtime::block_on(mgr.shutdown_all());

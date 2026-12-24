@@ -234,6 +234,7 @@
   "apps.package.error.mismatch": "此应用请求的内容超出了其文件中的说明，因此未打开。",
   "apps.package.error.reserved-name": "此应用的名称可能会被误认为是 {appName} 本身。请重命名后重试。",
   "apps.package.error.mac": "macOS 上暂时无法从文件添加应用。",
+  "apps.package.error.link": "此版本的 {appName} 无法打开该链接。",
   "apps.share.title": "分享“{name}”",
   "apps.share.intro": "将应用保存为文件，你可以把它发给任何使用 {appName} 的人。",
   "apps.share.leavesOut": "你的数据、填写的内容、权限和聊天都不会包含在内。",

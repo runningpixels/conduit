@@ -144,6 +144,15 @@ export function assertHasUpdater(config) {
 // =============================================================================
 
 /**
+ * A brand's link scheme: its bundle identifier, which is unique already and
+ * needs only the characters a URL scheme doesn't allow replaced.
+ */
+export function linkScheme(identifier) {
+  const scheme = identifier.toLowerCase().replace(/[^a-z0-9.+-]/g, '-');
+  return /^[a-z]/.test(scheme) ? scheme : `app-${scheme}`;
+}
+
+/**
  * Patch `configText` (the current contents of tauri.conf.json) with the
  * `[bundle]` and `[updater]` sections of a validated `BrandConfig`. Pure:
  * takes text, returns text, touches no filesystem -- the read-mutate-write
@@ -186,6 +195,16 @@ export function patchTauriConfig(configText, config) {
     conf.identifier = b.identifier;
     if (conf.app?.windows?.[0]) {
       conf.app.windows[0].title = b.productName;
+    }
+    // Two products installed side by side would otherwise fight over one link
+    // scheme and one file type name. The .conduitapp extension is the shared
+    // file format, so that stays.
+    const deepLink = conf.plugins?.['deep-link']?.desktop;
+    if (deepLink) deepLink.schemes = [linkScheme(b.identifier)];
+    for (const file of conf.bundle.fileAssociations ?? []) {
+      file.name = `${b.productName} App`;
+      file.description = file.name;
+      if (file.exportedType) file.exportedType.identifier = `${b.identifier}.app-package`;
     }
     if (b.publisher != null) conf.bundle.publisher = b.publisher;
     if (b.copyright != null) conf.bundle.copyright = b.copyright;

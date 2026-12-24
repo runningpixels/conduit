@@ -1,7 +1,7 @@
 /// Shared apps (`.conduitapp` files), renderer side: the wording for Rust's
 /// refusal codes (`app_package.rs`), and what counts as such a file.
 
-const REFUSALS = new Set(['damaged', 'newer', 'too-large', 'mismatch', 'reserved-name', 'mac']);
+const REFUSALS = new Set(['damaged', 'newer', 'too-large', 'mismatch', 'reserved-name', 'mac', 'link']);
 
 /** Message key for a refused file, or null when the error isn't one of ours. */
 export function packageErrorKey(error: unknown): string | null {

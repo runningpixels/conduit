@@ -115,6 +115,7 @@ const SHAPES: Record<string, unknown> = {
   listPrompts: [],
   listApps: [],
   listStarterApps: [],
+  galleryAvailable: false,
 };
 
 /**
@@ -171,7 +172,7 @@ const IPC_EXPORTS = [
   // Ideas (App.tsx reads the collection count for "Ask your documents").
   'listKnowledgeCollections',
   // Home: its lists and the apps App.tsx keeps for it.
-  'listWorkflows', 'listAgents', 'listLibraryAgents', 'listApps', 'listStarterApps', 'openApp',
+  'listWorkflows', 'listAgents', 'listLibraryAgents', 'listApps', 'listStarterApps', 'openApp', 'galleryAvailable',
   'appInstallStatus', 'appInstallPlace', 'listAppInstalls', 'installApp', 'uninstallApp', 'openAppWindow', 'showAppInMain',
   // Slides: App.tsx asks whether the open chat is bound to a deck.
   'getDeckForConversation', 'listDecks', 'openDeck', 'undoStartDeck', 'listDeckSnapshots', 'listSlideThemes',

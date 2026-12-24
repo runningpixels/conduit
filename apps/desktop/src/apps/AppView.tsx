@@ -45,6 +45,7 @@ import {
   type PageStorageUsage,
 } from '../ipc/client';
 import type { AppDetail, AppInstallStatus, AppSummary } from '../ipc/contracts';
+import { packageErrorText } from './appPackage';
 import { AppTile } from './AppTile';
 import { AppInputsDialog } from './AppInputsDialog';
 import { AppSettingsView } from './AppSettingsView';
@@ -166,6 +167,9 @@ export function AppView({
     onOpenedElsewhere?.();
   }, [standalone, appId, onStatus, onOpenedElsewhere]);
 
+  // Through a ref: a language change shouldn't reload the app.
+  const tRef = useRef(t);
+  tRef.current = t;
   useEffect(() => {
     let cancelled = false;
     setError(null);
@@ -174,7 +178,7 @@ export function AppView({
         if (!cancelled) setApp(detail);
       })
       .catch((e) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+        if (!cancelled) setError(packageErrorText(e, tRef.current));
       });
     return () => {
       cancelled = true;
@@ -690,6 +694,7 @@ export function AppView({
           appId={summary.id}
           appName={summary.name}
           imported={summary.origin === 'imported'}
+          fromGallery={summary.provenance?.gallery != null}
           author={summary.provenance?.author}
           sites={[
             ...(network.state?.always ?? []).map((origin) => ({ origin, scope: 'page' as const })),

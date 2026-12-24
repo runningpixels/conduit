@@ -899,6 +899,7 @@ dependencies = [
  "libc",
  "libsqlite3-sys",
  "mcp-runtime",
+ "minisign-verify",
  "objc2-app-kit",
  "pdf-extract",
  "png 0.18.1",

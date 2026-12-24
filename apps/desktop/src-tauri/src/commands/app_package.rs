@@ -7,7 +7,8 @@ use std::{
 };
 
 use provider_core::schema::{
-    AppOrigin, AppPackageAbility, AppPackagePreview, AppPackageSite, AppShareCheck, AppSummary,
+    AppOrigin, AppPackageAbility, AppPackagePreview, AppPackageSite, AppPackageUpdate,
+    AppShareCheck, AppSummary, GalleryApp,
 };
 use sqlx::SqlitePool;
 use tauri::{AppHandle, State};
@@ -15,12 +16,14 @@ use uuid::Uuid;
 
 use crate::{
     app_package::{self, Package, EXTENSION, MAX_PACKAGE_BYTES},
+    app_windows::{self, AppChangeKind},
     artifact_network::reaches_any_site,
     db::repository::{
         apps::{self, AppMeta},
         artifact_network::{self as grants, Principal},
     },
     encryption::Encryption,
+    gallery,
     open_requests::{self, OpenRequest},
     state::AppState,
 };
@@ -45,6 +48,7 @@ pub async fn package_of(
     if summary.origin == AppOrigin::Starter && summary.source_artifact_id.is_none() {
         return Err("Starter apps are already on every copy.".to_string());
     }
+    apps::check_blocked(pool, enc, id).await?;
     let html = apps::page_html(pool, enc, id)
         .await
         .map_err(|e| e.to_string())?;
@@ -96,6 +100,7 @@ pub async fn package_of(
             inputs: summary.inputs,
             html,
             hash: String::new(),
+            gallery: None,
         },
         broad,
     ))
@@ -190,17 +195,133 @@ pub async fn read_app_package(path: String) -> Result<AppPackagePreview, String>
 }
 
 /// What a double-clicked file or a link asked to open (`open_requests`).
-/// `None` when nothing is waiting.
+/// `None` when nothing is waiting. `locale` is for a gallery app's name and
+/// description.
 #[tauri::command]
-pub async fn take_open_request() -> Result<Option<AppPackagePreview>, String> {
+pub async fn take_open_request(
+    state: State<'_, AppState>,
+    locale: String,
+) -> Result<Option<AppPackagePreview>, String> {
     match open_requests::take() {
         None => Ok(None),
         Some(OpenRequest::AppFile(path)) => Ok(Some(hold(read_file(&path).await?))),
-        // There is no gallery yet.
+        Some(OpenRequest::GalleryApp(slug)) if gallery::available() => {
+            Ok(Some(open_gallery(&state, &slug, &locale).await?))
+        }
         Some(OpenRequest::GalleryApp(_) | OpenRequest::UnknownLink) => {
             Err("link: this version can't open it".to_string())
         }
     }
+}
+
+/// Fetch a gallery app for the Add screen, or for the update screen when the
+/// user has an older version of it.
+async fn open_gallery(
+    state: &AppState,
+    slug: &str,
+    locale: &str,
+) -> Result<AppPackagePreview, String> {
+    can_add()?;
+    let local_only = state.settings().map_err(|e| e.to_string())?.local_only;
+    let (package, changes) = gallery::fetch(slug, locale, local_only).await?;
+    let update = update_of(&state.db, &state.encryption, &package, changes).await?;
+    let mut preview = hold(package);
+    preview.update = update;
+    Ok(preview)
+}
+
+/// How `package` differs from the user's copy of the app; `None` when they
+/// have no copy, or have this version.
+#[doc(hidden)]
+pub async fn update_of(
+    pool: &SqlitePool,
+    enc: &Encryption,
+    package: &Package,
+    changes: Option<String>,
+) -> Result<Option<AppPackageUpdate>, String> {
+    let Some(new) = &package.gallery else {
+        return Ok(None);
+    };
+    let copies = apps::gallery_copies(pool, enc)
+        .await
+        .map_err(|e| e.to_string())?;
+    let Some(copy) = gallery::copy_of(&copies, &new.slug) else {
+        return Ok(None);
+    };
+    if copy.source.version == new.version {
+        return Ok(None);
+    }
+    let html = apps::page_html(pool, enc, &copy.id)
+        .await
+        .map_err(|e| e.to_string())?;
+    let had_sites = app_package::declared_hosts(&html);
+    let had_abilities = app_package::declared_capabilities(&html);
+    Ok(Some(AppPackageUpdate {
+        app_id: copy.id.clone(),
+        from_version: copy.source.version.clone(),
+        changed: copy.changed,
+        new_sites: package
+            .sites
+            .iter()
+            .map(|s| s.origin.clone())
+            .filter(|o| !had_sites.iter().any(|(h, _)| h == o))
+            .collect(),
+        new_abilities: package
+            .abilities
+            .iter()
+            .map(|a| a.name.clone())
+            .filter(|n| !had_abilities.iter().any(|(h, _)| h == n))
+            .collect(),
+        changes,
+    }))
+}
+
+/// Whether this build has a gallery. Makes no request.
+#[tauri::command]
+pub fn gallery_available() -> bool {
+    gallery::available()
+}
+
+/// The gallery's apps. Fetches the list, so call it only when the user opens
+/// the gallery.
+#[tauri::command]
+pub async fn list_gallery_apps(
+    state: State<'_, AppState>,
+    locale: String,
+) -> Result<Vec<GalleryApp>, String> {
+    let local_only = state.settings().map_err(|e| e.to_string())?.local_only;
+    let index = gallery::refresh(local_only).await?;
+    let copies = apps::gallery_copies(&state.db, &state.encryption)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(gallery::listing(&index, &copies, &locale))
+}
+
+/// Fetch a gallery app and show what it can ask for.
+#[tauri::command]
+pub async fn open_gallery_app(
+    state: State<'_, AppState>,
+    slug: String,
+    locale: String,
+) -> Result<AppPackagePreview, String> {
+    open_gallery(&state, &slug, &locale).await
+}
+
+/// Replace the user's copy with the version on the update screen.
+#[tauri::command]
+pub async fn update_app_from_gallery(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    token: String,
+) -> Result<AppSummary, String> {
+    let package = take(&token)?;
+    let summary = apps::update_from_gallery(&state.db, &state.encryption, &id, &package)
+        .await
+        .map_err(|e| e.to_string())?;
+    crate::app_os::version_changed(&app, &id);
+    app_windows::emit_app_changed(&app, &id, AppChangeKind::Updated);
+    Ok(summary)
 }
 
 /// Install the package on the install screen.
@@ -210,6 +331,11 @@ pub async fn install_app_package(
     token: String,
 ) -> Result<AppSummary, String> {
     let package = take(&token)?;
+    // A file can hold a version the gallery withdrew.
+    gallery::check_blocked(
+        &apps::sha256_hex(package.html.as_bytes()),
+        package.gallery.as_ref(),
+    )?;
     apps::install_package(&state.db, &state.encryption, &package)
         .await
         .map_err(|e| e.to_string())
@@ -229,6 +355,8 @@ fn hold(package: Package) -> AppPackagePreview {
         sites: package.sites.clone(),
         abilities: package.abilities.clone(),
         undeclared_sites: package.undeclared_sites(),
+        from_gallery: package.gallery.is_some(),
+        update: None,
         html: package.html.clone(),
     };
     *PENDING.lock().unwrap_or_else(|e| e.into_inner()) = Some((token, package));
@@ -243,12 +371,17 @@ fn take(token: &str) -> Result<Package, String> {
     }
 }
 
-async fn read_file(path: &Path) -> Result<Package, String> {
-    // A page can still reach the network through WebRTC in the macOS WebView
-    // (ADR-007), which would make the install screen untrue.
+/// A page can still reach the network through WebRTC in the macOS WebView
+/// (ADR-007), which would make the install screen untrue.
+fn can_add() -> Result<(), String> {
     if cfg!(target_os = "macos") {
         return Err("mac: not available on macOS yet".to_string());
     }
+    Ok(())
+}
+
+async fn read_file(path: &Path) -> Result<Package, String> {
+    can_add()?;
     let is_package = path
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case(EXTENSION));

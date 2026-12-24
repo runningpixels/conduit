@@ -2658,6 +2658,30 @@ pub struct AppProvenance {
     /// sha256 of the whole `.conduitapp` file, hex.
     pub package_hash: String,
     pub installed_at: String,
+    /// Set for an app from the gallery: the version it was added at or last
+    /// updated to. This one is checked, by the gallery's signature.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub gallery: Option<AppGallerySource>,
+    /// The gallery version Revert goes back to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub previous_gallery: Option<AppGallerySource>,
+}
+
+/// A gallery app at one version.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/app_gallery_source.ts"
+)]
+pub struct AppGallerySource {
+    pub slug: String,
+    pub version: String,
+    /// sha256 of that version's page, hex. The app's own page differs once the
+    /// user changes it.
+    pub page_hash: String,
 }
 
 /// A site a shared app may contact, with the reason it gives.
@@ -2716,8 +2740,59 @@ pub struct AppPackagePreview {
     pub abilities: Vec<AppPackageAbility>,
     /// Sites found in the page's code that it doesn't declare. Refused.
     pub undeclared_sites: Vec<String>,
+    /// From the gallery, so reviewed; otherwise from a file.
+    pub from_gallery: bool,
+    /// Set when this is a newer version of an app the user has.
+    #[ts(optional)]
+    pub update: Option<AppPackageUpdate>,
     /// The page's source, for "View source".
     pub html: String,
+}
+
+/// How a gallery app's new version differs from the user's copy.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/app_package_update.ts"
+)]
+pub struct AppPackageUpdate {
+    pub app_id: String,
+    pub from_version: String,
+    /// The user changed their copy, so it isn't replaced: the new version can
+    /// only be added next to it.
+    pub changed: bool,
+    pub new_sites: Vec<String>,
+    pub new_abilities: Vec<String>,
+    /// What the version changed, as its gallery entry says.
+    #[ts(optional)]
+    pub changes: Option<String>,
+}
+
+/// An app in the gallery, and the user's copy of it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(
+    export,
+    export_to = "../packages/config-schema/src/generated/gallery_app.ts"
+)]
+pub struct GalleryApp {
+    pub slug: String,
+    pub name: String,
+    #[ts(optional)]
+    pub description: Option<String>,
+    #[ts(optional)]
+    pub icon: Option<String>,
+    pub category: AppCategory,
+    pub version: String,
+    #[ts(optional)]
+    pub author: Option<String>,
+    pub hosts: Vec<String>,
+    /// The user's copy, if they added it.
+    #[ts(optional)]
+    pub app_id: Option<String>,
+    /// The gallery has a newer version than that copy.
+    pub update_available: bool,
 }
 
 /// What the Share app dialog shows before a file is written.

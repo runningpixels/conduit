@@ -11,7 +11,8 @@ import { ConfirmDialog } from '@conduit/ui';
 import { useT } from '../i18n';
 import { PageEmpty, PageFrame } from '../shell/PageFrame';
 import type { ArtifactColorScheme } from '../artifacts/HtmlArtifactRenderer';
-import { deleteApp, listAppInstalls, listApps } from '../ipc/client';
+import { deleteApp, galleryAvailable, listAppInstalls, listApps } from '../ipc/client';
+import { AppGallery } from '../apps/AppGallery';
 import { updateAppFromSource } from '../apps/updateFromSource';
 import type { AppSummary, StarterAppInfo } from '../ipc/contracts';
 import { AppDetailsDialog, type AppDetailsTarget } from '../apps/AppDetailsDialog';
@@ -38,10 +39,18 @@ export interface AppsPageProps {
   onAddStarter?: (starter: StarterAppInfo) => void;
   /** "Add app from file…": pick a `.conduitapp` file. */
   onAddFromFile?: () => void;
+  /** Fetch a gallery app and show its Add or update screen. */
+  onGetFromGallery?: (slug: string) => Promise<void>;
   onStatus?: (message: string) => void;
   /** "Change app": open the chat holding the app's page. */
   onChangeApp?: (app: AppSummary) => void;
 }
+
+// One array, so effects that watch the starters don't run on every render.
+const NO_STARTERS: readonly StarterAppInfo[] = [];
+
+type AppsTab = 'mine' | 'gallery';
+const APPS_TABS: readonly AppsTab[] = ['mine', 'gallery'];
 
 export function AppsPage({
   openAppId,
@@ -51,9 +60,10 @@ export function AppsPage({
   colorScheme,
   networkPolicyKey,
   onAppsChanged,
-  starters = [],
+  starters = NO_STARTERS,
   onAddStarter,
   onAddFromFile,
+  onGetFromGallery,
   onStatus,
   onChangeApp,
 }: AppsPageProps) {
@@ -65,6 +75,19 @@ export function AppsPage({
   const [editing, setEditing] = useState<AppDetailsTarget | null>(null);
   const [deleting, setDeleting] = useState<AppSummary | null>(null);
   const [revision, setRevision] = useState(0);
+  // Opening the Gallery tab makes a request, so it is never the first one shown.
+  const [tab, setTab] = useState<AppsTab>('mine');
+  const [hasGallery, setHasGallery] = useState(false);
+  useEffect(() => {
+    let live = true;
+    galleryAvailable()
+      .then((yes) => live && setHasGallery(yes))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  const showGallery = hasGallery && onGetFromGallery != null;
   // Ids of apps installed as OS apps, for the "Installed" chip.
   const [installedIds, setInstalledIds] = useState<ReadonlySet<string>>(new Set());
   const refreshInstalls = useCallback(async () => {
@@ -207,6 +230,35 @@ export function AppsPage({
         )
       }
     >
+      {showGallery && (
+        <div className="library-tabs apps-tabs" role="tablist" aria-label={t('apps.page.title')}>
+          {APPS_TABS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`apps-tab-${id}`}
+              aria-selected={tab === id}
+              tabIndex={tab === id ? 0 : -1}
+              className="library-tab"
+              onClick={() => setTab(id)}
+              onKeyDown={(e) => {
+                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                e.preventDefault();
+                const other = id === 'mine' ? 'gallery' : 'mine';
+                setTab(other);
+                document.getElementById(`apps-tab-${other}`)?.focus();
+              }}
+            >
+              {t(id === 'mine' ? 'apps.gallery.tabMine' : 'apps.gallery.title')}
+            </button>
+          ))}
+        </div>
+      )}
+      {showGallery && tab === 'gallery' ? (
+        <AppGallery revision={starters} onOpenApp={onOpenAppIdChange} onGet={onGetFromGallery} />
+      ) : (
+        <>
       {loadError && (
         <p className="apps-error" role="alert">
           {loadError}
@@ -330,6 +382,8 @@ export function AppsPage({
             })}
           </ul>
         </section>
+      )}
+        </>
       )}
       {dialogs}
     </PageFrame>

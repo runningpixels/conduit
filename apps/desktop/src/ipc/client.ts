@@ -11,6 +11,7 @@ import type {
   AppCategory,
   AppChangeTarget,
   AppPackagePreview,
+  GalleryApp,
   AppShareCheck,
   AppOsState,
   OsCapability,
@@ -2231,14 +2232,36 @@ export async function readAppPackage(path: string): Promise<AppPackagePreview> {
   return invokeCommand<AppPackagePreview>('read_app_package', { path });
 }
 
-/** What a double-clicked file or a link asked to open. Null when nothing is waiting. */
-export async function takeOpenRequest(): Promise<AppPackagePreview | null> {
-  return invokeCommand<AppPackagePreview | null>('take_open_request');
+/** What a double-clicked file or a link asked to open. Null when nothing is
+ *  waiting. `locale` picks the language of a gallery app's name. */
+export async function takeOpenRequest(locale: string): Promise<AppPackagePreview | null> {
+  return invokeCommand<AppPackagePreview | null>('take_open_request', { locale });
 }
 
 /** Add the app the last preview showed. Nothing is granted. */
 export async function installAppPackage(token: string): Promise<AppSummary> {
   return invokeCommand<AppSummary>('install_app_package', { token });
+}
+
+/** Whether this build has an app gallery. Makes no request. */
+export async function galleryAvailable(): Promise<boolean> {
+  return invokeCommand<boolean>('gallery_available');
+}
+
+/** The gallery's apps, in `locale` where it has the words. Fetches the list,
+ *  so only call it when the user opens the gallery. */
+export async function listGalleryApps(locale: string): Promise<GalleryApp[]> {
+  return invokeCommand<GalleryApp[]>('list_gallery_apps', { locale });
+}
+
+/** Fetch a gallery app for the Add screen. */
+export async function openGalleryApp(slug: string, locale: string): Promise<AppPackagePreview> {
+  return invokeCommand<AppPackagePreview>('open_gallery_app', { slug, locale });
+}
+
+/** Replace the user's copy with the version the last preview showed. */
+export async function updateAppFromGallery(id: string, token: string): Promise<AppSummary> {
+  return invokeCommand<AppSummary>('update_app_from_gallery', { id, token });
 }
 
 export async function deleteApp(id: string): Promise<void> {

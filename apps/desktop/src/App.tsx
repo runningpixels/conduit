@@ -186,6 +186,7 @@ import {
   chooseAppPackage,
   listApps,
   readAppPackage,
+  openGalleryApp,
   takeOpenRequest,
   listStarterApps,
   exportDiagnostics,
@@ -570,9 +571,10 @@ export default function App() {
     onboarding.onboardingCompleted &&
     onboarding.hasProviderCredential &&
     appPackage == null;
+  const { locale: openLocale } = useLocale();
   useOpenRequests(
     canAddApps,
-    useCallback(() => void showAppPackage(takeOpenRequest), [showAppPackage]),
+    useCallback(() => void showAppPackage(() => takeOpenRequest(openLocale)), [showAppPackage, openLocale]),
   );
   const [brandConfig, setBrandConfig] = useState<BrandConfig | null>(null);
   // Deliberately not part of the localStorage pre-paint cache — see
@@ -2925,10 +2927,10 @@ export default function App() {
       try {
         await openChangeTarget(await appChangeTarget(app.id));
       } catch (e) {
-        setStatusMessage(e instanceof Error ? e.message : String(e));
+        setStatusMessage(packageErrorText(e, t));
       }
     },
-    [openChangeTarget],
+    [openChangeTarget, t],
   );
   // The saved app whose page is open in the panel: the "Update app" bar. Its
   // `sourceChanged` is read again whenever that page's content changes.
@@ -4666,6 +4668,7 @@ export default function App() {
                 starters={starterApps}
                 onAddStarter={(starter) => void addStarterApp(starter)}
                 onAddFromFile={addAppFromFile}
+                onGetFromGallery={(slug) => showAppPackage(() => openGalleryApp(slug, openLocale))}
                 onStatus={setStatusMessage}
                 onChangeApp={(app) => void changeApp(app)}
               />
@@ -4977,10 +4980,14 @@ export default function App() {
       <AddAppPackageDialog
         preview={appPackage}
         onClose={closeAppPackage}
-        onAdded={(app) => {
+        onAdded={(app, updated) => {
           setAppPackage(null);
           void refreshSavedApps();
-          setStatusMessage(t('apps.status.added', { name: app.name }));
+          setStatusMessage(
+            updated
+              ? t('apps.status.updated', { name: app.name, version: app.version })
+              : t('apps.status.added', { name: app.name }),
+          );
           openSavedApp(app.id);
         }}
       />

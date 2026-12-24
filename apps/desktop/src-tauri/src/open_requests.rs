@@ -102,7 +102,7 @@ fn from_link(link: &str) -> OpenRequest {
     }
 }
 
-fn is_slug(slug: &str) -> bool {
+pub fn is_slug(slug: &str) -> bool {
     (1..=MAX_SLUG_CHARS).contains(&slug.len())
         && slug
             .bytes()

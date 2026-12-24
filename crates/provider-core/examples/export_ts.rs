@@ -12,35 +12,35 @@
 
 use provider_core::schema::{
     AccentOverride, AgentGuardrails, AgentGuardrailsPatch, AppActivityEntry, AppActivityKind,
-    AppCapabilities, AppCategory, AppChangeTarget, AppCreatedWith, AppDetail, AppError, AppInput,
-    AppInputKind, AppInputTranslation, AppLlm, AppLlmSlot, AppManifest, AppModelChoice,
-    AppModelSlots, AppNetwork, AppOrigin, AppOsPermissionState, AppOsState, AppPackageAbility,
-    AppPackagePreview, AppPackageSite, AppProvenance, AppSettings, AppSettingsView, AppShareCheck,
-    AppStorage, AppSummary, AppUsageDay, Artifact, ArtifactKind, AskUserField, Attachment,
-    BlockOwner, BrandBundle, BrandConfig, BrandFonts, BrandIdentity, BrandLogo, BrandPalette,
-    BrandRuntime, BrandThemes, BrandUpdater, BrowserAskReason, BrowserRequest, ChangedFile,
-    CommandAskReason, CommandLevel, CommandRequest, ConnectorDefinition, ConnectorGrant,
-    ConnectorPromptArgument, ConnectorPromptInfo, ConnectorResourceInfo, ConnectorRuntimeEvent,
-    ConnectorVersion, ConsentDecision, ConsentPrompt, ContentAnnotation, Conversation,
-    ConversationSummary, CredentialRequest, CredentialSummary, DeckDetail, DeckReplaceResult,
-    DeckSlide, DeckSnapshotCause, DeckSnapshotSummary, DeckStage, DeckSummary, DraftBlock,
-    DraftDetail, DraftExportFormat, DraftSnapshotCause, DraftSnapshotSummary, DraftSources,
-    DraftStage, DraftSummary, FileChangeKind, GenerationControls, GrantScope, GrantStatus,
-    HandoffTokens, KeychainMode, LanguageSetting, LicenseClaims, LocalSearchBackend, Message,
-    MessagePart, MessagePartKind, MessageRole, ModelImageInputOverride, ModelInfo, ModelPolicy,
-    ModelPrice, ModelPriceOverride, OsCapability, OsPermission, OutlineSection, PageLlmGrant,
-    PageLlmProviderGrant, PageLlmReply, PageLlmRequest, PageLlmState, PageStorageEntry,
-    PageStorageUsage, PermissionLevel, PriceSource, PromptArguments, ProviderEndpointConfig,
-    ProviderError, ProviderEvent, ProviderRequest, ProviderUsage, ReasoningEffort, ResearchBrief,
-    ResearchBudget, ResearchDepth, ResearchMaterial, ResearchMaterialClaim, ResearchProgress,
-    ResearchReportSummary, ResearchRun, ResearchRunUpdated, ResearchSource, ResearchSourceStatus,
-    ResearchStatus, ResolvedModelPrice, ResourceBlock, ResourceRef, ResponseFormatHint,
-    RetentionState, ReturnTokenBudget, RolloutChannel, SavedFile, SearchContextSize, SettingsPatch,
-    SkippedResource, SlideReplaceCount, SlideSlot, SlideTheme, SlotEdit, StarterAppInfo,
-    StorylineItem, SupportState, TenantConfig, TenantIdentity, Theme, ToolCallRecord,
-    ToolCallStatus, ToolChoice, ToolDefinition, ToolKind, Transport, UndoUnavailable, UpdatePolicy,
-    UserLocation, WebSearchDefaults, WebSearchFilters, WebSearchMode, WebSearchRequest,
-    WorkflowComputerSettings,
+    AppCapabilities, AppCategory, AppChangeTarget, AppCreatedWith, AppDetail, AppError,
+    AppGallerySource, AppInput, AppInputKind, AppInputTranslation, AppLlm, AppLlmSlot, AppManifest,
+    AppModelChoice, AppModelSlots, AppNetwork, AppOrigin, AppOsPermissionState, AppOsState,
+    AppPackageAbility, AppPackagePreview, AppPackageSite, AppPackageUpdate, AppProvenance,
+    AppSettings, AppSettingsView, AppShareCheck, AppStorage, AppSummary, AppUsageDay, Artifact,
+    ArtifactKind, AskUserField, Attachment, BlockOwner, BrandBundle, BrandConfig, BrandFonts,
+    BrandIdentity, BrandLogo, BrandPalette, BrandRuntime, BrandThemes, BrandUpdater,
+    BrowserAskReason, BrowserRequest, ChangedFile, CommandAskReason, CommandLevel, CommandRequest,
+    ConnectorDefinition, ConnectorGrant, ConnectorPromptArgument, ConnectorPromptInfo,
+    ConnectorResourceInfo, ConnectorRuntimeEvent, ConnectorVersion, ConsentDecision, ConsentPrompt,
+    ContentAnnotation, Conversation, ConversationSummary, CredentialRequest, CredentialSummary,
+    DeckDetail, DeckReplaceResult, DeckSlide, DeckSnapshotCause, DeckSnapshotSummary, DeckStage,
+    DeckSummary, DraftBlock, DraftDetail, DraftExportFormat, DraftSnapshotCause,
+    DraftSnapshotSummary, DraftSources, DraftStage, DraftSummary, FileChangeKind, GalleryApp,
+    GenerationControls, GrantScope, GrantStatus, HandoffTokens, KeychainMode, LanguageSetting,
+    LicenseClaims, LocalSearchBackend, Message, MessagePart, MessagePartKind, MessageRole,
+    ModelImageInputOverride, ModelInfo, ModelPolicy, ModelPrice, ModelPriceOverride, OsCapability,
+    OsPermission, OutlineSection, PageLlmGrant, PageLlmProviderGrant, PageLlmReply, PageLlmRequest,
+    PageLlmState, PageStorageEntry, PageStorageUsage, PermissionLevel, PriceSource,
+    PromptArguments, ProviderEndpointConfig, ProviderError, ProviderEvent, ProviderRequest,
+    ProviderUsage, ReasoningEffort, ResearchBrief, ResearchBudget, ResearchDepth, ResearchMaterial,
+    ResearchMaterialClaim, ResearchProgress, ResearchReportSummary, ResearchRun,
+    ResearchRunUpdated, ResearchSource, ResearchSourceStatus, ResearchStatus, ResolvedModelPrice,
+    ResourceBlock, ResourceRef, ResponseFormatHint, RetentionState, ReturnTokenBudget,
+    RolloutChannel, SavedFile, SearchContextSize, SettingsPatch, SkippedResource,
+    SlideReplaceCount, SlideSlot, SlideTheme, SlotEdit, StarterAppInfo, StorylineItem,
+    SupportState, TenantConfig, TenantIdentity, Theme, ToolCallRecord, ToolCallStatus, ToolChoice,
+    ToolDefinition, ToolKind, Transport, UndoUnavailable, UpdatePolicy, UserLocation,
+    WebSearchDefaults, WebSearchFilters, WebSearchMode, WebSearchRequest, WorkflowComputerSettings,
 };
 use ts_rs::TS;
 
@@ -119,9 +119,12 @@ fn main() {
     AppDetail::export().expect("export AppDetail");
     AppChangeTarget::export().expect("export AppChangeTarget");
     AppProvenance::export().expect("export AppProvenance");
+    AppGallerySource::export().expect("export AppGallerySource");
     AppPackageSite::export().expect("export AppPackageSite");
     AppPackageAbility::export().expect("export AppPackageAbility");
     AppPackagePreview::export().expect("export AppPackagePreview");
+    AppPackageUpdate::export().expect("export AppPackageUpdate");
+    GalleryApp::export().expect("export GalleryApp");
     AppShareCheck::export().expect("export AppShareCheck");
     PageStorageUsage::export().expect("export PageStorageUsage");
     StarterAppInfo::export().expect("export StarterAppInfo");

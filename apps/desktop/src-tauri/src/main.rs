@@ -298,6 +298,10 @@ fn main() {
             read_app_package,
             take_open_request,
             install_app_package,
+            gallery_available,
+            list_gallery_apps,
+            open_gallery_app,
+            update_app_from_gallery,
             delete_app,
             list_decks,
             create_deck,
@@ -581,6 +585,7 @@ fn main() {
             #[cfg(windows)]
             conduit_desktop::workflows::confine::init(&app.state::<AppState>().paths.root);
             conduit_desktop::checkpoints::init(&app.state::<AppState>().paths.root);
+            conduit_desktop::gallery::init(&app.state::<AppState>().paths.root);
             conduit_desktop::chat_shell::rules::init(&app.state::<AppState>().paths.root);
             let settings = app.state::<AppState>().settings().ok();
             let close_to_tray = settings.as_ref().is_some_and(|s| s.close_to_tray);

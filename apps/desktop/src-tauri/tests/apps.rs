@@ -4,6 +4,7 @@
 #[path = "common/mod.rs"]
 mod common;
 
+use conduit_desktop::commands::app_package::update_of;
 use conduit_desktop::db::repository::{
     app_inputs,
     apps::{self, AppMeta, DeclaredCapabilities},
@@ -12,7 +13,10 @@ use conduit_desktop::db::repository::{
     conversations, page_llm, page_policy, page_storage,
 };
 use conduit_desktop::{app_package, starter_apps};
-use provider_core::schema::{AppCategory, AppInput, AppInputKind, AppOrigin};
+use provider_core::schema::{
+    AppCategory, AppGallerySource, AppInput, AppInputKind, AppOrigin, AppPackageAbility,
+    AppPackageSite,
+};
 use serde_json::{json, Map};
 
 const PAGE_V1: &str = "<!doctype html><title>Weather</title><p>v1</p>";
@@ -1392,4 +1396,128 @@ async fn a_chat_holding_a_strangers_page_passes_that_on_to_its_branches() {
         .await
         .unwrap();
     assert!(holds(other).await);
+}
+
+/// A gallery app declaring `hosts`, as `gallery::open_package` returns it.
+fn gallery_package(version: &str, body: &str, hosts: &[&str]) -> app_package::Package {
+    let html = format!(
+        "<!doctype html><meta name=\"conduit-capability\" content=\"llm\">\
+         <meta name=\"conduit-network\" content=\"{}\"><p>{body}</p>",
+        hosts.join(" ")
+    );
+    app_package::Package {
+        meta: meta("Quotes"),
+        version: version.into(),
+        author: Some("Ana".into()),
+        license: Some("MIT".into()),
+        sites: app_package::declared_hosts(&html)
+            .into_iter()
+            .map(|(origin, reason)| AppPackageSite { origin, reason })
+            .collect(),
+        abilities: vec![AppPackageAbility {
+            name: "llm".into(),
+            reason: None,
+        }],
+        inputs: vec![],
+        gallery: Some(AppGallerySource {
+            slug: "quotes".into(),
+            version: version.into(),
+            page_hash: apps::sha256_hex(html.as_bytes()),
+        }),
+        html,
+        hash: format!("file-{version}"),
+    }
+}
+
+const KEPT: &str = "https://kept.example.com";
+const DROPPED: &str = "https://dropped.example.com";
+const ADDED: &str = "https://added.example.com";
+
+#[tokio::test]
+async fn a_gallery_update_adds_a_site_drops_another_and_can_be_reverted() {
+    let pool = common::setup_pool().await;
+    let enc = common::setup_encryption();
+    let v1 = gallery_package("1.0.0", "one", &[KEPT, DROPPED]);
+    let v2 = gallery_package("1.1.0", "two", &[KEPT, ADDED]);
+    let app = apps::install_package(&pool, &enc, &v1).await.unwrap();
+    let me = Principal::app(&app.id);
+    grants::grant(&pool, &me, KEPT).await.unwrap();
+    grants::grant(&pool, &me, DROPPED).await.unwrap();
+    page_llm::grant(&pool, &me, "openai").await.unwrap();
+
+    assert!(update_of(&pool, &enc, &v1, None).await.unwrap().is_none());
+    let update = update_of(&pool, &enc, &v2, None).await.unwrap().unwrap();
+    assert_eq!(update.app_id, app.id);
+    assert_eq!(update.from_version, "1.0.0");
+    assert_eq!(update.new_sites, [ADDED]);
+    assert!(update.new_abilities.is_empty() && !update.changed);
+
+    let app = apps::update_from_gallery(&pool, &enc, &app.id, &v2)
+        .await
+        .unwrap();
+    assert_eq!(app.version, "1.1.0");
+    assert_eq!(app.hosts, [ADDED, KEPT]);
+    assert_eq!(granted(&pool, &me).await, [KEPT]);
+    assert!(!page_llm::is_granted(&pool, &me, "openai").await.unwrap());
+
+    // Back on 1.0.0 it is an untouched copy of 1.0.0, so 1.1.0 is on offer again.
+    let app = apps::revert(&pool, &enc, &app.id).await.unwrap();
+    assert_eq!(app.version, "1.0.0");
+    let copies = apps::gallery_copies(&pool, &enc).await.unwrap();
+    assert_eq!(copies[0].source.version, "1.0.0");
+    assert!(!copies[0].changed);
+    // The dropped site has to ask again.
+    assert_eq!(granted(&pool, &me).await, [KEPT]);
+    let app = apps::revert(&pool, &enc, &app.id).await.unwrap();
+    assert_eq!(app.version, "1.1.0");
+}
+
+#[tokio::test]
+async fn a_gallery_app_the_user_changed_is_never_replaced() {
+    let dir = tempfile::tempdir().unwrap();
+    let pool = common::setup_pool().await;
+    let enc = common::setup_encryption();
+    let v1 = gallery_package("1.0.0", "one", &[]);
+    let v2 = gallery_package("1.1.0", "two", &[]);
+    let app = apps::install_package(&pool, &enc, &v1).await.unwrap();
+    let chat = apps::change_target(&pool, dir.path(), &enc, &app.id)
+        .await
+        .unwrap();
+    set_page(&pool, dir.path(), &chat.artifact_id, "<p>mine</p>").await;
+    let mine = update(&pool, dir.path(), &app.id).await;
+
+    let offered = update_of(&pool, &enc, &v2, None).await.unwrap().unwrap();
+    assert!(offered.changed);
+    assert!(apps::update_from_gallery(&pool, &enc, &app.id, &v2)
+        .await
+        .is_err());
+    let html = apps::page_html(&pool, &enc, &app.id).await.unwrap();
+    assert_eq!(html, "<p>mine</p>");
+    assert_eq!(mine.origin, AppOrigin::Imported);
+
+    // Undoing the change makes it an untouched copy, which can be updated. Its
+    // chat holds the user's page, so it stops offering that as an update.
+    apps::revert(&pool, &enc, &app.id).await.unwrap();
+    let app = apps::update_from_gallery(&pool, &enc, &app.id, &v2)
+        .await
+        .unwrap();
+    assert!(!app.source_changed && app.source_artifact_id.is_none());
+}
+
+#[tokio::test]
+async fn only_the_same_gallery_app_updates_a_copy() {
+    let pool = common::setup_pool().await;
+    let enc = common::setup_encryption();
+    let v1 = gallery_package("1.0.0", "one", &[]);
+    let app = apps::install_package(&pool, &enc, &v1).await.unwrap();
+    let mut other = gallery_package("2.0.0", "two", &[]);
+    other.gallery.as_mut().unwrap().slug = "other".into();
+    assert!(apps::update_from_gallery(&pool, &enc, &app.id, &other)
+        .await
+        .is_err());
+    // A file is not a gallery version, whatever it says about itself.
+    other.gallery = None;
+    assert!(apps::update_from_gallery(&pool, &enc, &app.id, &other)
+        .await
+        .is_err());
 }

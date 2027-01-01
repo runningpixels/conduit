@@ -31,7 +31,7 @@
     "prismjs": "^1.30.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-intl": "^12.2.3"
+    "react-intl": "^13.0.0"
   },
   "devDependencies": {
     "@formatjs/icu-messageformat-parser": "^3.5.23",

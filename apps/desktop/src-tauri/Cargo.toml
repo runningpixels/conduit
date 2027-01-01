@@ -169,7 +169,7 @@ tempfile = "3"
 # Slides saved as PowerPoint: each SVG picture also goes in as a PNG, which
 # PowerPoint before 2016, Google Slides and Keynote show instead of the SVG.
 # Text renders with the system fonts; no raster images are read.
-resvg = { version = "0.50.0", default-features = false, features = ["text", "system-fonts"] }
+resvg = { version = "0.51.0", default-features = false, features = ["text", "system-fonts"] }
 
 # Motion export: decode the captured PNG frames before encoding them.
 # Already in the graph (resvg, image) at this version.
